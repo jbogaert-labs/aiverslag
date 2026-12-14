@@ -11,7 +11,7 @@ Elke vrijgave heeft een installer, `aiverslag_install.sh`, met de sha256 ernaast
 niets (geen oudere code, geen adressen uit iemands netwerk).
 
 ```bash
-V=v1.2.0                                                   # de vrijgave die je wilt, zie de pagina Releases
+V=v1.2.1                                                   # de vrijgave die je wilt, zie de pagina Releases
 curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh
 curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh.sha256
 sha256sum -c aiverslag_install.sh.sha256

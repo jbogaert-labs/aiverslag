@@ -11,7 +11,7 @@ Every release has an installer, `aiverslag_install.sh`, with its sha256 next to 
 nothing else (no older code, no addresses of anyone's network).
 
 ```bash
-V=v1.2.0                                                   # the release you want, see the Releases page
+V=v1.2.1                                                   # the release you want, see the Releases page
 curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh
 curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh.sha256
 sha256sum -c aiverslag_install.sh.sha256

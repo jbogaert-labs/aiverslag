@@ -5,6 +5,11 @@ All notable changes to AI-verslag. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [1.2.1] — Inzicht 64.0
+
+### Fixed
+- Release workflow: the installer is attached to the release again (the leak scan runs when publishing, not on the release).
+
 ## [1.2.0] — Inzicht 64.0
 
 ### Security

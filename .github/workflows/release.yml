@@ -1,5 +1,6 @@
 # Wordt bij publicatie de workflow van de PUBLIEKE repo (jbogaert-labs/aiverslag).
 # AI-verslag draait als systemd-dienst naast Ollama (geen container, geen Pages): alleen de slanke installer als asset bij de vrijgave.
+# De lekscan gebeurt al bij het publiceren (publish-to-public, met .release-allow), niet hier.
 # Bewust geen aanroep van public-release.yml (die vraagt pages-, packages- en id-token-rechten).
 name: Release
 on:
@@ -16,8 +17,6 @@ jobs:
           ref: ${{ github.event.release.tag_name }}
       - name: Build aiverslag_install.sh
         run: python3 release/bouw_installer.py --uit dist
-      - name: Leak scan of the public files
-        run: python3 release/publiek.py --scan
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
