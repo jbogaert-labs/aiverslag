@@ -1,0 +1,15 @@
+[Unit]
+Description=AI-verslag Inzicht: verkeer, DNS- en firewall-log, CrowdSec, Maltrail, ARP, dreigingsfeeds, blokkades, patronen, oorzaken en incidenten (elke 10 min)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/aiverslag
+EnvironmentFile=-/etc/aiverslag.env
+ExecStart=/opt/aiverslag/venv/bin/python -m v2.taak
+Nice=10
+IOSchedulingClass=idle
+# ext40: harde grens 25 min; de taak zelf stopt zacht na INZ_DEADLINE_S (600 s) met de niet-essentiële stappen
+TimeoutStartSec=1500
+MemoryMax=1G

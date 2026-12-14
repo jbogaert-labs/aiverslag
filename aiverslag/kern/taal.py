@@ -1,0 +1,153 @@
+# kern/taal.py — ext65: de taal van de server (AIV_TAAL = nl | en). De bron van alle teksten blijft Nederlands; in het Engels
+# vertaalt dit dezelfde catalogus als de GUI (gui2/app/src/taal/en.json, gebouwd naar static/v2/assets/taal-en-<hash>.json) op de
+# plekken waar tekst de server verlaat: meldingen (ntfy, Telegram, webhook, e-mail, webpush) en de AI (die schrijft in de taal van
+# de server). Wat op het scherm komt, vertaalt de browser zelf met dezelfde catalogus (core/vertaal.js), los van deze instelling.
+# Volgorde per tekst, zoals in vertaal.js: exact → patroon met {0}… → bekende stukken die (bijna) alle letters dekken.
+# Server language (AIV_TAAL). Same catalogue and algorithm as the GUI's runtime translator; used for notifications and the AI.
+import os
+import re
+import json
+import threading
+
+from . import BASE, E
+
+_LOCK = threading.Lock()
+_CAT = {"pad": None, "mtime": None, "exact": {}, "pat": [], "stuk": None, "stuk_en": {}, "al_en": set()}
+
+AI_EN = ("\n\nLANGUAGE: write every human-readable text in your answer in English (titles, explanations, advice, the story), "
+         "even though the instructions above are in Dutch. Keep JSON keys, tool names, field values that are codes "
+         "(such as hoog/midden/laag, block/pass) and quoted log text unchanged.")
+
+
+def taal():
+    """'en' of 'nl' (standaard nl: een bestaande server blijft Nederlands; een nieuwe installatie zet AIV_TAAL=en)."""
+    t = (E("AIV_TAAL", "nl") or "nl").strip().lower()[:2]
+    return "en" if t == "en" else "nl"
+
+
+def engels():
+    return taal() == "en"
+
+
+def _catalogus_pad():
+    """Het gehashte catalogusbestand uit static/v2/index.html (meta aiv-taal-en); zonder build: de bron in gui2/."""
+    v2 = os.path.join(BASE, "static", "v2")
+    try:
+        html = open(os.path.join(v2, "index.html"), encoding="utf-8").read(8192)
+        m = re.search(r'name="aiv-taal-en"\s+content="/v2/(assets/taal-en-[0-9A-Za-z]+\.json)"', html)
+        if m and os.path.exists(os.path.join(v2, m.group(1))):
+            return os.path.join(v2, m.group(1))
+    except OSError:
+        pass
+    bron = os.path.join(os.path.dirname(BASE), "gui2", "app", "src", "taal", "en.json")
+    return bron if os.path.exists(bron) else None
+
+
+def _esc(s):
+    return re.escape(s)
+
+
+def _laad():
+    pad = _catalogus_pad()
+    if not pad:
+        return _CAT
+    try:
+        mt = os.path.getmtime(pad)
+    except OSError:
+        return _CAT
+    if _CAT["pad"] == pad and _CAT["mtime"] == mt:
+        return _CAT
+    with _LOCK:
+        if _CAT["pad"] == pad and _CAT["mtime"] == mt:
+            return _CAT
+        try:
+            cat = json.load(open(pad, encoding="utf-8"))
+        except (OSError, ValueError):
+            return _CAT
+        exact = dict(cat.get("exact") or {})
+        pat = []
+        for nl, en in (cat.get("patronen") or {}).items():
+            delen = re.split(r"\{(\d+)\}", nl)
+            bron, volg = "^", []
+            for i, d in enumerate(delen):
+                if i % 2:
+                    bron += "(.+?)"
+                    volg.append(int(d))
+                else:
+                    bron += _esc(d)
+            vast = [d for i, d in enumerate(delen) if not i % 2]
+            stuk = max(vast, key=len) if vast else ""
+            letters = sum(1 for c in "".join(vast) if c.isalpha())
+            pat.append((re.compile(bron + "$", re.S), en, volg, stuk, letters))
+        stukken = sorted((k for k in exact if len(k) <= 120 and (len(k) >= 5 or " " in k) and re.search(r"[^\W\d_]{3}", k)),
+                         key=len, reverse=True)
+        _CAT.update(pad=pad, mtime=mt, exact=exact, pat=pat,
+                    stuk=re.compile(r"(?<![\w])(" + "|".join(map(_esc, stukken)) + r")(?![\w])", re.I) if stukken else None,
+                    stuk_en={k.lower(): exact[k] for k in stukken}, al_en=set(exact.values()))
+    return _CAT
+
+
+def _letters(s):
+    return sum(1 for c in s if c.isalpha())
+
+
+def vt(tekst, diep=0):
+    """Eén tekst naar het Engels volgens de catalogus (witruimte errond blijft). Niets gevonden: de tekst zelf."""
+    if not tekst or not isinstance(tekst, str):
+        return tekst
+    m = re.match(r"^(\s*)([\s\S]*?)(\s*)$", tekst)
+    kern_ = m.group(2)
+    if not kern_ or not re.search(r"[^\W\d_]", kern_):
+        return tekst
+    c = _laad()
+    if kern_ in c["al_en"]:
+        return tekst
+    en = c["exact"].get(kern_)
+    if en is None and diep < 3:
+        for rx, pen, volg, stuk, letters in c["pat"]:
+            if stuk and stuk not in kern_:
+                continue
+            r = rx.match(kern_)
+            if not r or sum(_letters(x) for x in r.groups()) > letters:
+                continue
+            en = re.sub(r"\{(\d+)\}", lambda x: vt(r.group(volg.index(int(x.group(1))) + 1), diep + 1)
+                        if int(x.group(1)) in volg else x.group(0), pen)
+            break
+    if en is None and c["stuk"] is not None and len(kern_) <= 120:
+        gedekt = [0]
+
+        def vervang(w):
+            e = c["stuk_en"].get(w.group(0).lower())
+            if e is None:
+                return w.group(0)
+            gedekt[0] += _letters(w.group(0))
+            s = w.group(0)
+            return e[0].upper() + e[1:] if s[0] != s[0].lower() and e else e
+        uit = c["stuk"].sub(vervang, kern_)
+        if uit != kern_ and gedekt[0] >= _letters(kern_) - 4:
+            en = uit
+    return tekst if en is None else m.group(1) + en + m.group(3)
+
+
+def regels(tekst):
+    """Een meerregelige tekst (melding, e-mail) per regel vertalen; eerst de hele tekst."""
+    if not tekst or not isinstance(tekst, str):
+        return tekst
+    heel = vt(tekst)
+    if heel != tekst:
+        return heel
+    return "\n".join(vt(r) for r in tekst.split("\n"))
+
+
+def uit(tekst):
+    """Tekst die de server verlaat (melding, e-mail): in het Engels vertaald, in het Nederlands ongewijzigd."""
+    return regels(tekst) if engels() else tekst
+
+
+def ai_prompt(prompt):
+    """De AI schrijft in de taal van de server: in het Engels een taalregel achteraan de prompt (en 'in het Nederlands' weg)."""
+    if not engels() or not isinstance(prompt, str) or AI_EN.strip() in prompt:
+        return prompt
+    p = re.sub(r"\bin (gewoon |eenvoudig |helder )?(het )?Nederlands\b", "in plain English", prompt)
+    p = re.sub(r"\(Nederlands\b", "(English", p)
+    return p + AI_EN

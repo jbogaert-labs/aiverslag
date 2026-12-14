@@ -1,0 +1,100 @@
+# Changelog
+
+All notable changes to AI-verslag. Versions follow [Semantic Versioning](https://semver.org/); the internal "Inzicht" number
+(for example 64.0) is shown next to each release. Format: [Keep a Changelog](https://keepachangelog.com/).
+
+## [Unreleased]
+
+## [1.2.0] — Inzicht 64.0
+
+### Security
+- **Login by default on new installs.** The installer sets user `admin` with a random password, stored in
+  `/root/aiverslag-login.txt` (mode 600), instead of leaving the web interface open to the whole network. `AIV_LOGIN=0` skips it.
+  Existing installs are not changed. The smoke test logs in when `WEB_USER`/`WEB_PASS` are set.
+
+### Fixed
+- Installer: `--host=name` / `AIV_HOST` adds your DNS name to `WEB_HOSTS` and the certificate; the final text says how otherwise.
+  The "unknown host name" page follows `AIV_TAAL`.
+- Self-test and the CrowdSec panel answer at once with "not configured" when no OPNsense API key is set, instead of hanging on
+  the example address until a gateway time-out.
+
+### Added
+- **Fully bilingual (English/Dutch).** New setting `AIV_TAAL` (`en`/`nl`) for everything the server sends or the AI writes:
+  ntfy, Telegram, webhook, e-mail and web push notifications, reports, chat and explanations. New installations get `en`
+  (`nl` with a Dutch system language); existing servers keep Dutch.
+- All setting explanations, detection and root-cause texts and server messages shown in the panels are translated.
+- The classic view (`/klassiek`) is translated with the same catalogue.
+- Dutch versions of the install guide and security policy (`docs/install.nl.md`, `SECURITY.nl.md`).
+
+### Changed
+- `https_setup.sh`: `AIV_HSTS=0` leaves the HSTS header to a reverse proxy in front (no double header).
+
+### Security (Android app)
+- A pairing link (`aiverslag://pair?...`) no longer pairs automatically: the app shows the address and you tap *Pair* yourself.
+- The CA certificate is first fetched with a normal HTTPS check. If the server uses its own CA, you must tick that you compared
+  the fingerprint with *📱 App* on your PC (or scan the QR code, which carries the fingerprint).
+- User-installed CA certificates are no longer trusted app-wide; the server's own CA is pinned at pairing. Phones that relied on
+  a CA installed in Android get one notification asking to pair once more.
+- The server certificate's host name (SAN/CN) is now checked, and the JavaScript bridges check the page the WebView really shows.
+
+- *Instant alerts* use the new stream `/api/app/events` (same light stream, but under `/api/app/` so a forward-auth proxy such
+  as Authentik in front of the server no longer blocks it). Older servers fall back to `/api/events`. The app no longer follows
+  a proxy's login redirect silently and shows "proxy asks for login" instead.
+
+### Added (Android app)
+- English texts (notifications, alarm screen, widget, setup and offline pages); Dutch phones keep Dutch.
+- GitHub Actions workflow `android-app` builds the APK with `app/bouw.sh` (real signing key only from repository secrets).
+
+## [1.1.0] — Inzicht 64.0
+
+### Added
+- **One-command installer** for new servers and updates (`aiverslag_install.sh`, attached to every release with its sha256):
+  installs packages, code, service user, hardened systemd units and HTTPS; updates with backup, self-test, smoke test and
+  automatic rollback (`--stand`, `--controle`, `--terug`, `--forceer`).
+- **Every panel in English** (Dutch browsers keep Dutch; switch under *About & updates*). Texts written by the server or the AI
+  (reports, setting explanations, roadmap details) stay in Dutch for now.
+
+### Changed
+- Android app setup: no default server address any more; type your own or scan the QR code under *📱 App*.
+- Example SSH commands in the panels use `root@aiverslag` instead of a host name from the author's network.
+
+### Fixed
+- *Exposure* listed threat-list sources as "[object Object]"; it now shows the address and the list.
+- abuse.ch moved its downloads (the old URLs answer 410 Gone): URLhaus and ThreatFox now use the v2 exports with your free
+  Auth-Key (`ABUSECH_KEY`, from auth.abuse.ch). Without a key these two feeds are switched off cleanly instead of failing every
+  6 hours; the key never appears in stored URLs, errors or the interface.
+- The nightly backup (run as the service user) cannot read the TLS private keys by design. A new root timer
+  (`aiverslag-tls-backup.timer`, daily) keeps a separate copy in `/opt/aiverslag/backups/tls/` and in `BACKUP_KOPIE`; the
+  self-test no longer warns when that copy is recent, and `herstel.sh` says where to find it.
+- `/.well-known/security.txt` (RFC 9116); contact via `AIV_SECURITY_CONTACT` or private reporting on GitHub.
+- Management devices (`V3_BEHEER`, this server) no longer raise a lateral-movement emergency alert in the hourly report and
+  never get a quarantine button in an emergency alert.
+- Outbound pass rules on the WAN interface (direction out, internal source, or a destination such as 1.1.1.1 or package
+  mirrors) are no longer reported as "newly reachable from the internet".
+- The update check shows "no public release yet" instead of an error while the release repository does not exist.
+
+## [1.0.0] — Inzicht 64.0
+
+First public release.
+
+### Added
+- **About & updates** panel: version, licence, source link, Buy Me a Coffee, language choice, and self-update to the latest
+  GitHub release (installer verified with sha256, run as root through `aiverslag-update.path`; the web service never gets root).
+  Self-update is disabled with step-by-step instructions when the installation is managed by ClusterForge
+  (`AIV_BEHEERD_DOOR=clusterforge`).
+- **English and Dutch** interface. English by default, Dutch for Dutch-language browsers; the shell and *About* are translated,
+  the other panels follow in later releases.
+- Optional daily update check (`AIV_UPDATE_AUTO=1`, off by default). No telemetry.
+- One notification per outage when several monitors go down together; monitors down for longer than a day close silently and
+  appear under *Uptime › Down for a long time*, where you can re-test them or decommission them in bulk.
+- Learned noise in the hourly report, quieter internal-block and DNS-top findings, SMART temperature no longer a disk error.
+
+### Changed
+- No addresses, domains or names of the author's network remain as defaults in the code. Existing installations keep their
+  behaviour: the installer moves the old defaults into `/etc/aiverslag.env` (`WEB_PROXY_IPS`, `DOMEINEN`, `WAN_IP`,
+  `V3_BEHEERDERS`, `NETWORK_NOTES`) when they are not set there yet.
+- Licensed under AGPL-3.0-or-later.
+
+### Known limitations
+- Most panels are still in Dutch only (translated in 1.1.0).
+- The Android app's first-run screen still suggests an example address from the author's network (fixed in 1.1.0).

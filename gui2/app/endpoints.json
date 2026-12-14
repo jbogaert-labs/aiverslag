@@ -1,0 +1,1723 @@
+{
+ "bron": "gui2/app/src",
+ "aantal": 242,
+ "oproepen": [
+  {
+   "methode": "POST",
+   "pad": "/api/actie",
+   "bestanden": [
+    "ui/alarm.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/acties/recent",
+   "bestanden": [
+    "panels/quarantaine.js",
+    "ui/alarm.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/aliassen",
+   "bestanden": [
+    "panels/aliassen.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/aliassen",
+   "bestanden": [
+    "panels/aliassen.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/aliassen/voorstellen",
+   "bestanden": [
+    "panels/aliassen.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/aliassen/{x}/delete",
+   "bestanden": [
+    "panels/aliassen.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/app/apk",
+   "bestanden": [
+    "panels/app.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/app/info",
+   "bestanden": [
+    "panels/systeem.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/app/tokens",
+   "bestanden": [
+    "panels/app.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/app/tokens",
+   "bestanden": [
+    "panels/app.js"
+   ]
+  },
+  {
+   "methode": "DELETE",
+   "pad": "/api/app/tokens/{x}",
+   "bestanden": [
+    "panels/app.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/apparaat",
+   "bestanden": [
+    "panels/toestel.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/apparaat",
+   "bestanden": [
+    "panels/toestel.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/apparaten",
+   "bestanden": [
+    "panels/bewaking.js",
+    "panels/netwerk.js",
+    "panels/toestel.js",
+    "panels/toestellen.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/approve/{x}/{x}",
+   "bestanden": [
+    "panels/verslag.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/backup",
+   "bestanden": [
+    "panels/backup.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/backup/nu",
+   "bestanden": [
+    "panels/backup.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/beveiliging",
+   "bestanden": [
+    "panels/systeem.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/chat",
+   "bestanden": [
+    "panels/chat.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/chat/{x}",
+   "bestanden": [
+    "panels/chat.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/clearall",
+   "bestanden": [
+    "panels/verslag.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/crowdsec/overzicht",
+   "bestanden": [
+    "panels/crowdsec.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/crowdsec/unban/{x}",
+   "bestanden": [
+    "panels/crowdsec.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/cti",
+   "bestanden": [
+    "panels/crowdsec.js",
+    "panels/verslag.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/cti/lookup",
+   "bestanden": [
+    "panels/crowdsec.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/dagrapport/nu",
+   "bestanden": [
+    "panels/rapporten.js",
+    "panels/verslag.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/delete/{x}/{x}",
+   "bestanden": [
+    "panels/verslag.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/dreiging",
+   "bestanden": [
+    "panels/dreiging.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/dreiging/ververs",
+   "bestanden": [
+    "panels/dreiging.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/dreiging/verwacht",
+   "bestanden": [
+    "panels/dreiging.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/dreiging/zoek",
+   "bestanden": [
+    "panels/dreiging.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/events",
+   "bestanden": [
+    "core/sse.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/export/{x}/zip",
+   "bestanden": [
+    "panels/export.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/fix/{x}/{x}",
+   "bestanden": [
+    "panels/verslag.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/fix/{x}/{x}/run",
+   "bestanden": [
+    "panels/verslag.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/focus",
+   "bestanden": [
+    "panels/verslag.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/focus",
+   "bestanden": [
+    "panels/verslag.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/focus/{x}/delete",
+   "bestanden": [
+    "panels/verslag.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/geheugen",
+   "bestanden": [
+    "panels/systeem.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/gui/manifest",
+   "bestanden": [
+    "panels/systeem.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/gui/sse",
+   "bestanden": [
+    "panels/systeem.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/investigate/{x}/{x}",
+   "bestanden": [
+    "panels/verslag.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/aiwachter",
+   "bestanden": [
+    "panels/taakbeheer.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/aiwachter/proef",
+   "bestanden": [
+    "panels/taakbeheer.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/analist",
+   "bestanden": [
+    "panels/analist.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/analist/bewijs",
+   "bestanden": [
+    "panels/analist.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/analist/bewijs/intrekken",
+   "bestanden": [
+    "panels/analist.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/analist/bronnen",
+   "bestanden": [
+    "panels/analist.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/analist/bronnen/test",
+   "bestanden": [
+    "panels/analist.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/analist/hypothesen",
+   "bestanden": [
+    "panels/analist.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/analist/incident",
+   "bestanden": [
+    "panels/incident.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/analist/kosten",
+   "bestanden": [
+    "panels/analist.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/analist/run",
+   "bestanden": [
+    "panels/analist.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/analist/start",
+   "bestanden": [
+    "panels/analist.js",
+    "panels/incident.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/analist/tijd",
+   "bestanden": [
+    "panels/analist.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/analist/tools",
+   "bestanden": [
+    "panels/analist.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/beleid/negeer",
+   "bestanden": [
+    "panels/patronen.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/bewaking",
+   "bestanden": [
+    "panels/bewaking.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/bewaking/hertest",
+   "bestanden": [
+    "panels/bewaking.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/bewaking/langplat",
+   "bestanden": [
+    "panels/bewaking.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/bewaking/monitor",
+   "bestanden": [
+    "panels/bewaking.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/bewaking/monitor",
+   "bestanden": [
+    "panels/bewaking.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/bewaking/nu",
+   "bestanden": [
+    "panels/bewaking.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/bewaking/onderhoud",
+   "bestanden": [
+    "panels/bewaking.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/bewaking/rapport",
+   "bestanden": [
+    "panels/bewaking.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/bewaking/test",
+   "bestanden": [
+    "panels/bewaking.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/bewaking/uitdienst",
+   "bestanden": [
+    "panels/bewaking.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/bewaking/wis",
+   "bestanden": [
+    "panels/bewaking.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/bijsturing",
+   "bestanden": [
+    "panels/voorstellen.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/blokkade",
+   "bestanden": [
+    "panels/geblokkeerd.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/blokkade/actie",
+   "bestanden": [
+    "panels/geblokkeerd.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/blokkades",
+   "bestanden": [
+    "panels/geblokkeerd.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/blootstelling",
+   "bestanden": [
+    "panels/blootstelling.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/bronnen",
+   "bestanden": [
+    "panels/patronen.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/configuratie",
+   "bestanden": [
+    "panels/configuratie.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/configuratie/behoud",
+   "bestanden": [
+    "panels/configuratie.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/configuratie/nu",
+   "bestanden": [
+    "panels/configuratie.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/configuratie/regels",
+   "bestanden": [
+    "panels/configuratie.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/configuratie/regels",
+   "bestanden": [
+    "panels/configuratie.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/configuratie/verschil",
+   "bestanden": [
+    "panels/configuratie.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/configuratie/versie",
+   "bestanden": [
+    "panels/configuratie.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/configuratie/versies",
+   "bestanden": [
+    "panels/configuratie.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/controle",
+   "bestanden": [
+    "panels/controle.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/detectie/normaal",
+   "bestanden": [
+    "ui/inzicht.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/dns",
+   "bestanden": [
+    "panels/patronen.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/dreiging",
+   "bestanden": [
+    "panels/dreiging.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/dreiging/briefing",
+   "bestanden": [
+    "panels/dreiging.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/dreiging/sync",
+   "bestanden": [
+    "panels/dreiging.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/eigen",
+   "bestanden": [
+    "panels/kennis.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/eigen/weg",
+   "bestanden": [
+    "panels/kennis.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/export",
+   "bestanden": [
+    "panels/export.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/export/maak",
+   "bestanden": [
+    "panels/export.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/export/status",
+   "bestanden": [
+    "panels/export.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/export/uitzondering",
+   "bestanden": [
+    "panels/export.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/export/weg",
+   "bestanden": [
+    "panels/export.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/incident",
+   "bestanden": [
+    "panels/incident.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/incident/label",
+   "bestanden": [
+    "panels/incident.js",
+    "panels/labels.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/incidenten",
+   "bestanden": [
+    "panels/incidenten.js",
+    "panels/labels.js",
+    "ui/palet.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/inspecteur",
+   "bestanden": [
+    "panels/inspecteur.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/inspecteur/baseline/wis",
+   "bestanden": [
+    "panels/inspecteur.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/inspecteur/bevestig",
+   "bestanden": [
+    "panels/inspecteur.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/inspecteur/host",
+   "bestanden": [
+    "panels/inspecteur.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/inspecteur/host/bewaar",
+   "bestanden": [
+    "panels/inspecteur.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/inspecteur/host/weg",
+   "bestanden": [
+    "panels/inspecteur.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/inspecteur/inspectie",
+   "bestanden": [
+    "panels/inspecteur.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/inspecteur/koppel",
+   "bestanden": [
+    "panels/inspecteur.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/inspecteur/sessies",
+   "bestanden": [
+    "panels/inspecteur.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/inspecteur/sleutel",
+   "bestanden": [
+    "panels/inspecteur.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/inspecteur/start",
+   "bestanden": [
+    "panels/inspecteur.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/inspecteur/test",
+   "bestanden": [
+    "panels/inspecteur.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/inspecteur/verschillen",
+   "bestanden": [
+    "panels/inspecteur.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/inspecteur/wrapper",
+   "bestanden": [
+    "panels/inspecteur.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/instellingen",
+   "bestanden": [
+    "panels/instellingen.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/ipanalyse",
+   "bestanden": [
+    "panels/ipanalyse.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/ipanalyse/aanmeldingen",
+   "bestanden": [
+    "panels/ipanalyse.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/ipanalyse/aanmeldingen.csv",
+   "bestanden": [
+    "panels/ipanalyse.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/ipanalyse/verbindingen",
+   "bestanden": [
+    "panels/ipanalyse.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/ipanalyse/verbindingen.csv",
+   "bestanden": [
+    "panels/ipanalyse.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/item/label",
+   "bestanden": [
+    "panels/controle.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/kaart",
+   "bestanden": [
+    "panels/netkaart.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/kennis",
+   "bestanden": [
+    "panels/kennis.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/kennis/aan",
+   "bestanden": [
+    "panels/kennis.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/kennis/regel",
+   "bestanden": [
+    "panels/kennis.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/kennis/weg",
+   "bestanden": [
+    "panels/kennis.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/kort",
+   "bestanden": [
+    "panels/systeem.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/landen",
+   "bestanden": [
+    "panels/verkeer.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/lateraal",
+   "bestanden": [
+    "panels/verkeer.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/lateraal/ok",
+   "bestanden": [
+    "panels/verkeer.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/maand",
+   "bestanden": [
+    "panels/rapporten.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/meldbeleid",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/meldbeleid/beleid",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/meldbeleid/beleid",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/meldbeleid/beleid/volgorde",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/meldbeleid/beleid/wis",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/meldbeleid/bevestig",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/meldbeleid/heropen",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/meldbeleid/melding",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/meldbeleid/meldingen",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/meldbeleid/passief",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/meldbeleid/regel",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/meldbeleid/regel/proef",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/meldbeleid/regel/wis",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/meldbeleid/schema",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/meldbeleid/schema/proef",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/meldbeleid/schema/wis",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/meldbeleid/schemas",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/meldbeleid/stil",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/meldbeleid/test",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/meldbeleid/traps",
+   "bestanden": [
+    "panels/meldbeleid.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/netwerk",
+   "bestanden": [
+    "panels/netwerk.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/netwerk/breaker",
+   "bestanden": [
+    "panels/netwerk.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/netwerk/clients",
+   "bestanden": [
+    "panels/netwerk.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/netwerk/instellingen",
+   "bestanden": [
+    "panels/toestel.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/netwerk/kabeltest",
+   "bestanden": [
+    "panels/netwerk.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/netwerk/nu",
+   "bestanden": [
+    "panels/netwerk.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/netwerk/omada/blokkeer",
+   "bestanden": [
+    "panels/netwerk.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/netwerk/pauze",
+   "bestanden": [
+    "panels/netwerk.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/netwerk/pin",
+   "bestanden": [
+    "panels/netwerk.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/netwerk/plek",
+   "bestanden": [
+    "panels/toestel.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/netwerk/poort",
+   "bestanden": [
+    "panels/netwerk.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/netwerk/poortkaart",
+   "bestanden": [
+    "panels/netwerk.js",
+    "panels/toestel.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/netwerk/rogue",
+   "bestanden": [
+    "panels/netwerk.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/nu",
+   "bestanden": [
+    "panels/systeem.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/ontdekking",
+   "bestanden": [
+    "panels/netkaart.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/ontdekking/scan",
+   "bestanden": [
+    "panels/netkaart.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/ontdekking/toestel",
+   "bestanden": [
+    "panels/netkaart.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/ontdekking/toestel",
+   "bestanden": [
+    "panels/netkaart.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/oorzaken",
+   "bestanden": [
+    "panels/oorzaken.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/opzoeken",
+   "bestanden": [
+    "panels/dreiging.js",
+    "ui/entiteit.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/over",
+   "bestanden": [
+    "panels/over.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/over/bijwerken",
+   "bestanden": [
+    "panels/over.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/over/controleer",
+   "bestanden": [
+    "panels/over.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/overzicht",
+   "bestanden": [
+    "panels/soc.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/patronen",
+   "bestanden": [
+    "panels/patronen.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/pcap",
+   "bestanden": [
+    "panels/analist.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/pcap/aanvragen",
+   "bestanden": [
+    "panels/analist.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/pcap/beslis",
+   "bestanden": [
+    "panels/analist.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/playbooks",
+   "bestanden": [
+    "panels/analist.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/prestaties",
+   "bestanden": [
+    "panels/prestaties.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/prestaties/koppel",
+   "bestanden": [
+    "panels/prestaties.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/prestaties/live",
+   "bestanden": [
+    "panels/prestaties.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/prestaties/nu",
+   "bestanden": [
+    "panels/prestaties.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/prestaties/toestel",
+   "bestanden": [
+    "panels/prestaties.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/prestaties/toestel",
+   "bestanden": [
+    "panels/prestaties.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/prestaties/top",
+   "bestanden": [
+    "panels/prestaties.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/soc",
+   "bestanden": [
+    "panels/soc.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/stappenplan",
+   "bestanden": [
+    "panels/stappenplan.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/stappenplan/vink",
+   "bestanden": [
+    "panels/stappenplan.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/start",
+   "bestanden": [
+    "panels/soc.js",
+    "ui/schil.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/status",
+   "bestanden": [
+    "panels/systeem.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/toestel",
+   "bestanden": [
+    "panels/toestel.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/toestel3",
+   "bestanden": [
+    "panels/toestel.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/toestellen",
+   "bestanden": [
+    "panels/toestellen.js",
+    "ui/palet.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/vandaag",
+   "bestanden": [
+    "panels/rapporten.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/voorbeeld",
+   "bestanden": [
+    "panels/kennis.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/voorstel",
+   "bestanden": [
+    "panels/voorstellen.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/voorstellen",
+   "bestanden": [
+    "panels/voorstellen.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/voorstellen/beslis",
+   "bestanden": [
+    "panels/voorstellen.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/voorstellen/import",
+   "bestanden": [
+    "panels/voorstellen.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/voorstellen/terug",
+   "bestanden": [
+    "panels/voorstellen.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/voorstellen/toepassen",
+   "bestanden": [
+    "panels/voorstellen.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/vooruitblik",
+   "bestanden": [
+    "panels/vooruitblik.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/werk",
+   "bestanden": [
+    "panels/export.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/normaal",
+   "bestanden": [
+    "panels/normaal.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/normaal/opties/{x}/{x}",
+   "bestanden": [
+    "panels/verslag.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/normaal/terug",
+   "bestanden": [
+    "panels/normaal.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/normaal/weg/{x}",
+   "bestanden": [
+    "panels/normaal.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/normaal/{x}/{x}",
+   "bestanden": [
+    "panels/verslag.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/notify/test",
+   "bestanden": [
+    "panels/systeem.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/optimalisatie",
+   "bestanden": [
+    "panels/systeem.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/pcap/{x}/pcap",
+   "bestanden": [
+    "panels/analist.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/poortwachter",
+   "bestanden": [
+    "panels/meldingen.js",
+    "panels/systeem.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/push/ack",
+   "bestanden": [
+    "panels/meldingen.js",
+    "ui/alarm.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/push/alarm",
+   "bestanden": [
+    "ui/alarm.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/push/cfg",
+   "bestanden": [
+    "panels/meldingen.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/push/cfg",
+   "bestanden": [
+    "panels/meldingen.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/push/info",
+   "bestanden": [
+    "panels/meldingen.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/push/remove",
+   "bestanden": [
+    "panels/meldingen.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/push/subscribe",
+   "bestanden": [
+    "panels/meldingen.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/push/test",
+   "bestanden": [
+    "panels/meldingen.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/push/testalarm",
+   "bestanden": [
+    "panels/meldingen.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/quarantaine",
+   "bestanden": [
+    "panels/quarantaine.js",
+    "panels/toestel.js",
+    "ui/acties.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/quarantaine",
+   "bestanden": [
+    "panels/quarantaine.js",
+    "ui/acties.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/quarantaine/instellen",
+   "bestanden": [
+    "panels/quarantaine.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/run",
+   "bestanden": [
+    "ui/schil.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/runinfo",
+   "bestanden": [
+    "panels/rapporten.js",
+    "panels/soc.js",
+    "panels/systeem.js",
+    "panels/verslag.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/schrijflog",
+   "bestanden": [
+    "panels/systeem.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/state",
+   "bestanden": [
+    "core/sse.js",
+    "panels/verslag.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/taak/{x}",
+   "bestanden": [
+    "panels/taakbeheer.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/tijdlijn",
+   "bestanden": [
+    "panels/toestel.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/tijdlijn/zoek",
+   "bestanden": [
+    "panels/chat.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/triage",
+   "bestanden": [
+    "panels/systeem.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/valstrik",
+   "bestanden": [
+    "panels/valstrik.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/valstrik/instellen",
+   "bestanden": [
+    "panels/valstrik.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/valstrik/uitzonderingen",
+   "bestanden": [
+    "panels/valstrik.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/vlan",
+   "bestanden": [
+    "panels/vlan.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/vlan",
+   "bestanden": [
+    "panels/vlan.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/vlan/check",
+   "bestanden": [
+    "panels/vlan.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/week",
+   "bestanden": [
+    "panels/rapporten.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/week/rapport",
+   "bestanden": [
+    "panels/rapporten.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/wijzigingen",
+   "bestanden": [
+    "panels/wijzigingen.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/zelftest",
+   "bestanden": [
+    "panels/zelftest.js"
+   ]
+  }
+ ]
+}

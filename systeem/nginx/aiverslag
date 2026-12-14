@@ -1,0 +1,28 @@
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name _;                                   # of je eigen naam en adres
+
+    ssl_certificate     /etc/ssl/aiverslag/fullchain.crt;
+    ssl_certificate_key /etc/ssl/aiverslag/server.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_session_cache   shared:aiverslag:5m;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    client_max_body_size 2m;
+
+    # CA downloaden voor telefoons: https://<adres>/aiverslag-ca.crt (1x de waarschuwing wegklikken)
+    location = /aiverslag-ca.crt { alias /etc/ssl/aiverslag/ca.crt; default_type application/x-x509-ca-cert; }
+
+    location / {
+        proxy_pass http://127.0.0.1:8088;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;            # met poort: nodig voor de Origin-controle van het verslag
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $http_connection;
+        proxy_buffering off;                            # chat/analyse-voortgang direct doorgeven
+        proxy_read_timeout 900s;
+    }
+}

@@ -1,0 +1,121 @@
+// core/vertaal.js — ext65: de panelen in het Engels zonder elk paneel te herschrijven. De teksten in de code blijven Nederlands (de bron);
+// in het Engels haalt dit één catalogus op (assets/taal-en-<hash>.json, gemaakt door bouw.py uit src/taal/en.json) en vertaalt elke
+// tekst die in de pagina komt: tekstknopen en de attributen title, placeholder en aria-label. Een MutationObserver vangt alles wat
+// panelen later tekenen. Volgorde per tekst: exact → patroon met {0}… (sjabloontekst) → bekende stukken in een langere tekst.
+// Wat de server zelf schrijft (verslagen van de AI, uitleg van instellingen) blijft in de taal van de server.
+// Panels stay Dutch in source; in English this translates rendered text from one catalogue (exact, pattern, known fragments).
+import { taal, engelseTeksten } from './i18n.js';
+
+const ATTR = ['title', 'placeholder', 'aria-label'];
+const OVERSLAAN = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'PRE', 'CODE']);
+let EXACT = null;          // Map: Nederlands → Engels
+let PAT = [];              // [{re, en, stuk}]: sjabloonteksten met (.+?) voor elke {n}
+let STUK = null;           // RegExp: alle bekende stukken (langste eerst), voor teksten die uit stukken samengesteld zijn
+let STUK_EN = null;        // Map voor STUK (kleine letters → Engels)
+let AL_EN = new Set();     // teksten die al Engels zijn (vertalingen en de schil): niet nog eens vertalen
+let bezig = false;
+const GEEN = new WeakSet();   // tekstknopen met tekst van de server/AI (rich): nooit vertalen
+/** Deze tekstknoop (of elke tekstknoop in dit fragment) niet vertalen: tekst van de server of de AI. */
+export function nietVertalen(n) {
+  if (n?.nodeType === 3) GEEN.add(n);
+  else if (n?.childNodes) n.childNodes.forEach(c => (c.nodeType === 3 ? GEEN.add(c) : nietVertalen(c)));
+  return n;
+}
+
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+export function laad(cat) {
+  EXACT = new Map(Object.entries(cat.exact || {}));
+  AL_EN = new Set([...Object.values(cat.exact || {}), ...engelseTeksten()]);
+  PAT = Object.entries(cat.patronen || {}).map(([nl, en]) => {
+    const delen = nl.split(/\{(\d+)\}/);
+    let bron = '^';
+    const volg = [];
+    delen.forEach((d, i) => { if (i % 2) { bron += '(.+?)'; volg.push(+d); } else bron += escRe(d); });
+    const stuk = delen.filter((d, i) => !(i % 2)).sort((a, b) => b.length - a.length)[0] || '';
+    const letters = (delen.filter((d, i) => !(i % 2)).join('').match(/\p{L}/gu) || []).length;
+    return { re: new RegExp(bron + '$', 's'), en, volg, stuk, letters };
+  });
+  const stukken = Object.keys(cat.exact || {}).filter(k => k.length <= 120 && (k.length >= 5 || k.includes(' ')) && /\p{L}{3}/u.test(k)).sort((a, b) => b.length - a.length);
+  STUK_EN = new Map(stukken.map(k => [k.toLowerCase(), cat.exact[k]]));
+  STUK = stukken.length ? new RegExp('(?<![\\p{L}\\p{N}])(' + stukken.map(escRe).join('|') + ')(?![\\p{L}\\p{N}])', 'giu') : null;
+}
+
+/** Eén tekst vertalen (zonder de witruimte errond). Niets gevonden: de tekst zelf. */
+export function vt(tekst) {
+  if (!EXACT || !tekst) return tekst;
+  const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(tekst);
+  const kern = m[2];
+  if (!kern || !/\p{L}/u.test(kern) || AL_EN.has(kern)) return tekst;
+  let en = EXACT.get(kern);
+  if (en == null) {
+    for (const p of PAT) {
+      if (p.stuk && !kern.includes(p.stuk)) continue;
+      const r = p.re.exec(kern);
+      // de ingevulde waarden mogen niet meer letters hebben dan de vaste tekst: '{0} van {1}' vertaalt geen hele zin van de server
+      if (r && r.slice(1).reduce((n, x) => n + (x.match(/\p{L}/gu) || []).length, 0) > p.letters) continue;
+      if (r) { en = p.en.replace(/\{(\d+)\}/g, (x, n) => { const i = p.volg.indexOf(+n); return i < 0 ? x : vt(r[i + 1]); }); break; }
+    }
+  }
+  if (en == null && STUK && kern.length <= 120) {
+    // alleen als de bekende stukken (bijna) alle letters dekken (samengestelde labels zoals 'Goedgekeurd: 3');
+    // een zin van de server met toevallig één bekend stuk blijft liever helemaal Nederlands dan half vertaald
+    const letters = s => (s.match(/\p{L}/gu) || []).length;
+    let gedekt = 0;
+    const uit = kern.replace(STUK, w => {
+      const e = STUK_EN.get(w.toLowerCase());
+      if (e == null) return w;
+      gedekt += letters(w);
+      return w[0] !== w[0].toLowerCase() && e[0] ? e[0].toUpperCase() + e.slice(1) : e;   // hoofdletter vooraan behouden
+    });
+    if (uit !== kern && gedekt >= letters(kern) - 4) en = uit;     // (bijna) alles gedekt: anders liever niets dan half
+  }
+  return en == null ? tekst : m[1] + en + m[3];
+}
+
+function knoop(n) {
+  if (n.nodeType === 3) {
+    const p = n.parentNode;
+    if (!p || GEEN.has(n) || OVERSLAAN.has(p.nodeName) || p.closest?.('[data-geen-vertaling],.md,.geen-vertaling')) return;
+    const v = vt(n.data);
+    if (v !== n.data) n.data = v;
+    return;
+  }
+  if (n.nodeType !== 1 || n.closest?.('[data-geen-vertaling],.md,.geen-vertaling')) return;
+  for (const a of ATTR) {
+    const w = n.getAttribute(a);
+    if (w) { const v = vt(w); if (v !== w) n.setAttribute(a, v); }
+  }
+  if (n.nodeName === 'INPUT' && (n.type === 'button' || n.type === 'submit') && n.value) n.value = vt(n.value);
+  if (OVERSLAAN.has(n.nodeName)) return;
+  for (let c = n.firstChild; c; c = c.nextSibling) knoop(c);
+}
+
+/** Alles onder root vertalen (eenmalig). */
+export const vertaalBoom = (root = document.body) => { if (EXACT && root) knoop(root); };
+
+/** In het Engels: de catalogus ophalen en vanaf dan elke nieuwe tekst vertalen. Nederlands: niets. */
+export async function startVertaling() {
+  if (bezig || taal() !== 'en') return false;
+  bezig = true;
+  const url = document.querySelector('meta[name="aiv-taal-en"]')?.content;
+  if (!url) return false;
+  try {
+    const r = await fetch(url, { credentials: 'same-origin' });
+    if (!r.ok) return false;
+    laad(await r.json());
+  } catch { return false; }
+  vertaalBoom(document.body);
+  const titel = vt(document.title); if (titel !== document.title) document.title = titel;
+  new MutationObserver(lijst => {
+    for (const m of lijst) {
+      if (m.type === 'childList') m.addedNodes.forEach(knoop);
+      else if (m.type === 'characterData') knoop(m.target);
+      else if (m.type === 'attributes') {
+        const w = m.target.getAttribute(m.attributeName);
+        if (w) { const v = vt(w); if (v !== w) m.target.setAttribute(m.attributeName, v); }
+      }
+    }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTR });
+  return true;
+}

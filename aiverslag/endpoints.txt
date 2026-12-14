@@ -1,0 +1,333 @@
+/api/auth/group/get | GET len=12146 dict keys=['group']
+/api/auth/group/search | GET len=524 rows total=2 velden=['uuid', 'gid', 'name', 'scope', 'description', 'priv', '%priv', 'member', '%member', 'source_networks']
+/api/auth/priv/search | GET len=27846 rows total=152 velden=['id', 'name', 'match', 'users', 'groups']
+/api/auth/user/get | GET len=13342 dict keys=['user']
+/api/auth/user/search | GET len=8487 rows total=4 velden=['uuid', 'uid', 'name', 'disabled', 'scope', 'expires', 'authorizedkeys', 'otp_seed', 'shell', 'password']
+/api/captiveportal/access/status | GET len=81 dict keys=['clientState', 'ipAddress', 'authType']
+/api/captiveportal/session/list | GET len=1147 lijst n=3 velden=['zoneid', 'sessionId', 'authenticated_via', 'userName', 'startTime', 'ipAddress', 'macAddress', 'packets_in', 'packets_out', 'bytes_in']
+/api/captiveportal/session/search | GET len=1191 rows total=3 velden=['zoneid', 'sessionId', 'authenticated_via', 'userName', 'startTime', 'ipAddress', 'macAddress', 'packets_in', 'packets_out', 'bytes_in']
+/api/captiveportal/settings/getZone | GET len=1875 dict keys=['zone']
+/api/captiveportal/settings/searchZones | GET len=533 rows total=1 velden=['uuid', 'enabled', 'zoneid', 'interfaces', '%interfaces', 'disableRules', 'authservers', 'roaming', 'alwaysSendAccountingReqs', 'authEnforceGroup']
+/api/captiveportal/template/getTemplate | GET geen-JSON len=218125
+/api/captiveportal/template/searchTemplates | GET len=4136612 rows total=6 velden=['uuid', 'fileid', 'name', 'content']
+/api/captiveportal/voucher/listProviders | GET len=11 lijst n=1 velden=-
+/api/clamav/service/version | GET len=270 dict keys=['version']
+/api/clamav/url/getUrl | GET len=44 dict keys=['list']
+/api/clamav/url/searchUrl | GET len=46 rows total=0 velden=-
+/api/core/dashboard/getDashboard | GET len=7527 dict keys=['modules', 'dashboard']
+/api/core/defaults/get | GET len=28 dict keys=['default_ip']
+/api/core/defaults/getInstalledSections | GET len=5801 dict keys=['items']
+/api/core/firmware/getOptions | GET len=1852 dict keys=['families', 'families_has_subscription', 'flavours', 'flavours_has_subscription', 'mirrors', 'mirrors_has_subscription']
+/api/core/firmware/health | GET len=20 dict keys=['status']
+/api/core/firmware/info | GET len=353006 dict keys=['product_id', 'product_version', 'package', 'plugin', 'changelog', 'product']
+/api/core/firmware/status | GET len=1747 dict keys=['product', 'status_msg', 'status']
+/api/core/hasync_status/version | GET len=18 dict keys=['response']
+/api/core/menu/search | GET len=93025 lijst n=292 velden=['Id', 'Depth', 'Order', 'VisibleName', 'CssClass', 'LinkClass', 'Url', 'IsExternal', 'Visibility', 'Selected']
+/api/core/service/search | GET len=2507 rows total=28 velden=['id', 'locked', 'running', 'description', 'name']
+/api/core/snapshots/get | GET len=35 dict keys=['name', 'uuid']
+/api/core/snapshots/search | GET len=384 rows total=2 velden=['uuid', 'name', 'active', 'mountpoint', 'size', 'created_str', 'created']
+/api/core/system/status | GET len=492 dict keys=['metadata', 'subsystems']
+/api/core/tunables/getItem | GET len=76 dict keys=['sysctl']
+/api/core/tunables/searchItem | GET len=11240 rows total=63 velden=['uuid', 'tunable', 'value', 'descr', 'default_value', 'type']
+/api/cron/settings/getJob | GET len=4055 dict keys=['job']
+/api/cron/settings/searchJobs | GET len=1140 rows total=4 velden=['uuid', 'origin', 'enabled', 'minutes', 'hours', 'days', 'months', 'weekdays', 'who', 'command']
+/api/crowdsec/alerts/search | GET len=8934 rows total=55 velden=['id', 'value', 'reason', 'country', 'as', 'decisions', 'created']
+/api/crowdsec/appsecconfigs/search | GET len=46 rows total=0 velden=-
+/api/crowdsec/appsecrules/search | GET len=46 rows total=0 velden=-
+/api/crowdsec/bouncers/search | GET len=524 rows total=2 velden=['name', 'type', 'version', 'created', 'valid', 'ip_address', 'last_seen', 'os']
+/api/crowdsec/collections/search | GET len=1629 rows total=9 velden=['name', 'status', 'local_version', 'local_path', 'description']
+/api/crowdsec/decisions/search | GET len=46 rows total=0 velden=-
+/api/crowdsec/machines/search | GET len=417 rows total=2 velden=['name', 'ip_address', 'version', 'validated', 'created', 'last_seen', 'os']
+/api/crowdsec/parsers/search | GET len=2050 rows total=11 velden=['name', 'status', 'local_version', 'local_path', 'description']
+/api/crowdsec/postoverflows/search | GET len=930 rows total=4 velden=['name', 'status', 'local_version', 'local_path', 'description']
+/api/crowdsec/scenarios/search | GET len=10925 rows total=56 velden=['name', 'status', 'local_version', 'local_path', 'description']
+/api/crowdsec/version/get | GET geen-JSON len=666
+/api/dhcrelay/settings/getDest | GET len=67 dict keys=['destination']
+/api/dhcrelay/settings/getRelay | GET len=810 dict keys=['relay']
+/api/dhcrelay/settings/searchDest | GET len=46 rows total=0 velden=-
+/api/dhcrelay/settings/searchRelay | GET len=46 rows total=0 velden=-
+/api/diagnostics/activity/getActivity | GET len=141806 dict keys=['headers', 'details']
+/api/diagnostics/cpu_usage/getCPUType | GET len=65 lijst n=1 velden=-
+/api/diagnostics/firewall/listRuleIds | GET len=8404 dict keys=['items']
+/api/diagnostics/firewall/queryPfTop | GET geen-JSON len=0
+/api/diagnostics/firewall/queryStates | GET len=46 rows total=0 velden=-
+/api/diagnostics/firewall/stats | GET len=215 lijst n=6 velden=['label', 'value']
+/api/diagnostics/interface/getArp | GET len=11336 lijst n=53 velden=['mac', 'ip', 'intf', 'expired', 'expires', 'permanent', 'type', 'manufacturer', 'hostname', 'intf_description']
+/api/diagnostics/interface/getBpfStatistics | GET len=9104 dict keys=['bpf-statistics']
+/api/diagnostics/interface/getInterfaceConfig | GET len=17911 dict keys=['igc0', 'igc1', 'igc2', 'igc3', 'igc4', 'igc5', 'lo0', 'enc0', 'pfsync0', 'pflog0']
+/api/diagnostics/interface/getInterfaceNames | GET len=358 dict keys=['igc2', 'vlan018', 'vlan016', 'vlan015', 'vlan014', 'igc5', 'run0_wlan1', 'lo0', 'igc0', 'igc1']
+/api/diagnostics/interface/getInterfaceStatistics | GET len=11300 dict keys=['statistics']
+/api/diagnostics/interface/getMemoryStatistics | GET len=1001 dict keys=['mbuf-statistics']
+/api/diagnostics/interface/getNdp | GET len=521 lijst n=4 velden=['mac', 'ip', 'intf', 'manufacturer', 'intf_description']
+/api/diagnostics/interface/getNetisrStatistics | GET len=1562 dict keys=['netisr']
+/api/diagnostics/interface/getPfsyncNodes | GET len=79 rows total=1 velden=['creatorid', 'this']
+/api/diagnostics/interface/getProtocolStatistics | GET len=11319 dict keys=['statistics']
+/api/diagnostics/interface/getRoutes | GET len=7868 lijst n=40 velden=['proto', 'destination', 'gateway', 'flags', 'nhop#', 'mtu', 'netif', 'expire', 'intf_description', 'id']
+/api/diagnostics/interface/getSocketStatistics | GET len=124642 dict keys=['statistics']
+/api/diagnostics/interface/getVipStatus | GET len=167 rows total=0 velden=-
+/api/diagnostics/interface/searchArp | GET len=11382 rows total=53 velden=['mac', 'ip', 'intf', 'expired', 'expires', 'permanent', 'type', 'manufacturer', 'hostname', 'intf_description']
+/api/diagnostics/interface/searchNdp | GET len=565 rows total=4 velden=['mac', 'ip', 'intf', 'manufacturer', 'intf_description']
+/api/diagnostics/lvtemplate/getItem | GET len=74 dict keys=['template']
+/api/diagnostics/lvtemplate/searchItem | GET len=46 rows total=0 velden=-
+/api/diagnostics/netflow/status | GET len=37 dict keys=['status', 'collectors']
+/api/diagnostics/networkinsight/getInterfaces | GET len=358 dict keys=['igc5', 'igc0', 'lo0', 'igc2', 'vlan02', 'vlan010', 'vlan011', 'vlan012', 'vlan014', 'vlan015']
+/api/diagnostics/networkinsight/getMetadata | GET len=255 dict keys=['last_sync', 'aggregators']
+/api/diagnostics/networkinsight/getProtocols | GET len=1807 dict keys=['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+/api/diagnostics/networkinsight/top | GET len=2 lijst n=0 velden=-
+/api/diagnostics/packet_capture/searchJobs | GET len=46 rows total=0 velden=-
+/api/diagnostics/ping/searchJobs | GET len=46 rows total=0 velden=-
+/api/diagnostics/systemhealth/getInterfaces | GET len=487 dict keys=['wan', 'lan', 'lo0', 'opt2', 'opt6', 'opt8', 'opt10', 'opt11', 'opt12', 'opt13']
+/api/diagnostics/systemhealth/getRrdList | GET len=3899 dict keys=['data', 'files', 'interfaces', 'result']
+/api/diagnostics/systemhealth/getSystemHealth | GET len=44 dict keys=['set', 'title', 'y-axis_label']
+/api/dnscryptproxy/cloak/getCloak | GET len=52 dict keys=['cloak']
+/api/dnscryptproxy/cloak/searchCloak | GET len=46 rows total=0 velden=-
+/api/dnscryptproxy/forward/getForward | GET len=54 dict keys=['forward']
+/api/dnscryptproxy/forward/searchForward | GET len=46 rows total=0 velden=-
+/api/dnscryptproxy/server/getServer | GET len=47 dict keys=['server']
+/api/dnscryptproxy/server/searchServer | GET len=46 rows total=0 velden=-
+/api/dnscryptproxy/whitelist/getWhitelist | GET len=56 dict keys=['whitelist']
+/api/dnscryptproxy/whitelist/searchWhitelist | GET len=46 rows total=0 velden=-
+/api/dnsmasq/leases/search | GET len=489 rows total=1 velden=['expire', 'hwaddr', 'iaid', 'address', 'hostname', 'client_id', 'if', 'if_descr', 'if_name', 'mac_info']
+/api/dnsmasq/settings/get | GET len=3524 dict keys=['dnsmasq']
+/api/dnsmasq/settings/getBoot | GET len=779 dict keys=['boot']
+/api/dnsmasq/settings/getDomain | GET len=299 dict keys=['domainoverride']
+/api/dnsmasq/settings/getHost | GET len=315 dict keys=['host']
+/api/dnsmasq/settings/getOption | GET len=31638 dict keys=['option']
+/api/dnsmasq/settings/getRange | GET len=2198 dict keys=['range']
+/api/dnsmasq/settings/getTag | GET len=18 dict keys=['tag']
+/api/dnsmasq/settings/getTagList | GET len=762 dict keys=['tags', 'interfaces']
+/api/dnsmasq/settings/searchBoot | GET len=46 rows total=0 velden=-
+/api/dnsmasq/settings/searchDomain | GET len=46 rows total=0 velden=-
+/api/dnsmasq/settings/searchHost | GET len=855 rows total=3 velden=['uuid', 'host', 'domain', 'local', 'ip', 'cnames', 'client_id', 'hwaddr', 'lease_time', 'ignore']
+/api/dnsmasq/settings/searchOption | GET len=46 rows total=0 velden=-
+/api/dnsmasq/settings/searchRange | GET len=46 rows total=0 velden=-
+/api/dnsmasq/settings/searchTag | GET len=46 rows total=0 velden=-
+/api/firewall/alias/getGeoIP | GET len=273 dict keys=['alias']
+/api/firewall/alias/getItem | GET len=6971 dict keys=['alias']
+/api/firewall/alias/getTableSize | GET len=10292 dict keys=['status', 'size', 'used', 'details']
+/api/firewall/alias/listCategories | GET len=757 rows total=8 velden=['uuid', 'name', 'color', 'used']
+/api/firewall/alias/listCountries | GET len=11151 dict keys=['EU', 'AD', 'AE', 'AF', 'AG', 'AI', 'AL', 'AM', 'AO', 'AQ']
+/api/firewall/alias/listNetworkAliases | GET len=2794 dict keys=['AAllow_Extra_HTTPS', 'AI_Blocklist', 'AlleVlans192168', 'Amazon_AWS_EC2_eu_central_1', 'Amazon_AWS_EC2_eu_west_2', 'Amazon_AWS_EC2_eu_west_3', 'BlocklistMaltrail', 'CloudflareProxy', 'ContainersVMsExterneApps', 'ContainersVMsRepos']
+/api/firewall/alias/listUserGroups | GET len=83 dict keys=['1999', '2000']
+/api/firewall/alias/searchItem | GET len=35229 rows total=51 velden=['uuid', 'enabled', 'name', 'type', '%type', 'path_expression', 'proto', 'interface', 'counters', 'updatefreq']
+/api/firewall/category/getItem | GET len=46 dict keys=['category']
+/api/firewall/category/searchItem | GET len=807 rows total=8 velden=['uuid', 'name', 'auto', 'color']
+/api/firewall/d_nat/getRule | GET len=7615 dict keys=['rule']
+/api/firewall/d_nat/searchRule | GET len=24199 rows total=19 velden=['uuid', 'ipprotocol', '%ipprotocol', 'protocol', '%protocol', 'disabled', 'nordr', 'interface', '%interface', 'source.network']
+/api/firewall/filter/getInterfaceList | GET len=1297 dict keys=['floating', 'groups', 'interfaces', 'any']
+/api/firewall/filter/getRule | GET len=28130 dict keys=['rule']
+/api/firewall/filter/searchRule | GET len=143742 rows total=111 velden=['log', 'disablereplyto', 'ipprotocol', 'quick', '#priority', 'enabled', 'action', 'replyto', 'description', 'source_net']
+/api/firewall/group/getItem | GET len=769 dict keys=['group']
+/api/firewall/group/searchItem | GET len=367 rows total=3 velden=['uuid', 'ifname', 'members', 'nogroup', 'sequence', 'descr']
+/api/firewall/npt/getRule | GET len=2252 dict keys=['rule']
+/api/firewall/npt/searchRule | GET len=46 rows total=0 velden=-
+/api/firewall/one_to_one/getRule | GET len=1830 dict keys=['rule']
+/api/firewall/one_to_one/searchRule | GET len=46 rows total=0 velden=-
+/api/firewall/source_nat/get | GET len=321 dict keys=['filter']
+/api/firewall/source_nat/getRule | GET len=7411 dict keys=['rule']
+/api/firewall/source_nat/searchRule | GET len=3480 rows total=2 velden=['uuid', 'enabled', 'sequence', 'interface', '%interface', 'ipprotocol', '%ipprotocol', 'protocol', 'source_net', 'destination_port']
+/api/hostdiscovery/service/search | GET len=242844 rows total=1032 velden=['source', 'interface_name', 'ether_address', 'ip_address', 'organization_name', 'first_seen', 'last_seen']
+/api/ids/service/getAlertLogs | GET len=82 lijst n=1 velden=['size', 'modified', 'filename', 'sequence']
+/api/ids/service/queryAlerts | GET len=2 lijst n=0 velden=-
+/api/ids/settings/getPolicy | GET len=367240 dict keys=['policy']
+/api/ids/settings/getPolicyRule | GET len=141 dict keys=['rule']
+/api/ids/settings/getRuleInfo | GET len=2 lijst n=0 velden=-
+/api/ids/settings/getRulesetproperties | GET len=17 dict keys=['properties']
+/api/ids/settings/getUserRule | GET len=224 dict keys=['rule']
+/api/ids/settings/listRuleMetadata | GET len=86005 dict keys=['affected_product', 'attack_target', 'classtype', 'confidence', 'confidence_level', 'cve', 'deployment', 'deprecation_reason', 'first_seen', 'former_category']
+/api/ids/settings/listRulesets | GET len=15142 rows total=68 velden=['description', 'filename', 'documentation_url', 'modified_local', 'enabled']
+/api/ids/settings/searchInstalledRules | GET len=2 lijst n=0 velden=-
+/api/ids/settings/searchPolicy | GET len=46 rows total=0 velden=-
+/api/ids/settings/searchPolicyRule | GET len=9738 rows total=50 velden=['uuid', 'sid', 'enabled', 'action', '%action', 'msg', 'source']
+/api/ids/settings/searchUserRule | GET len=46 rows total=0 velden=-
+/api/interfaces/assignment/getItem | GET len=2434 dict keys=['interface']
+/api/interfaces/assignment/searchItem | GET len=2746 rows total=15 velden=['uuid', 'descr', 'identifier', 'icon', 'optgroup', 'if', '%if', 'lock']
+/api/interfaces/bridge_settings/getItem | GET len=6228 dict keys=['bridge']
+/api/interfaces/bridge_settings/searchItem | GET len=46 rows total=0 velden=-
+/api/interfaces/gif_settings/getIfOptions | GET len=447 dict keys=['single', 'interfaces', 'carp', 'ipalias']
+/api/interfaces/gif_settings/getItem | GET len=194 dict keys=['gif']
+/api/interfaces/gif_settings/searchItem | GET len=46 rows total=0 velden=-
+/api/interfaces/gre_settings/getIfOptions | GET len=447 dict keys=['single', 'interfaces', 'carp', 'ipalias']
+/api/interfaces/gre_settings/getItem | GET len=156 dict keys=['gre']
+/api/interfaces/gre_settings/searchItem | GET len=46 rows total=0 velden=-
+/api/interfaces/lagg_settings/getItem | GET len=1200 dict keys=['lagg']
+/api/interfaces/lagg_settings/searchItem | GET len=360 rows total=1 velden=['uuid', 'laggif', 'members', '%members', 'primary_member', 'proto', 'lacp_fast_timeout', 'use_flowid', 'lagghash', 'lacp_strict']
+/api/interfaces/loopback_settings/getItem | GET len=46 dict keys=['loopback']
+/api/interfaces/loopback_settings/searchItem | GET len=46 rows total=0 velden=-
+/api/interfaces/neighbor_settings/getItem | GET len=67 dict keys=['neighbor']
+/api/interfaces/neighbor_settings/searchItem | GET len=46 rows total=0 velden=-
+/api/interfaces/overview/getInterface | GET len=20 dict keys=['message']
+/api/interfaces/settings/get | GET len=708 dict keys=['settings', 'duids']
+/api/interfaces/vip_settings/getItem | GET len=1031 dict keys=['vip']
+/api/interfaces/vip_settings/getUnusedVhid | GET len=24 dict keys=['vhid', 'status']
+/api/interfaces/vip_settings/searchItem | GET len=46 rows total=0 velden=-
+/api/interfaces/vlan_settings/getItem | GET len=2004 dict keys=['vlan']
+/api/interfaces/vlan_settings/searchItem | GET len=2405 rows total=11 velden=['uuid', 'if', '%if', 'tag', 'pcp', '%pcp', 'proto', 'descr', 'vlanif']
+/api/interfaces/vxlan_settings/getItem | GET len=829 dict keys=['vxlan']
+/api/interfaces/vxlan_settings/searchItem | GET len=46 rows total=0 velden=-
+/api/interfaces/wireless_settings/getItem | GET len=9534 dict keys=['wireless']
+/api/interfaces/wireless_settings/searchItem | GET len=1261 rows total=1 velden=['uuid', 'if', 'mode', '%mode', 'descr', 'cloneif', 'use_common', 'standard', 'pureg', 'puren']
+/api/ipsec/connections/getChild | GET len=51382 dict keys=['child']
+/api/ipsec/connections/getConnection | GET len=47467 dict keys=['connection']
+/api/ipsec/connections/getLocal | GET len=531 dict keys=['local']
+/api/ipsec/connections/getRemote | GET len=754 dict keys=['remote']
+/api/ipsec/connections/searchChild | GET len=46 rows total=0 velden=-
+/api/ipsec/connections/searchConnection | GET len=46 rows total=0 velden=-
+/api/ipsec/connections/searchLocal | GET len=46 rows total=0 velden=-
+/api/ipsec/connections/searchRemote | GET len=46 rows total=0 velden=-
+/api/ipsec/key_pairs/getItem | GET len=173 dict keys=['keyPair']
+/api/ipsec/key_pairs/searchItem | GET len=46 rows total=0 velden=-
+/api/ipsec/leases/search | GET len=46 rows total=0 velden=-
+/api/ipsec/legacy_subsystem/status | GET len=33 dict keys=['enabled', 'isDirty']
+/api/ipsec/manual_spd/get | GET len=227 dict keys=['spd']
+/api/ipsec/manual_spd/search | GET len=46 rows total=0 velden=-
+/api/ipsec/pools/get | GET len=82 dict keys=['pool']
+/api/ipsec/pools/search | GET len=46 rows total=0 velden=-
+/api/ipsec/pre_shared_keys/getItem | GET len=155 dict keys=['preSharedKey']
+/api/ipsec/pre_shared_keys/searchItem | GET len=46 rows total=0 velden=-
+/api/ipsec/sad/search | GET len=199 rows total=1 velden=['src', 'dst', 'satype', 'spi', 'nat', 'id', 'ikeid', 'phase1desc', 'phase2desc']
+/api/ipsec/sessions/searchPhase1 | GET len=46 rows total=0 velden=-
+/api/ipsec/sessions/searchPhase2 | GET len=46 rows total=0 velden=-
+/api/ipsec/settings/get | GET len=9563 dict keys=['ipsec']
+/api/ipsec/spd/search | GET len=46 rows total=0 velden=-
+/api/ipsec/tunnel/searchPhase1 | GET len=46 rows total=0 velden=-
+/api/ipsec/tunnel/searchPhase2 | GET len=46 rows total=0 velden=-
+/api/ipsec/vti/get | GET len=176 dict keys=['vti']
+/api/ipsec/vti/search | GET len=46 rows total=0 velden=-
+/api/kea/ctrl_agent/get | GET len=84 dict keys=['ctrlagent']
+/api/kea/ddns/get | GET len=102 dict keys=['ddns']
+/api/kea/dhcpv4/get | GET len=1571 dict keys=['dhcpv4']
+/api/kea/dhcpv4/getOption | GET len=39419 dict keys=['option']
+/api/kea/dhcpv4/getPeer | GET len=124 dict keys=['peer']
+/api/kea/dhcpv4/getReservation | GET len=1460 dict keys=['reservation']
+/api/kea/dhcpv4/getSubnet | GET len=1685 dict keys=['subnet4']
+/api/kea/dhcpv4/searchOption | GET len=46 rows total=0 velden=-
+/api/kea/dhcpv4/searchPeer | GET len=46 rows total=0 velden=-
+/api/kea/dhcpv4/searchReservation | GET len=649 rows total=1 velden=['uuid', 'subnet', '%subnet', 'ip_address', 'hw_address', 'client_id', 'hostname', 'description', 'next_server', 'option_data.domain_name_servers']
+/api/kea/dhcpv4/searchSubnet | GET len=12429 rows total=12 velden=['uuid', 'subnet_id', 'subnet', 'valid_lifetime', 'next_server', 'option_data_autocollect', 'option_data.domain_name_servers', 'option_data.domain_search', 'option_data.routers', 'option_data.static_routes']
+/api/kea/dhcpv6/get | GET len=1490 dict keys=['dhcpv6']
+/api/kea/dhcpv6/getOption | GET len=24537 dict keys=['option']
+/api/kea/dhcpv6/getPdPool | GET len=91 dict keys=['pd_pool']
+/api/kea/dhcpv6/getPeer | GET len=124 dict keys=['peer']
+/api/kea/dhcpv6/getReservation | GET len=173 dict keys=['reservation']
+/api/kea/dhcpv6/getSubnet | GET len=2237 dict keys=['subnet6']
+/api/kea/dhcpv6/searchOption | GET len=46 rows total=0 velden=-
+/api/kea/dhcpv6/searchPdPool | GET len=46 rows total=0 velden=-
+/api/kea/dhcpv6/searchPeer | GET len=46 rows total=0 velden=-
+/api/kea/dhcpv6/searchReservation | GET len=46 rows total=0 velden=-
+/api/kea/dhcpv6/searchSubnet | GET len=46 rows total=0 velden=-
+/api/monit/settings/getAlert | GET len=1596 dict keys=['alert']
+/api/monit/settings/getGeneral | GET len=677 dict keys=['monit', 'result']
+/api/monit/settings/getService | GET len=2384 dict keys=['service']
+/api/monit/settings/searchAlert | GET len=209 rows total=1 velden=['uuid', 'enabled', 'recipient', 'noton', 'events', 'format', 'reminder', 'description']
+/api/monit/settings/searchService | GET len=1705 rows total=4 velden=['uuid', 'enabled', 'name', 'description', 'type', '%type', 'pidfile', 'match', 'path', 'timeout']
+/api/monit/status/get | GET len=252 dict keys=['result', 'status']
+/api/ntpd/service/status | GET len=1832 rows total=10 velden=['status', 'server', 'refid', 'stratum', 'type', 'when', 'poll', 'reach', 'delay', 'offset']
+/api/openvpn/client_overwrites/get | GET len=904 dict keys=['cso']
+/api/openvpn/client_overwrites/search | GET len=46 rows total=0 velden=-
+/api/openvpn/instances/get | GET len=8701 dict keys=['instance']
+/api/openvpn/instances/search | GET len=46 rows total=0 velden=-
+/api/openvpn/service/searchRoutes | GET len=46 rows total=0 velden=-
+/api/openvpn/service/searchSessions | GET len=46 rows total=0 velden=-
+/api/proxy/settings/getPacMatch | GET len=2355 dict keys=['pac']
+/api/proxy/settings/getPacProxy | GET len=399 dict keys=['pac']
+/api/proxy/settings/getPacRule | GET len=246 dict keys=['pac']
+/api/proxy/settings/getRemoteBlacklist | GET len=127 dict keys=['blacklist']
+/api/proxy/settings/searchPacMatch | GET len=46 rows total=0 velden=-
+/api/proxy/settings/searchPacProxy | GET len=46 rows total=0 velden=-
+/api/proxy/settings/searchPacRule | GET len=46 rows total=0 velden=-
+/api/proxy/settings/searchRemoteBlacklists | GET len=46 rows total=0 velden=-
+/api/proxy/template/get | GET geen-JSON len=41742
+/api/radvd/settings/getEntry | GET len=2542 dict keys=['entries']
+/api/radvd/settings/searchEntry | GET len=46 rows total=0 velden=-
+/api/routes/gateway/status | GET len=322 dict keys=['items', 'status']
+/api/routing/group_settings/get | GET len=1213 dict keys=['gateway_group']
+/api/routing/group_settings/search | GET len=46 rows total=0 velden=-
+/api/routing/settings/getGateway | GET len=1121 dict keys=['gateway_item']
+/api/routing/settings/searchGateway | GET len=971 rows total=2 velden=['interface', 'weight', 'ipprotocol', 'name', 'descr', 'monitor_disable', 'monitor_noroute', 'gateway_interface', 'if', 'dynamic']
+/api/syslog/service/stats | GET len=13335 rows total=65 velden=['#', 'Description', 'SourceName', 'SourceId', 'SourceInstance', 'State', 'Type', 'Number']
+/api/syslog/settings/getDestination | GET len=3943 dict keys=['destination']
+/api/syslog/settings/searchDestinations | GET len=46 rows total=0 velden=-
+/api/trafficshaper/settings/getPipe | GET len=972 dict keys=['pipe']
+/api/trafficshaper/settings/getQueue | GET len=437 dict keys=['queue']
+/api/trafficshaper/settings/getRule | GET len=3073 dict keys=['rule']
+/api/trafficshaper/settings/searchPipes | GET len=46 rows total=0 velden=-
+/api/trafficshaper/settings/searchQueues | GET len=46 rows total=0 velden=-
+/api/trafficshaper/settings/searchRules | GET len=46 rows total=0 velden=-
+/api/trust/ca/get | GET len=11490 dict keys=['ca']
+/api/trust/ca/search | GET len=17034 rows total=2 velden=['uuid', 'refid', 'descr', 'crt', 'prv', 'serial', 'caref', 'action', '%action', 'key_type']
+/api/trust/cert/get | GET len=12285 dict keys=['cert']
+/api/trust/cert/search | GET len=24175 rows total=2 velden=['uuid', 'refid', 'descr', 'caref', 'crt', 'csr', 'prv', 'action', '%action', 'key_type']
+/api/trust/crl/search | GET len=150 rows total=2 velden=['descr', 'refid']
+/api/unbound/diagnostics/stats | GET len=3541 dict keys=['status', 'data']
+/api/unbound/overview/getPolicies | GET len=914 dict keys=['096527ff-2c2f-4bc7-bf02-80d157f7af9c']
+/api/unbound/overview/searchQueries | GET len=271696 rows total=1000 velden=['uuid', 'time', 'client', 'family', 'type', 'domain', 'action', 'source', 'blocklist', 'rcode']
+/api/unbound/settings/getAcl | GET len=389 dict keys=['acl']
+/api/unbound/settings/getDnsbl | GET len=3162 dict keys=['blocklist']
+/api/unbound/settings/getForward | GET len=229 dict keys=['dot']
+/api/unbound/settings/getHostAlias | GET len=8538 dict keys=['alias']
+/api/unbound/settings/getHostOverride | GET len=369 dict keys=['host']
+/api/unbound/settings/getNameservers | GET len=2 lijst n=0 velden=-
+/api/unbound/settings/searchAcl | GET len=46 rows total=0 velden=-
+/api/unbound/settings/searchDnsbl | GET len=965 rows total=1 velden=['uuid', 'enabled', 'type', '%type', 'lists', 'allowlists', 'blocklists', 'wildcards', 'source_nets', 'address']
+/api/unbound/settings/searchForward | GET len=315 rows total=1 velden=['uuid', 'enabled', 'type', '%type', 'domain', 'server', 'port', 'verify', 'forward_tcp_upstream', 'forward_first']
+/api/unbound/settings/searchHostAlias | GET len=46 rows total=0 velden=-
+/api/unbound/settings/searchHostOverride | GET len=30251 rows total=99 velden=['uuid', 'enabled', 'hostname', 'domain', 'rr', '%rr', 'mxprio', 'mx', 'ttl', 'server']
+/api/wireguard/client/getClient | GET len=194 dict keys=['client']
+/api/wireguard/client/getClientBuilder | GET len=201 dict keys=['configbuilder']
+/api/wireguard/client/getServerInfo | GET len=19 dict keys=['status']
+/api/wireguard/client/listServers | GET len=25 rows total=0 velden=-
+/api/wireguard/client/searchClient | GET len=46 rows total=0 velden=-
+/api/wireguard/server/getServer | GET len=382 dict keys=['server']
+/api/wireguard/server/searchServer | GET len=46 rows total=0 velden=-
+/api/wireguard/service/show | GET len=46 rows total=0 velden=-
+/api/zenarmor/configuration/health | GET len=67 dict keys=['health_check', 'health_share', 'heart_beat_monitor']
+/api/zenarmor/configuration/info | GET len=22813 dict keys=['error', 'message', 'reloadApp', 'WebCategories', 'SecurityCategories', 'CASB', 'nodes', 'projects', 'user', 'versions']
+/api/zenarmor/overlay_networks/status | GET len=4 NoneType
+/api/diagnostics/system/systemDisk | GET len=3167 keys=['devices']
+/api/diagnostics/system/systemResources | GET len=153 keys=['memory']
+/api/diagnostics/system/systemTemperature | GET len=364 lijst n=3
+/api/diagnostics/system/systemInformation | GET len=159 keys=['name', 'versions', 'updates']
+/api/diagnostics/system/systemTime | GET len=173 keys=['uptime', 'datetime', 'boottime', 'config', 'loadavg']
+/api/diagnostics/system/memory | GET len=47384 keys=['__version', 'vmstat']
+/api/diagnostics/firewall/pfStatistics | GET len=2 lijst n=0
+/api/diagnostics/firewall/logFilters | GET len=296 keys=['action', 'interface_name', 'dir']
+/api/diagnostics/firewall/log?limit=3 | GET len=2586 lijst n=3
+/api/diagnostics/netflow/isEnabled | GET len=23 keys=['netflow', 'local']
+/api/diagnostics/netflow/cacheStats | GET len=1075 keys=['netflow_run0_wlan1', 'ksocket_netflow_run0_wlan1', 'netflow_igc5', 'ksocket_netflow_igc5', 'netflow_igc0', 'ksocket_netflow_igc0', 'netflow_vlan020', 'ksocket_netflow_vlan020', 'netflow_igc1', 'ksocket_netflow_igc1']
+/api/diagnostics/netflow/getconfig | GET len=1512 keys=['netflow']
+/api/core/snapshots/isSupported | GET len=18 keys=['supported']
+/api/core/hasync_status/services | GET len=46 rows total=0
+/api/firewall/alias_util/aliases | GET len=822 lijst n=48
+/api/firewall/filter_util/ruleStats | GET len=11697 keys=['status', 'stats']
+/api/firewall/migration/countRules | GET len=25 keys=['status', 'count']
+/api/interfaces/overview/interfacesInfo | GET len=24662 rows total=23
+/api/ntpd/service/meta | GET len=2028 keys=['key', 'symbols']
+/api/ntpd/service/gps | GET len=1815 keys=['ntpq_servers', 'gps']
+/api/trafficshaper/service/statistics | GET len=26 keys=['status', 'items']
+/api/unbound/overview/isEnabled | GET len=15 keys=['enabled']
+/api/unbound/diagnostics/listinsecure | GET len=39 keys=['status', 'data']
+/api/unbound/diagnostics/listlocalzones | GET len=47731601 keys=['status', 'data']
+/api/unbound/diagnostics/listlocaldata | GET len=29864 keys=['status', 'data']
+/api/ipsec/connections/isEnabled | GET len=17 keys=['enabled']
+/api/zenarmor/configuration/about | GET len=998 keys=['error', 'message', 'engine', 'database', 'agent', 'links']
+/api/zenarmor/configuration/intrusionDetectionStatus | GET len=42 keys=['error', 'message', 'status']
+/api/zenarmor/configuration/tmpSize | GET len=44 keys=['error', 'message', 'tempSize']
+/api/zenarmor/configuration/tracefsSize | GET len=46 keys=['error', 'message', 'tracefsSize']
+/api/zenarmor/configuration/dbRetireMaxDays | GET len=44 keys=['max_days', 'error', 'message']
+/api/zenarmor/configuration/tlsInspection | GET len=8152 keys=['error', 'cert_sites']
+/api/zenarmor/configuration/deviceIdentification | GET len=57 keys=['error', 'message', 'router_identification']
+/api/diagnostics/log/core/system | POST len=745 rows total=4
+/api/diagnostics/log/core/audit | POST len=736 rows total=4
+/api/diagnostics/log/core/resolver | POST len=765 rows total=4
+/api/diagnostics/log/core/filter | POST len=1079 rows total=4
+/api/diagnostics/log/core/routing | POST len=93 rows total=0
+/api/diagnostics/log/core/dhcpd | POST len=91 rows total=0
+/api/diagnostics/log/core/ntpd | POST len=718 rows total=4
+/api/diagnostics/log/core/configd | POST len=726 rows total=4
+/api/diagnostics/log/core/lighttpd | POST len=1044 rows total=4
+/api/diagnostics/log/core/portalauth | POST len=714 rows total=4
+/api/diagnostics/log/core/pkg | POST len=627 rows total=4
+/api/diagnostics/log/core/dnsmasq | POST len=715 rows total=4
+/api/diagnostics/log/core/kea | POST len=995 rows total=4
+/api/diagnostics/log/core/crowdsec | POST len=1055 rows total=4

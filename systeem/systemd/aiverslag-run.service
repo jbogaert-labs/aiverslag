@@ -1,0 +1,8 @@
+[Unit]
+Description=AI verslag uurlijkse analyse
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/aiverslag
+EnvironmentFile=/etc/aiverslag.env
+ExecStart=/opt/aiverslag/venv/bin/python /opt/aiverslag/collect.py
+TimeoutStartSec=3000

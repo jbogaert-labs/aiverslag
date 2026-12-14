@@ -1,0 +1,7 @@
+[Unit]
+Description=Elk uur AI verslag
+[Timer]
+OnCalendar=hourly
+Persistent=true
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI-verslag</title>
+<style>
+:root{--bg:#0d0f12;--card:#15181d;--line:#2a2f36;--txt:#e8e8e8;--muted:#9aa0a6;--acc:#3987e5;--ok:#8fd6a4;--err:#e58b8b;--warn:#fab219}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:22px 16px 40px}
+h1{font-size:22px;margin:4px 0 2px}.sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
+.card h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:600}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0a0c0f;color:#fff;font:inherit}
+button{font:inherit;border:0;border-radius:10px;padding:11px 14px;background:#2a2f36;color:#fff;margin:8px 8px 0 0;cursor:pointer}
+button.p{background:var(--acc)}button:disabled{opacity:.5}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.fp{font-family:ui-monospace,monospace;font-size:11.5px;word-break:break-all;color:var(--txt);background:#0a0c0f;border-radius:8px;padding:8px;margin-top:8px}
+.msg{font-size:13.5px;margin-top:10px;white-space:pre-wrap}.ok{color:var(--ok)}.bad{color:var(--err)}.warn{color:var(--warn)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}.kv span:last-child{color:var(--muted);text-align:right;overflow-wrap:anywhere}
+ol{margin:0;padding-left:18px;color:var(--muted);font-size:13px}li{margin:3px 0}
+.hide{display:none!important}
+.sw{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--txt);margin:4px 0 6px}.sw input{width:22px;height:22px;accent-color:var(--acc)}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-top:10px}.chk input{width:18px;height:18px;accent-color:var(--warn)}
+</style><script src="taal.js"></script></head>
+<body><main>
+<h1>🛡️ AI-verslag</h1>
+<p class="sub" id="ver">OPNsense-beveiligingsverslag · app</p>
+
+<div class="card hide" id="foutBox"><div class="msg bad" id="fout"></div><div class="row"><button class="p" id="retry">Opnieuw proberen</button></div></div>
+
+<div id="paired" class="hide">
+  <div class="card"><h2>Gekoppeld</h2>
+    <div class="kv"><span>Server</span><span id="pServer"></span></div>
+    <div class="kv"><span>Toestelnaam</span><span id="pNaam"></span></div>
+    <div class="kv"><span>CA-certificaat</span><span id="pCa"></span></div>
+    <div class="kv"><span>Meldingen</span><span id="pMeld"></span></div>
+    <div class="kv"><span>Open 'hoog'-items</span><span id="pHoog"></span></div>
+    <div class="kv"><span>App-sleutel</span><span id="pKluis"></span></div>
+    <div id="pHttp" class="hide"><label class="chk"><input type="checkbox" id="httpAan"> http zonder versleuteling toestaan (alleen op je eigen netwerk; liever https)</label>
+      <div class="msg warn" id="pHttpMsg"></div></div>
+    <div class="row"><button class="p" id="open">Open het verslag</button><button id="poll">Nu controleren</button><button id="test">Testmelding</button><button id="rechten">Meldingsinstellingen</button></div>
+    <div class="msg" id="pMsg"></div>
+  </div>
+  <div class="card"><h2>Meteen melden</h2>
+    <label class="sw"><input type="checkbox" id="meteen"> Meteen melden (open verbinding met het verslag)</label>
+    <div class="kv"><span>Verbinding</span><span id="mStatus">—</span></div>
+    <div class="kv"><span>Batterijbeperking</span><span id="mBat">—</span></div>
+    <div class="kv"><span>Alarm op volledig scherm</span><span id="mFs">—</span></div>
+    <div class="row"><button id="bat">Batterij: geen beperkingen</button><button id="fs">Volledig scherm toestaan</button><button id="auto">Autostart (HyperOS)</button></div>
+    <div class="row"><button class="p" id="testalarm">Testalarm via de server</button></div>
+    <div class="msg" id="mMsg"></div>
+    <ol style="margin-top:10px"><li>Aan = een stille, vaste melding "AI-verslag luistert" en een open verbinding met het verslag zelf (geen Google, geen extern account). Een alarm komt dan binnen enkele seconden binnen, ook met het scherm uit.</li>
+    <li>Redmi/HyperOS: zet bij de app <b>Autostart</b> aan en <b>Batterijbesparing → Geen beperkingen</b>, anders sluit HyperOS de verbinding toch af.</li>
+    <li>Test daarna met het scherm uit: het testalarm moet binnen 10 s binnenkomen (scherm aan, alarmgeluid, knoppen ✓ Gezien en 🧪).</li></ol>
+  </div>
+  <div class="card"><h2>Hoe werken de meldingen?</h2>
+    <ol><li>Met "Meteen melden" komt een noodmelding meteen binnen; de app vraagt daarnaast elke ~15 minuten nieuwe noodmeldingen op (vangnet, ook als de verbinding wegvalt).</li>
+    <li>Je krijgt alleen wat in 🔔 Meldingen als nood is ingesteld, met alarmgeluid en knoppen (✓ Gezien · 🚧 Quarantaine · 🔓 Vrijgeven). De webpush in de browser blijft zoals hij is.</li>
+    <li>Buiten je netwerk: alleen via VPN (bv. WireGuard). Na 3 uur zonder contact krijg je 1 melding. Zonder netwerk opent de app met de laatste stand.</li></ol>
+  </div>
+  <div class="card"><h2>Opnieuw instellen</h2><button id="unpair">Ontkoppelen</button></div>
+</div>
+
+<div id="setup" class="hide">
+  <div class="card"><h2>Snelst</h2>
+    <ol><li>Open in het AI-verslag op je pc: <b>📱 App</b> → <b>Android-app koppelen</b>.</li>
+    <li>Scan de QR-code met de camera van deze telefoon: de app vult alles zelf in en controleert het certificaat.</li></ol>
+  </div>
+  <div class="card"><h2>1 · Server</h2>
+    <label for="server">Adres van het AI-verslag</label>
+    <input id="server" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://192.168.1.10 of https://aiverslag.lan">
+    <label class="chk"><input type="checkbox" id="http"> http zonder versleuteling toestaan (alleen op je eigen netwerk; liever https)</label>
+  </div>
+  <div class="card"><h2>2 · Certificaat (eigen CA)</h2>
+    <div class="row"><button class="p" id="caSrv">Ophalen van de server</button><button id="caFile">Bestand kiezen…</button></div>
+    <div class="fp hide" id="caFp"></div>
+    <label class="chk hide" id="caOkL"><input type="checkbox" id="caOk"> Ik heb de vingerafdruk vergeleken met 📱 App op mijn pc en ze is gelijk</label>
+    <div class="msg" id="caMsg">Vergelijk de vingerafdruk met die in 📱 App op je pc. Niet nodig als de server een publiek certificaat heeft of als je de CA al in Android installeerde.</div>
+  </div>
+  <div class="card"><h2>3 · Koppelen</h2>
+    <label for="code">Koppelcode of koppellink (uit 📱 App, 15 min geldig)</label>
+    <input id="code" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="code of https://…/app/login?code=…">
+    <div class="row"><button class="p" id="pair">Koppelen</button></div>
+    <div class="msg" id="pairMsg"></div>
+  </div>
+</div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const CB={};let seq=0;
+window.__cb=(id,res)=>{const f=CB[id];delete CB[id];if(f)f(res);};
+const call=(name,args)=>new Promise(ok=>{const id='c'+(++seq);CB[id]=ok;
+  if(!window.AiApp){ok({ok:false,fout:'Alleen in de Android-app.'});return;}AiApp.call(name,JSON.stringify(args||{}),id);});
+const say=(el,txt,cls)=>{el.textContent=txt||'';el.className='msg '+(cls||'');};
+const Q=new URLSearchParams(location.search);
+let verwacht=(Q.get('ca')||'').toUpperCase();
+let caOnzeker=false;
+
+function codeUit(v){v=(v||'').trim();const m=v.match(/[?&]code=([^&#\s]+)/);return m?decodeURIComponent(m[1]):v;}
+function serverUit(v){const m=(v||'').match(/^(https?:\/\/[^/?#\s]+)/i);return m?m[1]:'';}
+
+async function showCa(r){
+  const fp=$('caFp');
+  if(!r.ok){fp.classList.add('hide');say($('caMsg'),r.fout,'bad');return false;}
+  fp.classList.remove('hide');fp.textContent='SHA-256  '+r.sha256;
+  caOnzeker=!r.geverifieerd&&!verwacht;$('caOkL').classList.toggle('hide',!caOnzeker);$('caOk').checked=false;
+  if(verwacht){const same=r.sha256===verwacht;say($('caMsg'),same?'✓ Klopt met de QR-code.':'✕ Klopt NIET met de QR-code. Niet koppelen!',same?'ok':'bad');return same;}
+  say($('caMsg'),(r.ca?'CA-certificaat':'Let op: geen CA-certificaat')+` · ${r.naam} · geldig tot ${r.tot}. Klopt de vingerafdruk met 📱 App op je pc?`,r.ca?'':'warn');return true;
+}
+
+async function pair(){
+  const server=$('server').value.trim(),code=codeUit($('code').value);
+  if(!$('server').value.trim()&&serverUit($('code').value))$('server').value=serverUit($('code').value);
+  if(!$('server').value.trim()){say($('pairMsg'),'Vul eerst het adres van je AI-verslag in (of scan de QR-code in 📱 App).','bad');$('server').focus();return;}
+  if(caOnzeker&&!$('caOk').checked){say($('pairMsg'),'Vergelijk eerst de vingerafdruk van het certificaat met 📱 App op je pc en vink het vakje bij stap 2 aan.','bad');return;}
+  $('pair').disabled=true;say($('pairMsg'),'bezig met koppelen…');
+  const r=await call('koppel',{server:$('server').value.trim(),code,ca_verwacht:verwacht,ca_bevestigd:$('caOk').checked,http:$('http').checked});
+  $('pair').disabled=false;
+  if(!r.ok){say($('pairMsg'),r.fout,'bad');return;}
+  say($('pairMsg'),'✓ Gekoppeld als '+r.naam+' · '+r.status,'ok');
+  setTimeout(()=>call('open'),900);
+}
+
+async function init(){
+  const c=await call('config');
+  $('ver').textContent='OPNsense-beveiligingsverslag · app '+(c.versie||'')+' · Android '+(c.android||'');
+  if(Q.get('fout')){$('foutBox').classList.remove('hide');$('fout').textContent=Q.get('fout');}
+  if(c.gekoppeld&&Q.get('code')){
+    // al gekoppeld: een koppellink (QR of link op een website) koppelt NOOIT vanzelf opnieuw — eerst zelf nakijken en bevestigen
+    $('setup').classList.remove('hide');
+    $('server').value=Q.get('server')||c.server;$('code').value=Q.get('code');
+    say($('pairMsg'),'Let op: deze app is al gekoppeld met '+c.server+'. Wil je echt opnieuw koppelen'+(Q.get('server')&&Q.get('server')!==c.server?' met '+Q.get('server'):'')+'? Kijk het adres na en tik zelf op Koppelen.','warn');
+    return;
+  }
+  if(c.gekoppeld){
+    $('paired').classList.remove('hide');
+    $('pServer').textContent=c.server;$('pNaam').textContent=c.naam||'-';
+    $('pCa').textContent=c.ca?c.ca.slice(0,23)+'…':'systeem / Android';
+    $('pMeld').innerHTML=c.meldingen?'<span class="ok">toegestaan</span>':'<span class="bad">uit — tik Meldingsinstellingen</span>';
+    $('pHoog').textContent=String(c.open_hoog||0);
+    $('pKluis').innerHTML=c.token_kluis?'<span class="ok">versleuteld (Android Keystore)</span>':'<span class="warn">in de app-instellingen</span>';
+    if(c.http_server){$('pHttp').classList.remove('hide');$('httpAan').checked=!!c.http;
+      say($('pHttpMsg'),c.http_gemigreerd?'Je koppelde vroeger met http:// — dat blijft toegestaan tot je het hier uitzet. Liever: https.':'Onversleuteld: alleen op je eigen netwerk.','warn');}
+    toonMeteen(c);
+    return;
+  }
+  $('setup').classList.remove('hide');
+  $('server').value=Q.get('server')||c.server||'';
+  if(Q.get('code')){
+    $('code').value=Q.get('code');
+    say($('pairMsg'),'Koppellink ontvangen: certificaat controleren…');
+    const s=$('server').value.trim();
+    // alleen met vingerafdruk uit de QR-code meteen het certificaat ophalen; een vreemde link maakt zelf geen verbinding
+    if(verwacht&&s.startsWith('https://')){const ok=await showCa(await call('caServer',{server:s}));if(!ok){say($('pairMsg'),'Certificaat klopt niet: niet gekoppeld.','bad');return;}}
+    // nooit automatisch koppelen: een koppellink kan van elke website of app komen (bevinding A1, 14/12/2026)
+    say($('pairMsg'),'Koppellink ontvangen voor '+s+'. Is dit echt jouw AI-verslag? Kijk het adres en de vingerafdruk na en tik dan zelf op Koppelen.'+(verwacht?'':' (De link bevatte geen vingerafdruk: vergelijk ze met 📱 App op je pc.)'),'warn');
+  }
+}
+
+function toonMeteen(c){
+  $('meteen').checked=!!c.meteen;
+  const hb=c.sse_hartslag?Math.round(Date.now()/1000-c.sse_hartslag):null;
+  $('mStatus').textContent=!c.meteen?'uit (alleen de 15-minutenpeiling)':c.server_zonder_meteen?(c.sse||'de server kent Meteen melden nog niet'):(c.sse||'starten…')+(hb!=null&&hb<120?' · hartslag '+hb+' s geleden':'');
+  $('mBat').innerHTML=c.batterij?'<span class="ok">geen beperkingen</span>':'<span class="warn">beperkt — tik "Batterij: geen beperkingen"</span>';
+  $('mFs').innerHTML=c.volledig_scherm?'<span class="ok">toegestaan</span>':'<span class="warn">niet toegestaan — tik "Volledig scherm toestaan"</span>';
+}
+async function ververs(){const c=await call('config');if(c.gekoppeld)toonMeteen(c);}
+$('meteen').onchange=async e=>{const r=await call('meteen',{aan:e.target.checked});if(!r.ok){say($('mMsg'),r.fout,'bad');e.target.checked=false;}else say($('mMsg'),r.meteen?'Meteen melden staat aan.':'Meteen melden staat uit.','ok');setTimeout(ververs,1500);};
+$('bat').onclick=async()=>{await call('batterij');setTimeout(ververs,3000);};
+$('httpAan').onchange=async e=>{const r=await call('http',{aan:e.target.checked});
+  say($('pHttpMsg'),r.http?'http toegestaan (alleen op je eigen netwerk).':'http staat uit: de app maakt geen onversleutelde verbinding meer (koppel opnieuw met https).',r.http?'warn':'ok');};
+$('fs').onclick=()=>call('volledigScherm');
+$('auto').onclick=()=>call('autostart');
+$('testalarm').onclick=async e=>{e.target.disabled=true;say($('mMsg'),'testalarm aanvragen…');const r=await call('testalarm');e.target.disabled=false;
+  say($('mMsg'),r.ok?(r.meteen?'Testalarm verstuurd: binnen enkele seconden alarm (zet nu je scherm uit om te testen).':'Testalarm verstuurd: zonder "Meteen melden" komt het bij de volgende peiling (tot 15 min).'):r.fout,r.ok?'ok':'bad');};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)ververs();});
+setInterval(()=>{if(!document.hidden&&!$('paired').classList.contains('hide'))ververs();},10000);
+$('retry').onclick=()=>call('open').then(r=>{if(!r.ok)location.reload();});
+$('open').onclick=()=>call('open');
+$('poll').onclick=async()=>{say($('pMsg'),'controleren…');const r=await call('poll');say($('pMsg'),r.status||r.fout,r.ok?'':'bad');};
+$('test').onclick=async()=>{const r=await call('test');say($('pMsg'),r.ok?'Testmelding verstuurd.':r.fout,r.ok?'ok':'bad');};
+$('rechten').onclick=()=>call('rechten');
+$('unpair').onclick=async()=>{if(!confirm(T('App ontkoppelen? Je krijgt dan geen meldingen meer.')))return;await call('ontkoppel');location.replace(location.pathname);};
+$('caSrv').onclick=async e=>{e.target.disabled=true;say($('caMsg'),'ophalen…');await showCa(await call('caServer',{server:$('server').value}));e.target.disabled=false;};
+$('caFile').onclick=async()=>{await showCa(await call('caKies'));};
+$('pair').onclick=pair;
+$('code').addEventListener('change',()=>{const s=serverUit($('code').value);if(s)$('server').value=s;});
+init();
+</script>
+</body></html>

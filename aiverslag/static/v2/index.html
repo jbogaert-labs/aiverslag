@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="nl" data-thema="donker">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#141414">
+<meta name="color-scheme" content="dark light">
+<title>AI-verslag</title>
+<meta name="aiv-taal-en" content="/v2/assets/taal-en-2BCB4911.json">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<script src="/v2/assets/vooraf-CS7M5XCV.js"></script>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/v2/assets/jetbrains-mono-latin-400-normal-3OOWLGQ2.woff2">
+<link rel="stylesheet" href="/v2/assets/main-KGTDESNP.css">
+<link rel="modulepreload" href="/v2/assets/main-ZLRRK5MN.js"><link rel="modulepreload" href="/v2/assets/c-3SIHDVTC.js"><link rel="modulepreload" href="/v2/assets/c-PPS5TFJS.js"><link rel="modulepreload" href="/v2/assets/c-CAULJMDW.js"><link rel="modulepreload" href="/v2/assets/c-6Q4IE2PA.js"><link rel="modulepreload" href="/v2/assets/c-3MZ6GHJA.js"><link rel="modulepreload" href="/v2/assets/c-O7R4FF6E.js"><link rel="modulepreload" href="/v2/assets/c-Q6WF5JIN.js"><link rel="modulepreload" href="/v2/assets/c-XR2BTEE2.js"><link rel="modulepreload" href="/v2/assets/c-V77752BI.js"><link rel="modulepreload" href="/v2/assets/c-JNRJEWLN.js"><link rel="modulepreload" href="/v2/assets/c-72WO7BTO.js"><link rel="modulepreload" href="/v2/assets/c-36OI4HWK.js">
+<script type="module" src="/v2/assets/main-ZLRRK5MN.js"></script>
+</head>
+<body>
+<a class="sr" href="#view">Naar de inhoud</a>
+<canvas id="bg" aria-hidden="true"></canvas>
+<canvas id="top" aria-hidden="true"></canvas>
+<div id="flash" aria-hidden="true"></div>
+<div class="app" id="app">
+  <aside class="rail" aria-label="Navigatie">
+    <div class="brand">
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div><h1>AI-verslag</h1><small>OPNsense · SOC-console</small></div>
+    </div>
+    <nav class="nav" id="nav" aria-label="Panelen"></nav>
+    <div class="foot"><span id="railclock" class="num">--:--</span><span aria-hidden="true">·</span><span>root@aiverslag:~#</span><span class="cur" aria-hidden="true"></span></div>
+  </aside>
+  <header class="topbar">
+    <span class="prompt">root@aiverslag:~# <b id="crumb">soc</b><span class="cur" aria-hidden="true"></span></span>
+    <span class="sp"></span>
+    <span class="level" id="level" title="Dreigingsniveau" role="status"><i aria-hidden="true"></i><span>…</span></span>
+    <button class="tb q" id="qbtn" type="button" aria-label="Zoeken of paneel openen (Ctrl K)">🔎 <span>Zoek IP, domein, CVE, toestel…</span><kbd>Ctrl K</kbd></button>
+    <button class="tb" id="runbtn" type="button" title="Analyse nu starten (r)">▶ <span class="lab">Nu analyseren</span><span class="runbar" id="runbar"></span></button>
+    <button class="tb ic" id="feedbtn" type="button" title="Live-gebeurtenissen (l)" aria-label="Live-gebeurtenissen" aria-pressed="false" aria-controls="feed">⚡</button>
+    <span class="live wacht" id="live" role="status"><i aria-hidden="true"></i><span>verbinden…</span></span>
+  </header>
+  <main id="hoofd" tabindex="-1">
+    <div class="offline" id="offline" role="status" hidden></div>
+    <div id="view"></div>
+  </main>
+  <aside class="feed" id="feed" aria-label="Live gebeurtenissen">
+    <h3>⚡ Gebeurtenissen <span class="live"><i aria-hidden="true"></i>SSE</span></h3>
+    <div class="filter">
+      <label>bron <select id="feedbron" aria-label="Filter op bron">
+        <option value="">alle</option><option value="verslag">verslag</option><option value="incident">incident</option><option value="dns">DNS</option>
+        <option value="firewall">firewall</option><option value="crowdsec">CrowdSec</option><option value="maltrail">Maltrail</option><option value="zenarmor">Zenarmor</option>
+        <option value="intel">intel</option><option value="blokkade">blokkade</option><option value="melding">melding</option><option value="taak">taak</option>
+        <option value="ai">AI</option><option value="wijziging">wijziging</option>
+      </select></label>
+      <label class="chk"><input type="checkbox" id="feedbelang"> belangrijk</label>
+    </div>
+    <ul id="feedlist" role="log" aria-live="off"></ul>
+    <div class="ctl"><button class="mini" id="feedpause" type="button" aria-pressed="false">⏸ Pauze</button><button class="mini" id="feedclear" type="button">Wis</button><span class="dim" style="margin-left:auto;font-size:11px" id="feedn">0</span></div>
+  </aside>
+  <nav class="bottom" id="bottom" aria-label="Snelle navigatie"></nav>
+</div>
+<div class="ov" id="dlg" role="dialog" aria-modal="true"></div>
+<div class="alarm" id="alarm" role="alertdialog" aria-modal="true"></div>
+<div id="pal" role="dialog" aria-modal="true" aria-label="Zoeken">
+  <div class="box">
+    <input id="palq" type="search" role="combobox" aria-expanded="true" aria-controls="pallist" aria-autocomplete="list" placeholder="IP, domein, CVE, toestel, incident of paneel…" autocomplete="off" spellcheck="false">
+    <ul id="pallist" role="listbox" aria-label="Resultaten"></ul>
+    <div class="hint"><span><kbd>↑</kbd> <kbd>↓</kbd> kiezen</span><span><kbd>Enter</kbd> openen</span><span><kbd>Esc</kbd> sluiten</span></div>
+  </div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<div class="tip" id="tip" role="tooltip"></div>
+<div class="sr" id="aankondiging" aria-live="polite"></div>
+<noscript><p style="padding:20px;font-family:monospace">Deze interface vraagt JavaScript. De klassieke weergave: <a href="/klassiek">/klassiek</a>.</p></noscript>
+</body>
+</html>

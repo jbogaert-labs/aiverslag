@@ -1,0 +1,127 @@
+# Installing AI-verslag
+
+*[Nederlands](install.nl.md)*
+
+This guide installs AI-verslag on a fresh Debian 12/13 or Ubuntu 24.04 machine (VM or LXC container) next to your OPNsense
+firewall. It takes about 20 minutes, plus the time to download a model. Run every command as root.
+
+## Quick install (one command)
+
+Every release has an installer, `aiverslag_install.sh`, with its sha256 next to it. It contains the complete application and
+nothing else (no older code, no addresses of anyone's network).
+
+```bash
+V=v1.2.0                                                   # the release you want, see the Releases page
+curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh
+curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh.sha256
+sha256sum -c aiverslag_install.sh.sha256
+sudo bash aiverslag_install.sh --stand                     # shows what it will do, changes nothing
+sudo bash aiverslag_install.sh                             # installs: packages, code, service user, units, HTTPS
+nano /etc/aiverslag.env                                    # at least OPN_URL, OPN_KEY, OPN_SECRET (see step 4 below)
+sudo bash aiverslag_install.sh --controle                  # checks the settings
+```
+
+A new install protects the web interface with a login: user `admin` and a random password in `/root/aiverslag-login.txt`
+(readable by root only). Change it with `WEB_USER` / `WEB_PASS` in `/etc/aiverslag.env`, then `systemctl restart aiverslag-web`.
+
+Options as environment variables: `AIV_OLLAMA=1` also installs Ollama and pulls `MODEL`; `AIV_NGINX=0` skips nginx/HTTPS;
+`AIV_GEEN_APT=1` skips `apt-get` when you installed the packages yourself; `AIV_TAAL=nl` sets the server language to Dutch; `AIV_LOGIN=0` skips the web login; `--host=aiverslag.example.org` (or `AIV_HOST=`) allows that DNS name (`WEB_HOSTS`) and puts it in the certificate. On an installed server the same file **updates**:
+it makes a backup in `/opt/aiverslag/backups/update-<time>/`, runs the self-test and the smoke test and rolls back on any error.
+`--terug` undoes the last update, `--forceer` updates even when files were changed locally (they stay in the backup).
+
+The steps below do the same by hand.
+
+## 1. Packages and Ollama
+
+```bash
+apt update && apt install -y python3 python3-venv python3-pip nginx openssl git curl sqlite3
+curl -fsSL https://ollama.com/install.sh | sh          # see https://ollama.com/download for other options
+ollama pull qwen3.5:9b && ollama pull qwen3.5:4b       # or any model you prefer; set MODEL= accordingly
+```
+
+## 2. Code and virtualenv
+
+```bash
+git clone https://github.com/jbogaert-labs/aiverslag.git /tmp/aiverslag-src     # or unpack a release archive
+mkdir -p /opt/aiverslag && cp -a /tmp/aiverslag-src/aiverslag/. /opt/aiverslag/
+python3 -m venv /opt/aiverslag/venv
+/opt/aiverslag/venv/bin/pip install -r /tmp/aiverslag-src/requirements.txt
+```
+
+## 3. Service user and data directory
+
+The services run as an unprivileged user; data (databases, reports, backups) lives outside the code.
+
+```bash
+useradd --system --home /var/lib/aiverslag --shell /usr/sbin/nologin aiverslag
+install -d -o aiverslag -g aiverslag -m 750 /var/lib/aiverslag
+```
+
+## 4. Settings
+
+```bash
+cp /tmp/aiverslag-src/systeem/aiverslag.env.example /etc/aiverslag.env
+echo "AIV_DATA=/var/lib/aiverslag" >> /etc/aiverslag.env
+mkdir -p /opt/aiverslag/backups/nieuw && chmod 700 /opt/aiverslag/backups     # data paths (DB, feeds, …) under /var/lib/aiverslag
+cd /opt/aiverslag && venv/bin/python -m kern.installatie verhuis /opt/aiverslag /var/lib/aiverslag /etc/aiverslag.env /opt/aiverslag/backups/nieuw
+chown -R aiverslag:aiverslag /var/lib/aiverslag
+chown root:aiverslag /etc/aiverslag.env && chmod 640 /etc/aiverslag.env
+nano /etc/aiverslag.env                                  # at least OPN_URL, OPN_KEY, OPN_SECRET
+cd /opt/aiverslag && venv/bin/python -m kern.instellingen --controle --env /etc/aiverslag.env
+```
+
+In OPNsense, create the API key under *System › Access › Users* (a dedicated user with read access to the firewall, DNS and
+diagnostics pages is enough to start).
+
+## 5. systemd units
+
+```bash
+S=/tmp/aiverslag-src/systeem/systemd
+cp $S/aiverslag-web.service $S/aiverslag-run.service $S/aiverslag-run.timer $S/aiverslag-inzicht.service \
+   $S/aiverslag-inzicht.timer /etc/systemd/system/
+for u in aiverslag-web aiverslag-run aiverslag-inzicht; do              # run as the service user, not as root
+  mkdir -p /etc/systemd/system/$u.service.d
+  printf '[Service]\nUser=aiverslag\nGroup=aiverslag\n' > /etc/systemd/system/$u.service.d/gebruiker.conf
+done
+cd /opt/aiverslag
+venv/bin/python -m kern.installatie werker /etc/systemd/system /opt/aiverslag /var/lib/aiverslag /etc/aiverslag.env
+venv/bin/python -m kern.installatie meldwachter /etc/systemd/system /opt/aiverslag /var/lib/aiverslag /etc/aiverslag.env nee
+venv/bin/python -m kern.installatie update /etc/systemd/system /opt/aiverslag /var/lib/aiverslag
+chown aiverslag:aiverslag /var/lib/aiverslag/update
+systemctl daemon-reload
+systemctl enable --now aiverslag-web.service aiverslag-run.timer aiverslag-inzicht.timer aiverslag-werker.timer \
+  aiverslag-werker-nu.path aiverslag-meldwachter.service aiverslag-update.path
+```
+
+## 6. HTTPS with nginx
+
+```bash
+cp /tmp/aiverslag-src/systeem/nginx/aiverslag /etc/nginx/sites-available/aiverslag
+ln -sf /etc/nginx/sites-available/aiverslag /etc/nginx/sites-enabled/aiverslag
+IP=192.168.1.10 NAME=aiverslag.example.org bash /opt/aiverslag/https_setup.sh    # your server's address and optional name
+nginx -t && systemctl reload nginx
+```
+
+Behind a reverse proxy that already sends HSTS (for example Nginx Proxy Manager), run it with `AIV_HSTS=0` so browsers do not get
+the header twice.
+
+`https_setup.sh` creates a local CA and a server certificate. Install `https://<address>/aiverslag-ca.crt` once on each device
+to get rid of the browser warning (needed for push notifications on phones).
+
+## 7. First run
+
+Open `https://<address>/`, then *Roadmap* (🗺️) shows what is configured and what is still missing. Start a first analysis with
+*Analyse now*. The first hourly report appears after the next full hour.
+
+## Language
+
+The screen language follows the browser (Dutch browsers get Dutch, everything else English) and can be switched per browser
+under *About & updates*. Notifications (ntfy, Telegram, webhook, e-mail, web push) and what the AI writes (reports, chat,
+explanations) follow `AIV_TAAL` in `/etc/aiverslag.env`: `en` or `nl`. The installer sets `en` on a new server, or `nl` when
+the system language is Dutch. Log lines in the journal stay in Dutch.
+
+## Updating and removing
+
+- Update: *About & updates › Check for updates › Update now*, or `sudo bash aiverslag_install.sh` from a release.
+- Remove: `systemctl disable --now 'aiverslag-*'`, delete `/etc/systemd/system/aiverslag-*`, `/opt/aiverslag`,
+  `/var/lib/aiverslag`, `/etc/aiverslag.env` and the nginx site.

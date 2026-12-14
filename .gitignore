@@ -1,0 +1,16 @@
+# vangnet: dit hoort nooit in de repo
+*.db
+*.db-*
+*.sqlite*
+*.pem
+*.key
+*.jks
+*.keystore
+*kspass*
+*.apk
+*.aab
+*.env
+.env*
+venv/
+__pycache__/
+*.pyc

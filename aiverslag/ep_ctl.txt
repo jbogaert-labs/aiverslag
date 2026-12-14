@@ -1,0 +1,184 @@
+auth/group: search get add set del
+auth/priv: search getItem setItem
+auth/user: search get download upload newOtpSeed add set del searchApiKey delApiKey addApiKey
+cicap/antivirus:
+cicap/general:
+cicap/service: checkclamav
+captiveportal/access: status api logon logoff
+captiveportal/service: reconfigure
+captiveportal/session: list search zones disconnect connect
+captiveportal/settings: getZone setZone addZone delZone toggleZone searchZones
+captiveportal/template: searchTemplates delTemplate getTemplate saveTemplate
+captiveportal/voucher: listProviders listVoucherGroups listVouchers dropVoucherGroup dropExpiredVouchers generateVouchers expireVoucher
+clamav/general:
+clamav/service: freshclam version
+clamav/url: searchUrl getUrl addUrl delUrl setUrl toggleUrl
+cloudflared/service:
+cloudflared/settings:
+core/backup: providers backups diff deleteBackup revertBackup download
+core/dashboard: getDashboard saveWidgets restoreDefaults productInfoFeed picture
+core/defaults: get factoryDefaults getInstalledSections reset
+core/firmware: check status changelog log license reboot poweroff update upgrade cleanup connection health audit reinstall syncPlugins resyncPlugins install remove lock unlock running upgradestatus details info getOptions set
+core/hasync: reconfigure
+core/hasync_status: remoteService version services stop start restart restartAll
+core/initial_setup: configure abort
+core/menu: tree search setFavorite
+core/service: search start restart stop
+core/snapshots: isSupported search get set add del activate
+core/system: halt reboot status dismissStatus
+core/tunables: searchItem setItem addItem getItem delItem reset reconfigure
+cron/service: reconfigure
+cron/settings: getJob setJob addJob delJob toggleJob searchJobs
+crowdsec/alerts: search
+crowdsec/appsecconfigs: search
+crowdsec/appsecrules: search
+crowdsec/bouncers: search
+crowdsec/collections: search
+crowdsec/decisions: search del
+crowdsec/general:
+crowdsec/machines: search
+crowdsec/parsers: search
+crowdsec/postoverflows: search
+crowdsec/scenarios: search
+crowdsec/service: reconfigure
+crowdsec/version: get
+dhcrelay/service: reconfigure
+dhcrelay/settings: searchRelay getRelay addRelay delRelay setRelay toggleRelay searchDest getDest addDest delDest setDest
+diagnostics/activity: getActivity
+diagnostics/cpu_usage: getCPUType stream
+diagnostics/dns: reverseLookup
+diagnostics/dns_diagnostics: set
+diagnostics/firewall: log streamLog logFilters stats queryStates queryPfTop delState killStates listRuleIds flushStates flushSources pfStatistics pfStates
+diagnostics/interface: getInterfaceNames getArp searchArp flushArp getNdp searchNdp getRoutes delRoute getProtocolStatistics getInterfaceStatistics getInterfaceConfig getVipStatus carpStatus getPfsyncNodes getSocketStatistics getMemoryStatistics getBpfStatistics getNetisrStatistics
+diagnostics/log:
+diagnostics/lvtemplate: searchItem setItem addItem getItem delItem
+diagnostics/netflow: isEnabled getconfig setconfig reconfigure status cacheStats reset
+diagnostics/networkinsight: timeserie top getMetadata getInterfaces getProtocols getServices export
+diagnostics/packet_capture: set start stop remove view download macInfo searchJobs
+diagnostics/ping: set start stop remove searchJobs
+diagnostics/portprobe: set
+diagnostics/system: memory systemInformation systemTime systemResources systemDisk systemMbuf systemSwap systemTemperature
+diagnostics/systemhealth: reconfigure delRRD getRrdList getSystemHealth getInterfaces exportAsCSV
+diagnostics/traceroute: set
+diagnostics/traffic: Interface stream Top
+dnscryptproxy/cloak: searchCloak getCloak addCloak delCloak setCloak toggleCloak
+dnscryptproxy/dnsbl:
+dnscryptproxy/forward: searchForward getForward addForward delForward setForward toggleForward
+dnscryptproxy/general:
+dnscryptproxy/server: searchServer getServer addServer delServer setServer toggleServer
+dnscryptproxy/service: dnsbl
+dnscryptproxy/whitelist: searchWhitelist getWhitelist addWhitelist delWhitelist setWhitelist toggleWhitelist
+dnsmasq/leases: search
+dnsmasq/service:
+dnsmasq/settings: get searchHost getHost setHost addHost delHost downloadHosts uploadHosts searchDomain getDomain setDomain addDomain delDomain searchTag getTag setTag addTag delTag searchRange getRange setRange addRange delRange searchOption getOption setOption addOption delOption searchBoot getBoot setBoot addBoot delBoot getTagList
+firewall/alias: searchItem listCategories setItem addItem getItem getAliasUUID delItem toggleItem listCountries listUserGroups listNetworkAliases reconfigure getTableSize export import getGeoIP update
+firewall/alias_util: aliases list flush delete add findReferences
+firewall/category: searchItem setItem addItem getItem delItem download upload
+firewall/d_nat: searchRule setRule addRule getRule delRule toggleRule moveRuleBefore toggleRuleLog downloadRules uploadRules
+firewall/filter_base: listCategories listNetworkSelectOptions listPortSelectOptions apply
+firewall/filter: searchRule setRule addRule getRule delRule toggleRule toggleRuleLog moveRuleBefore getInterfaceList downloadRules uploadRules flushInspectCache
+firewall/filter_util: ruleStats
+firewall/group: searchItem setItem addItem getItem delItem reconfigure
+firewall/migration: downloadRules countRules flush downloadOutbound countOutbound flushOutbound
+firewall/npt: searchRule setRule addRule getRule delRule toggleRule moveRuleBefore toggleRuleLog downloadRules uploadRules
+firewall/one_to_one: searchRule setRule addRule getRule delRule toggleRule moveRuleBefore toggleRuleLog downloadRules uploadRules
+firewall/source_nat: set get searchRule setRule addRule getRule delRule toggleRule moveRuleBefore toggleRuleLog downloadRules uploadRules
+hostdiscovery/service: search
+hostdiscovery/settings:
+ids/service: reconfigure updateRules reloadRules queryAlerts getAlertInfo getAlertLogs dropAlertLog
+ids/settings: searchInstalledRules getRuleInfo listRuleMetadata getRulesetproperties setRulesetproperties listRulesets getRuleset setRuleset toggleRuleset toggleRule setRule searchUserRule setUserRule addUserRule getUserRule delUserRule toggleUserRule searchPolicy setPolicy addPolicy getPolicy delPolicy togglePolicy searchPolicyRule setPolicyRule addPolicyRule getPolicyRule delPolicyRule togglePolicyRule checkPolicyRule
+ipsec/connections: searchConnection setConnection addConnection getConnection toggleConnection connectionExists delConnection searchLocal getLocal setLocal addLocal toggleLocal delLocal searchRemote getRemote setRemote addRemote toggleRemote delRemote searchChild getChild setChild addChild toggleChild delChild isEnabled toggle swanctl
+ipsec/key_pairs: searchItem setItem addItem getItem delItem genKeyPair
+ipsec/leases: search pools
+ipsec/legacy_subsystem: status applyConfig
+ipsec/manual_spd: search set add get toggle del
+ipsec/pools: search set add get toggle del
+ipsec/pre_shared_keys: searchItem setItem addItem getItem delItem
+ipsec/sad: search delete
+ipsec/service:
+ipsec/sessions: searchPhase1 searchPhase2 connect disconnect
+ipsec/settings: get
+ipsec/spd: search delete
+ipsec/tunnel: searchPhase1 searchPhase2 delPhase1 togglePhase1 delPhase2 togglePhase2 toggle
+ipsec/vti: search set add get toggle del
+interfaces/assignment: searchItem setItem addItem getItem delItem reconfigure
+interfaces/bridge_settings: searchItem setItem addItem getItem delItem reconfigure
+interfaces/gif_settings: searchItem setItem addItem getItem delItem getIfOptions reconfigure
+interfaces/gre_settings: searchItem setItem addItem getItem delItem getIfOptions reconfigure
+interfaces/lagg_settings: searchItem setItem addItem getItem delItem reconfigure
+interfaces/loopback_settings: searchItem setItem addItem getItem delItem reconfigure
+interfaces/neighbor_settings: searchItem setItem addItem getItem delItem reconfigure
+interfaces/overview: interfacesInfo getInterface reloadInterface export
+interfaces/settings: get reconfigure
+interfaces/vip_settings: getUnusedVhid searchItem setItem addItem getItem delItem reconfigure
+interfaces/vlan_settings: searchItem setItem addItem getItem delItem reconfigure
+interfaces/vxlan_settings: searchItem setItem addItem getItem delItem reconfigure
+interfaces/wireless_settings: searchItem setItem addItem getItem delItem reconfigure
+kea/ctrl_agent: get
+kea/ddns: get
+kea/dhcpv4: get searchSubnet setSubnet addSubnet getSubnet delSubnet searchReservation setReservation addReservation getReservation delReservation downloadReservations uploadReservations searchOption setOption addOption getOption delOption searchPeer setPeer addPeer getPeer delPeer
+kea/dhcpv6: get searchSubnet setSubnet addSubnet getSubnet delSubnet searchReservation setReservation addReservation getReservation delReservation downloadReservations uploadReservations searchOption setOption addOption getOption delOption searchPdPool setPdPool addPdPool getPdPool delPdPool searchPeer setPeer addPeer getPeer delPeer
+kea/leases4:
+kea/leases6:
+kea/leases: search delLease
+kea/service:
+maltrail/general:
+maltrail/sensor:
+maltrail/server: set
+maltrail/serverservice:
+maltrail/service:
+monit/service: check reconfigure
+monit/settings: getAlert setAlert addAlert delAlert searchAlert toggleAlert getService setService addService delService searchService toggleService getTest setTest addTest delTest searchTest getGeneral
+monit/status: get
+ntpd/service: meta gps status
+openvpn/client_overwrites: search get add set del toggle
+openvpn/export: providers accounts templates validatePresets storePresets download
+openvpn/instances: search get add set del toggle searchStaticKey getStaticKey addStaticKey setStaticKey delStaticKey genKey
+openvpn/service: searchSessions searchRoutes killSession startService stopService restartService reconfigure
+proxy/service: start restart reset refreshTemplate fetchacls downloadacls
+proxy/settings: searchRemoteBlacklists getRemoteBlacklist setRemoteBlacklist addRemoteBlacklist delRemoteBlacklist toggleRemoteBlacklist fetchRbCron searchPacRule getPacRule addPACRule setPacRule togglePacRule delPacRule searchPacProxy getPacProxy addPacProxy setPacProxy delPacProxy searchPacMatch getPacMatch addPacMatch setPacMatch delPacMatch
+proxy/template: set reset get
+radvd/service: reconfigure
+radvd/settings: searchEntry setEntry addEntry getEntry delEntry toggleEntry
+redis/service: resetdb
+redis/settings:
+routes/gateway: status
+routes/routes: searchroute setroute addroute getroute delroute toggleroute reconfigure
+routing/group_settings: reconfigure search get set add del
+routing/settings: reconfigure searchGateway getGateway setGateway addGateway delGateway toggleGateway
+sensei/update: index status check
+sensei/userenricher: index
+syslog/service: reset stats
+syslog/settings: searchDestinations getDestination setDestination addDestination delDestination toggleDestination
+trafficshaper/service: reconfigure flushreload statistics
+trafficshaper/settings: getPipe setPipe addPipe delPipe togglePipe searchPipes searchQueues getQueue setQueue addQueue delQueue toggleQueue searchRules getRule setRule addRule delRule toggleRule downloadPipes uploadPipes downloadQueues uploadQueues
+trust/ca: search get add set del caInfo rawDump caList generateFile
+trust/cert: search get add set del caInfo rawDump caList userList generateFile
+trust/crl: search get set del rawDump getOcspInfoData
+trust/settings: reconfigure
+unbound/diagnostics: stats dumpcache dumpinfra listlocaldata listlocalzones listinsecure testBlocklist
+unbound/overview: isEnabled isBlockListEnabled Rolling totals searchQueries getPolicies reset
+unbound/service: dnsbl reconfigureGeneral
+unbound/settings: updateBlocklist getNameservers searchForward getForward addForward delForward setForward toggleForward searchHostOverride getHostOverride addHostOverride delHostOverride setHostOverride toggleHostOverride searchHostAlias getHostAlias addHostAlias delHostAlias setHostAlias toggleHostAlias searchAcl getAcl addAcl delAcl setAcl toggleAcl searchDnsbl getDnsbl addDnsbl delDnsbl setDnsbl toggleDnsbl
+wireguard/client: psk listServers searchClient getClient addClient delClient setClient toggleClient getClientBuilder addClientBuilder getServerInfo
+wireguard/general:
+wireguard/server: keyPair searchServer getServer addServer delServer setServer toggleServer
+wireguard/service: reconfigure show
+zenarmor/backup: index restore migrate download
+zenarmor/configuration: index log swapRate tracefsSize repairMongo deployment cloudThreadIntelligence testCloudThreadIntelligence reverseDns dbRetireMaxDays dbPath eraseDb resetDb resetDbComplete tmpSize shunNetworks health privacy blockNotificationStatus landingPage tlsInspection untrustedDevicesPolicy downloadNodeCa importNodeCa scheduledReportCategory scheduledReport testSMTPConnection streamReporting reportingData communityId deviceIdentification intrusionDetectionStatus cloudManagementUser cloudManagement info license licenseDelete licenseDetail about userToken userFilter dbPrefix dbPerformIndexCheck userSettings restartWebGui
+zenarmor/ha_config: index syncPolicy syncConfig
+zenarmor/ha_sync: index
+zenarmor/health: index
+zenarmor/installer: hardware checkRemoteDatabase installDatabase completeDatabaseInstall installStatus updateStatus activation quickRegisterSession quickRegister trial complete uninstall update checkUpdate reset
+zenarmor/notification: index markAllAsRead deleteAllRead dismissCampaign dismissNotice
+zenarmor/overlay_networks: index peers configuration status
+zenarmor/policy: index delete detail essentialSecurity advancedSecurity appControls webControls exclusions config name safeSearch networks interfaces macAddresses schedules clone set apply importExclusion devices checksum sort customApplication customWebCategory customWebCategories applicationDatabase userPin updateUserPin deleteUserPin userPinTemplate node deleteZenconsole sortZenconsole exclusionsFeedback
+zenarmor/query: index devices deviceMetadata devicesBulk devicesBulkCategory devicesBulkDelete activity whois
+zenarmor/redirect: cloudRegister
+zenarmor/reports: index view setScheduledReportCategory
+zenarmor/serve: index
+zenarmor/sign_in:
+zenarmor/status: index service serviceBoot bypass serviceSchedule
+zenarmor/support: feedback deviceFeedback
+zenarmor/userenricher: index v2
+zenarmor/widget: index

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI-verslag (offline)</title>
+<style>
+:root{--bg:#0d0f12;--card:#15181d;--line:#2a2f36;--txt:#e8e8e8;--muted:#9aa0a6;--acc:#3987e5;--ok:#8fd6a4;--err:#e58b8b;--warn:#fab219}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:21px;margin:4px 0 2px}.sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
+.card h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:600}
+.band{border-radius:14px;padding:14px 16px;margin:0 0 14px;border:1px solid var(--line)}
+.band b{font-size:20px}.band small{display:block;color:var(--muted);margin-top:4px}
+.kritiek{background:rgba(229,72,77,.18);border-color:rgba(229,72,77,.6)}.verhoogd{background:rgba(250,178,25,.14);border-color:rgba(250,178,25,.5)}
+.waakzaam{background:rgba(250,220,25,.08)}.normaal{background:rgba(143,214,164,.10);border-color:rgba(143,214,164,.4)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}.kv span:last-child{color:var(--muted);text-align:right}
+.m{padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}.m b{display:block}.m small{color:var(--muted)}
+.fout{color:var(--warn);font-size:13px;margin:0 0 12px}
+button{font:inherit;border:0;border-radius:10px;padding:11px 14px;background:#2a2f36;color:#fff;margin:8px 8px 0 0}button.p{background:var(--acc)}
+</style><script src="taal.js"></script></head>
+<body><main>
+<h1>🛡️ AI-verslag — laatste stand</h1>
+<p class="sub" id="sub">geen verbinding met de server</p>
+<p class="fout" id="fout"></p>
+<div id="band" class="band"><b id="niv">—</b><small id="red"></small></div>
+<div class="card"><h2>Overzicht</h2>
+  <div class="kv"><span>Score</span><span id="score">—</span></div>
+  <div class="kv"><span>Open incidenten</span><span id="inc">—</span></div>
+  <div class="kv"><span>Open 'hoog'-items</span><span id="hoog">—</span></div>
+  <div class="kv"><span>Meteen melden</span><span id="meteen">—</span></div>
+</div>
+<div class="card"><h2>Laatste noodmeldingen</h2><div id="lijst"></div></div>
+<div><button class="p" id="opnieuw">Opnieuw verbinden</button><button id="inst">Instellingen</button></div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const t=ts=>ts?new Date(ts*1000).toLocaleString(navigator.language.startsWith('nl')?'nl-BE':undefined,{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+const N={kritiek:'🔴 kritiek',verhoogd:'🟠 verhoogd',waakzaam:'🟡 waakzaam',normaal:'🟢 normaal'};
+function teken(){
+  let d={};try{d=window.AiOffline?JSON.parse(AiOffline.data()):{};}catch(_){d={};}
+  const q=new URLSearchParams(location.search);
+  if(q.get('fout'))$('fout').textContent='Server niet bereikbaar ('+q.get('fout')+'). Zit je op je eigen netwerk (of VPN)?';
+  $('sub').textContent=d._bewaard?('stand van '+t(d._bewaard)+' · '+(d._server||'')):'nog geen stand bewaard';
+  $('niv').textContent=N[d.niveau]||'⚪ onbekend';$('band').className='band '+(d.niveau||'');
+  $('red').textContent=(d.redenen||[]).join(' · ');
+  $('score').textContent=d.score!=null?Math.round(d.score)+'/100':'—';
+  $('inc').textContent=d.incidenten!=null?String(d.incidenten):'—';
+  $('hoog').textContent=d.open_hoog!=null?String(d.open_hoog):'—';
+  $('meteen').textContent=(d._meteen?(d._sse||'aan'):'uit').replace(/^(aan|uit)$/,w=>navigator.language.toLowerCase().startsWith('nl')?w:(w==='aan'?'on':'off'));
+  const L=$('lijst');L.textContent='';
+  const m=d.meldingen||[];
+  if(!m.length){L.textContent='Geen noodmeldingen bewaard.';return;}
+  for(const x of m){const e=document.createElement('div');e.className='m';const b=document.createElement('b');b.textContent=(x.gezien?'✓ ':'🚨 ')+(x.titel||'');
+    const s=document.createElement('small');s.textContent=t(x.ts)+(x.tekst?' · '+x.tekst:'');e.append(b,s);L.append(e);}
+}
+$('opnieuw').onclick=()=>{if(window.AiOffline)AiOffline.opnieuw();};
+$('inst').onclick=()=>{if(window.AiOffline)AiOffline.instellingen();};
+teken();
+</script>
+</body></html>
