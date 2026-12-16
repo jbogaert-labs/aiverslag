@@ -57,19 +57,18 @@
 
 ## Quick start
 
-On a Debian 12/13 or Ubuntu 24.04 server, VM or LXC container, as root:
+On a Debian 12/13 or Ubuntu 24.04 server, VM or LXC container:
 
 ```bash
-V=v1.3.0   # latest release, see Releases
-curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh
-curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh.sha256
-sha256sum -c aiverslag_install.sh.sha256 && bash aiverslag_install.sh --host=aiverslag.example.org
+curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash
 ```
 
-The installer checks your system, installs what is missing (Python, nginx), creates a service user, hardened systemd units and
-HTTPS, and sets a login: user `admin` with a random password in `/root/aiverslag-login.txt`. Then fill in your OPNsense API key
-in `/etc/aiverslag.env` and open the address it prints. Running a newer installer updates; your settings are never overwritten.
-`--stand` shows what it would do without changing anything.
+The script shows your machine next to the requirements, asks the language, a DNS name, HTTPS, a web login, Ollama and your
+OPNsense API key (Enter skips any of them), then downloads the installer of the latest release, checks its sha256 and runs it:
+Python, nginx with HTTPS, a service user and hardened systemd units. Open the address it prints. Running the same command
+again updates; your settings in `/etc/aiverslag.env` are never overwritten. Options after `bash -s --`, e.g.
+`curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash -s -- --stand` (shows what it would do). Prefer to check
+the file yourself first? See the [manual install](docs/install.md#manual-install-verified-file).
 
 ## Requirements
 

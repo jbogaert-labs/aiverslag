@@ -57,19 +57,18 @@
 
 ## Snel starten
 
-Op een Debian 12/13- of Ubuntu 24.04-server, VM of LXC-container, als root:
+Op een Debian 12/13- of Ubuntu 24.04-server, VM of LXC-container:
 
 ```bash
-V=v1.3.0   # laatste vrijgave, zie Releases
-curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh
-curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh.sha256
-sha256sum -c aiverslag_install.sh.sha256 && AIV_TAAL=nl bash aiverslag_install.sh --host=aiverslag.example.org
+curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash
 ```
 
-De installer controleert je systeem, installeert wat ontbreekt (Python, nginx), maakt een dienstgebruiker, afgeschermde
-systemd-units en HTTPS, en zet een login: gebruiker `admin` met een willekeurig wachtwoord in `/root/aiverslag-login.txt`. Vul
-daarna je OPNsense-API-sleutel in `/etc/aiverslag.env` in en open het adres dat hij toont. Een nieuwere installer werkt bij; je
-instellingen worden nooit overschreven. `--stand` toont wat hij zou doen zonder iets te veranderen.
+Het script toont je machine naast de vereisten en vraagt de taal, een DNS-naam, HTTPS, een weblogin, Ollama en je
+OPNsense-API-sleutel (met Enter sla je elke vraag over). Daarna haalt het de installer van de laatste vrijgave binnen, controleert
+de sha256 en voert hem uit: Python, nginx met HTTPS, een dienstgebruiker en afgeschermde systemd-units. Open daarna het adres
+dat hij toont. Hetzelfde commando opnieuw werkt bij; je instellingen in `/etc/aiverslag.env` worden nooit overschreven. Opties
+na `bash -s --`, bv. `curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash -s -- --stand` (toont wat hij zou doen).
+Liever eerst zelf het bestand nakijken? Zie de [handmatige installatie](docs/install.nl.md#handmatige-installatie-gecontroleerd-bestand).
 
 ## Vereisten
 

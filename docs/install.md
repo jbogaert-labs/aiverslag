@@ -5,13 +5,41 @@
 This guide installs AI-verslag on a fresh Debian 12/13 or Ubuntu 24.04 machine (VM or LXC container) next to your OPNsense
 firewall. It takes about 20 minutes, plus the time to download a model. Run every command as root.
 
-## Quick install (one command)
+## Quick install (one line)
+
+```bash
+curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash
+```
+
+The script ([`docs/install.sh`](install.sh)) shows this machine next to the requirements and, on a new install, asks:
+
+- the language of notifications and AI reports (`en` or `nl`; the screen language is chosen per browser);
+- a DNS name you will open it with (added to `WEB_HOSTS` and the certificate);
+- nginx with HTTPS (ports 80 and 443 must be free), or only `127.0.0.1:8088` for your own reverse proxy;
+- a web login (default: **none** — everyone who can reach the server on your network can open it; add `WEB_USER` /
+  `WEB_PASS` in `/etc/aiverslag.env` later);
+- Ollama on this machine, or the address of an Ollama server on your network;
+- the OPNsense address, API key and secret (the secret is not shown while you type).
+
+Enter skips any question. Then it downloads `aiverslag_install.sh` of the latest release with its sha256, checks it, keeps a
+copy in `/root/aiverslag-installer/` and runs it. Running the same command again updates.
+
+Options after `bash -s --`: `--stand` (show, change nothing), `--controle` (check the settings), `--terug` (undo the last
+update), `--forceer`, `--snel`, `--host=name`, `--login` (create a web login), `--yes` (no questions). Environment
+variables: `AIVERSLAG_VERSION=v1.3.0` (a fixed release), `AIV_TAAL`, `AIV_LOGIN`, `AIV_NGINX`, `AIV_OLLAMA`, `OLLAMA`,
+`OPN_URL`, `OPN_KEY`, `OPN_SECRET`, `NONINTERACTIVE=1`, `AIV_SKIP_CHECKS=1`. For example, unattended:
+
+```bash
+curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | AIV_TAAL=nl OPN_URL=https://192.0.2.1 bash -s -- --yes
+```
+
+## Manual install (verified file)
 
 Every release has an installer, `aiverslag_install.sh`, with its sha256 next to it. It contains the complete application and
 nothing else (no older code, no addresses of anyone's network).
 
 ```bash
-V=v1.2.1                                                   # the release you want, see the Releases page
+V=v1.3.0                                                   # the release you want, see the Releases page
 curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh
 curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh.sha256
 sha256sum -c aiverslag_install.sh.sha256
