@@ -180,6 +180,11 @@ def _weiger(r, code, waarom):
             print(f"kern.web: {r.method} {r.url.path} geweigerd ({code}): {waarom} — host {r.headers.get('host')!r}, "
                   f"ip {bron_ip(r)}, ua {str(r.headers.get('user-agent') or '')[:60]!r}", file=sys.stderr, flush=True)
     from fastapi import HTTPException
+    try:                                          # in de taal van de browser (cookie aiv_taal of Accept-Language)
+        from . import taal
+        waarom = taal.voor(r, waarom)
+    except Exception:
+        pass
     raise HTTPException(code, waarom)
 
 
@@ -618,7 +623,7 @@ def installeer(app, versie=None):
                      "in /etc/aiverslag.env (komma-gescheiden) en herstart aiverslag-web.")
             try:
                 from . import taal
-                tekst = taal.uit(tekst)
+                tekst = taal.voor(request, tekst)          # in de taal van de browser (Accept-Language)
             except Exception:
                 pass
             return PlainTextResponse(tekst, status_code=421, headers=headers(request))
@@ -631,6 +636,11 @@ def installeer(app, versie=None):
                     _S["gelogd"][("wan", pad)] = time.time()
                     print(f"kern.web: {request.method} {pad} van buitenaf geweigerd (403, ip {bron_ip(request)}, "
                           f"{herkomst(request) or 'geen app'}); WEB_WAN={wan_modus()}", file=sys.stderr, flush=True)
+            try:
+                from . import taal
+                waarom = taal.voor(request, waarom)
+            except Exception:
+                pass
             resp = JSONResponse({"detail": waarom, "wan": True}, status_code=403, headers=headers(request))
             if request.method not in ("GET", "HEAD", "OPTIONS") and aan("WEB_SCHRIJFLOG", True) and not pad.startswith(LOG_NIET):
                 x = {"methode": request.method, "pad": pad, "status": 403, "ip": bron_ip(request), "herkomst": herkomst(request),

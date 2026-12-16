@@ -60,7 +60,7 @@
 On a Debian 12/13 or Ubuntu 24.04 server, VM or LXC container, as root:
 
 ```bash
-V=v1.2.1   # latest release, see Releases
+V=v1.3.0   # latest release, see Releases
 curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh
 curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh.sha256
 sha256sum -c aiverslag_install.sh.sha256 && bash aiverslag_install.sh --host=aiverslag.example.org
@@ -88,7 +88,7 @@ Optional sources: CrowdSec, Zenarmor, Maltrail, Proxmox, SNMP devices, Omada/TP-
 ## Documentation
 
 [Installation](docs/install.md) ·
-[All settings](docs/instellingen.md) ·
+[All settings](docs/settings.md) ·
 [Security](SECURITY.md) ·
 [Changelog](CHANGELOG.md)
 

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Standaard Engels; res/values-nl/ voor een telefoon in het Nederlands (zoals Taal.java). -->
 <resources>
-    <string name="widget_uitleg">Dreigingsniveau, score en open \'hoog\'-items van je AI-verslag</string>
+    <string name="widget_uitleg">Threat level, score and open \'high\' items of your AI-verslag</string>
 </resources>

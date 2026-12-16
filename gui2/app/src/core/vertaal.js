@@ -34,7 +34,11 @@ export function laad(cat) {
     delen.forEach((d, i) => { if (i % 2) { bron += '(.+?)'; volg.push(+d); } else bron += escRe(d); });
     const stuk = delen.filter((d, i) => !(i % 2)).sort((a, b) => b.length - a.length)[0] || '';
     const letters = (delen.filter((d, i) => !(i % 2)).join('').match(/\p{L}/gu) || []).length;
-    return { re: new RegExp(bron + '$', 's'), en, volg, stuk, letters };
+    // 'ongeldig certificaat: {0}': de technische staart na de dubbelepunt (vaak een Engelse foutmelding) telt niet mee voor de
+    // lettergrens; alleen met een vaste tekst vooraan van minstens 6 letters (zelfde regel als kern/taal.py)
+    const staart = delen.length >= 3 && delen[delen.length - 1] === '' && delen[delen.length - 3].endsWith(': ') && delen[0] !== '' &&
+      (delen[0].match(/\p{L}/gu) || []).length >= 6;
+    return { re: new RegExp(bron + '$', 's'), en, volg, stuk, letters, staart };
   });
   const stukken = Object.keys(cat.exact || {}).filter(k => k.length <= 120 && (k.length >= 5 || k.includes(' ')) && /\p{L}{3}/u.test(k)).sort((a, b) => b.length - a.length);
   STUK_EN = new Map(stukken.map(k => [k.toLowerCase(), cat.exact[k]]));
@@ -53,7 +57,7 @@ export function vt(tekst) {
       if (p.stuk && !kern.includes(p.stuk)) continue;
       const r = p.re.exec(kern);
       // de ingevulde waarden mogen niet meer letters hebben dan de vaste tekst: '{0} van {1}' vertaalt geen hele zin van de server
-      if (r && r.slice(1).reduce((n, x) => n + (x.match(/\p{L}/gu) || []).length, 0) > p.letters) continue;
+      if (r && r.slice(1, p.staart ? -1 : undefined).reduce((n, x) => n + (x.match(/\p{L}/gu) || []).length, 0) > p.letters) continue;
       if (r) { en = p.en.replace(/\{(\d+)\}/g, (x, n) => { const i = p.volg.indexOf(+n); return i < 0 ? x : vt(r[i + 1]); }); break; }
     }
   }
@@ -96,6 +100,8 @@ export const vertaalBoom = (root = document.body) => { if (EXACT && root) knoop(
 
 /** In het Engels: de catalogus ophalen en vanaf dan elke nieuwe tekst vertalen. Nederlands: niets. */
 export async function startVertaling() {
+  // de schermtaal ook als cookie: wat de server zelf aan de browser toont (foutpagina's, kern/taal.verzoek_taal) volgt ze dan
+  try { document.cookie = 'aiv_taal=' + taal() + '; path=/; max-age=31536000; SameSite=Lax'; } catch { /* geen cookies */ }
   if (bezig || taal() !== 'en') return false;
   bezig = true;
   const url = document.querySelector('meta[name="aiv-taal-en"]')?.content;

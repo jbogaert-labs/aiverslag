@@ -464,7 +464,7 @@ public class MainActivity extends Activity {
         }
         if ("caServer".equals(name)) {
             String server = Store.norm(a.optString("server"));
-            if (!server.startsWith("https://")) return err("Alleen nodig bij https.");
+            if (!server.startsWith("https://")) return err(Taal.t("Alleen nodig bij https.", "Only needed with https."));
             X509Certificate x;
             boolean onzeker = false;
             try {
@@ -576,7 +576,7 @@ public class MainActivity extends Activity {
         if ("testalarm".equals(name)) {
             if (!Store.paired(this)) return err(Taal.t("Eerst koppelen.", "Pair first."));
             Net.Res r = Net.call("POST", Store.basis(this) + "/api/app/testalarm", "{}", Store.token(this), Store.ca(this), false);
-            if (!r.ok()) return err(Taal.t("Testalarm mislukt: ", "Test alarm failed: ") + (r.fout != null ? r.fout : "HTTP " + r.code + " (server bijgewerkt naar ext46?)"));
+            if (!r.ok()) return err(Taal.t("Testalarm mislukt: ", "Test alarm failed: ") + (r.fout != null ? r.fout : "HTTP " + r.code + Taal.t(" (server bijgewerkt naar ext46?)", " (server updated to ext46?)")));
             return new JSONObject().put("ok", true).put("meteen", Store.meteen(this)).toString();
         }
         if ("http".equals(name)) {
