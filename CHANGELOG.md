@@ -5,6 +5,23 @@ All notable changes to AI-verslag. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [1.3.0] — Inzicht 64.0
+
+### Added
+- **Server messages in both languages.** About 440 texts that the server itself sends to the screen are now in the English
+  catalogue: error messages of the API, permission tips ("Give the API user the privilege …"), the status lines in the
+  notification log, notification titles, the self-test steps, the roadmap and the setting groups, types and units.
+- Pages the server shows directly to a browser (unknown host name, refused from outside, the app pairing page) follow the
+  language of that browser: the `aiv_taal` cookie set by the interface, otherwise `Accept-Language`. `AIV_TAAL` still decides the
+  language of notifications and of what the AI writes.
+- English settings reference: `docs/settings.md` (`python -m kern.instellingen --lijst --taal en`). The README links to it; the
+  Dutch `docs/instellingen.md` stays.
+- Android app: the widget description and the remaining fixed texts (alarm screen, status lines) in English and Dutch.
+
+### Fixed
+- Translation of messages with a technical tail, such as `invalid certificate: <error>`: the part after the colon no longer
+  blocks the translation of the fixed text in front (same rule in the browser and on the server).
+
 ## [1.2.1] — Inzicht 64.0
 
 ### Fixed

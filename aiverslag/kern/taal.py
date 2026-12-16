@@ -78,7 +78,11 @@ def _laad():
             vast = [d for i, d in enumerate(delen) if not i % 2]
             stuk = max(vast, key=len) if vast else ""
             letters = sum(1 for c in "".join(vast) if c.isalpha())
-            pat.append((re.compile(bron + "$", re.S), en, volg, stuk, letters))
+            # 'ongeldig certificaat: {0}': de technische staart na de dubbelepunt (vaak een Engelse foutmelding) telt niet mee
+            # voor de lettergrens; alleen met een vaste tekst vooraan van minstens 6 letters
+            staart = len(delen) >= 3 and delen[-1] == "" and delen[-3].endswith(": ") and delen[0] != "" and \
+                sum(1 for c in delen[0] if c.isalpha()) >= 6
+            pat.append((re.compile(bron + "$", re.S), en, volg, stuk, letters, staart))
         stukken = sorted((k for k in exact if len(k) <= 120 and (len(k) >= 5 or " " in k) and re.search(r"[^\W\d_]{3}", k)),
                          key=len, reverse=True)
         _CAT.update(pad=pad, mtime=mt, exact=exact, pat=pat,
@@ -104,11 +108,11 @@ def vt(tekst, diep=0):
         return tekst
     en = c["exact"].get(kern_)
     if en is None and diep < 3:
-        for rx, pen, volg, stuk, letters in c["pat"]:
+        for rx, pen, volg, stuk, letters, staart in c["pat"]:
             if stuk and stuk not in kern_:
                 continue
             r = rx.match(kern_)
-            if not r or sum(_letters(x) for x in r.groups()) > letters:
+            if not r or sum(_letters(x) for x in (r.groups()[:-1] if staart else r.groups())) > letters:
                 continue
             en = re.sub(r"\{(\d+)\}", lambda x: vt(r.group(volg.index(int(x.group(1))) + 1), diep + 1)
                         if int(x.group(1)) in volg else x.group(0), pen)
@@ -142,6 +146,24 @@ def regels(tekst):
 def uit(tekst):
     """Tekst die de server verlaat (melding, e-mail): in het Engels vertaald, in het Nederlands ongewijzigd."""
     return regels(tekst) if engels() else tekst
+
+
+def verzoek_taal(r):
+    """De schermtaal van wie dit verzoek stuurt: de cookie aiv_taal (die zet de GUI), anders Accept-Language (nl → nl, de rest en),
+    zoals de GUI zelf kiest. Voor wat de server rechtstreeks aan een browser toont (foutpagina's, de koppelpagina van de app)."""
+    try:
+        c = (r.cookies.get("aiv_taal") or "").strip().lower()
+        if c in ("en", "nl"):
+            return c
+        eerste = (r.headers.get("accept-language") or "").split(",")[0].strip().lower()
+        return "nl" if eerste.startswith("nl") else "en"
+    except Exception:
+        return taal()
+
+
+def voor(r, tekst):
+    """Tekst voor één verzoek: in het Engels vertaald als de browser Engels wil, anders ongewijzigd."""
+    return regels(tekst) if verzoek_taal(r) == "en" else tekst
 
 
 def ai_prompt(prompt):

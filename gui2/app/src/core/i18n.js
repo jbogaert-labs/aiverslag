@@ -81,4 +81,5 @@ export const groepNaam = grp => t('grp.' + grp);
 export function zetTaal(v) {
   prefs.zet('taal', ['auto', 'en', 'nl'].includes(v) ? v : 'auto');
   document.documentElement.lang = taal();
+  try { document.cookie = 'aiv_taal=' + taal() + '; path=/; max-age=31536000; SameSite=Lax'; } catch { /* geen cookies */ }
 }

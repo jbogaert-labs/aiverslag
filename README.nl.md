@@ -60,7 +60,7 @@
 Op een Debian 12/13- of Ubuntu 24.04-server, VM of LXC-container, als root:
 
 ```bash
-V=v1.2.1   # laatste vrijgave, zie Releases
+V=v1.3.0   # laatste vrijgave, zie Releases
 curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh
 curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh.sha256
 sha256sum -c aiverslag_install.sh.sha256 && AIV_TAAL=nl bash aiverslag_install.sh --host=aiverslag.example.org

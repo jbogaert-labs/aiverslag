@@ -93,7 +93,7 @@ public class AlarmActivity extends Activity {
         TextView ico = tekst(a.optBoolean("test") ? "🧪" : "🚨", 54, Color.WHITE, false);
         ico.setGravity(Gravity.CENTER_HORIZONTAL);
         l.addView(ico);
-        TextView kop = tekst(a.optString("titel", "AI-verslag: noodmelding"), 23, Color.WHITE, true);
+        TextView kop = tekst(a.optString("titel", Taal.t("AI-verslag: noodmelding", "AI-verslag: emergency alert")), 23, Color.WHITE, true);
         kop.setGravity(Gravity.CENTER_HORIZONTAL);
         l.addView(kop);
         long ts = a.optLong("ts", System.currentTimeMillis() / 1000);
@@ -162,7 +162,7 @@ public class AlarmActivity extends Activity {
 
     private void voerUit(final JSONObject x) {
         for (int k = 0; k < knoppen.getChildCount(); k++) knoppen.getChildAt(k).setEnabled(false);
-        status.setText("bezig…");
+        status.setText(Taal.t("bezig…", "working…"));
         final String soort = x.optString("soort");
         new Thread(new Runnable() {
             public void run() {

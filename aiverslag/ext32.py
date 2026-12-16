@@ -36,6 +36,7 @@
 # Laden:  onderaan collect.py (na ext31): import ext32; ext32.install(sys.modules[__name__])
 #         onderaan app.py (na ext31):     import ext32; ext32.routes(app, guard)
 import os, re, sys, json, time, hashlib, secrets, threading, collections, ipaddress
+import html as _html
 import requests
 
 E = os.environ.get
@@ -779,8 +780,16 @@ def routes(app, guard):
         if path == "/app/login":
             tok, naam = pair(request.query_params.get("code", ""), ip)
             if not tok:
-                return Response("<meta name=viewport content='width=device-width'><body style='font-family:sans-serif;background:#111;color:#eee;padding:24px'>"
-                                f"<h3>Koppelen mislukt</h3><p>{naam}. Maak in het AI-verslag via 📱 App een nieuwe code.</p>", media_type="text/html", status_code=403)
+                try:                                          # in de taal van de telefoon (Accept-Language)
+                    from kern import taal as _t
+                    vt = lambda x: _t.voor(request, x)
+                except Exception:
+                    vt = lambda x: x
+                taal_ = "en" if vt("Koppelen mislukt") != "Koppelen mislukt" else "nl"
+                return Response(f"<!doctype html><html lang='{taal_}'><meta charset='utf-8'><meta name=viewport content='width=device-width'>"
+                                "<body style='font-family:sans-serif;background:#111;color:#eee;padding:24px'>"
+                                f"<h3>{_html.escape(vt('Koppelen mislukt'))}</h3><p>{_html.escape(vt(naam))}. "
+                                f"{_html.escape(vt('Maak in het AI-verslag via 📱 App een nieuwe code.'))}</p>", media_type="text/html", status_code=403)
             r = RedirectResponse("/", status_code=303)
             r.set_cookie("av_app", tok, max_age=400 * 86400, httponly=True, samesite="lax",
                          secure=(request.headers.get("x-forwarded-proto") or request.url.scheme) == "https")

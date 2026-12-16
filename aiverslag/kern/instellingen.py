@@ -17,6 +17,7 @@
 # `sudo nano /etc/aiverslag.env` (root), daarna `python -m kern.instellingen --controle` en een herstart van de webdienst.
 #   python -m kern.instellingen --controle [--env PAD] [--json]   → bevindingen; exit 1 bij een fout
 #   python -m kern.instellingen --lijst                          → het register als markdown (docs/instellingen.md)
+#   python -m kern.instellingen --lijst --taal en                → hetzelfde in het Engels (docs/settings.md)
 import os, re, sys, json, math, time, difflib
 
 VERSIE = "64.0"
@@ -499,26 +500,45 @@ def bevindingen(o_):
 
 
 # ---------------------------------------------------------------- CLI
-def _markdown():
+def _markdown(en=False):
+    """Het register als markdown; en=True: in het Engels met de catalogus van kern/taal (docs/settings.md)."""
     L, lezing = register()
-    regels = ["# AI-verslag — alle instellingen (/etc/aiverslag.env)", "",
-              f"*Gemaakt met `python -m kern.instellingen --lijst` (Inzicht {VERSIE}). {len(L.OPTIES)} instellingen. Bron: "
-              "`aiverslag/kern/instellingen_lijst.py`. Geheim = de waarde komt nooit in de webinterface of een export.*", ""]
+    vt = (lambda x: x)
+    if en:
+        from . import taal
+        vt = taal.vt
+    if en:
+        regels = ["# AI-verslag — all settings (/etc/aiverslag.env)", "",
+                  f"*Made with `python -m kern.instellingen --lijst --taal en` (Inzicht {VERSIE}). {len(L.OPTIES)} settings. Source: "
+                  "`aiverslag/kern/instellingen_lijst.py`. Secret = the value never appears in the web interface or an export. "
+                  "Nederlands: [instellingen.md](instellingen.md).*", ""]
+        kop = "| Setting | Type | Default | Explanation |"
+    else:
+        regels = ["# AI-verslag — alle instellingen (/etc/aiverslag.env)", "",
+                  f"*Gemaakt met `python -m kern.instellingen --lijst` (Inzicht {VERSIE}). {len(L.OPTIES)} instellingen. Bron: "
+                  "`aiverslag/kern/instellingen_lijst.py`. Geheim = de waarde komt nooit in de webinterface of een export. "
+                  "English: [settings.md](settings.md).*", ""]
+        kop = "| Instelling | Type | Standaard | Uitleg |"
     tekens = {"V": "verplicht", "L": "leeg = fout bij het opstarten", "F": "ongeldig = fout bij het opstarten", "1": "alleen 1 = aan",
               "0": "alleen 0 = uit", "M": "webdienst: na een herstart"}
     for g, label in L.GROEPEN:
         rij = [o for o in L.OPTIES if o.groep == g]
         if not rij:
             continue
-        regels += ["", f"## {label}", "", "| Instelling | Type | Standaard | Uitleg |", "|---|---|---|---|"]
+        regels += ["", f"## {vt(label)}", "", kop, "|---|---|---|---|"]
         for o in rij:
             vl = (lezing.get(o.naam) or ("", ()))[0]
-            extra = [tekens[c] for c in vl if c in tekens and c != "M"]
-            typ = o.type + (f" ({o.eenheid})" if o.eenheid else "") + (" · geheim" if o.geheim else "") + (" · intern" if o.intern else "")
-            st = (o.standaard or "—").replace("|", "\\|")
+            extra = [vt(tekens[c]) for c in vl if c in tekens and c != "M"]
+            if en:
+                typ = ("on/off" if o.type == "aan" else vt(o.type)) + (f" ({vt(o.type + ' · ' + o.eenheid).split(' · ', 1)[-1]})" if o.eenheid else "") + \
+                    (" · secret" if o.geheim else "") + (" · internal" if o.intern else "")
+            else:
+                typ = o.type + (f" ({o.eenheid})" if o.eenheid else "") + (" · geheim" if o.geheim else "") + (" · intern" if o.intern else "")
+            st = (vt(o.standaard) if en and o.standaard and o.standaard.startswith("<") else (o.standaard or "—")).replace("|", "\\|")
             if len(st) > 60:
                 st = st[:57] + "…"
-            u = o.uitleg.replace("|", "\\|") + (f" *({'; '.join(extra)})*" if extra else "") + (f" Keuzes: {', '.join(o.keuzes)}." if o.keuzes and o.type == "keuze" else "")
+            u = vt(o.uitleg).replace("|", "\\|") + (f" *({'; '.join(extra)})*" if extra else "") + \
+                (f" {'Choices' if en else 'Keuzes'}: {', '.join(o.keuzes)}." if o.keuzes and o.type == "keuze" else "")
             regels.append(f"| `{o.naam}` | {typ} | `{st}` | {u} |")
     return "\n".join(regels) + "\n"
 
@@ -526,7 +546,7 @@ def _markdown():
 def main(argv):
     pad = argv[argv.index("--env") + 1] if "--env" in argv and argv.index("--env") + 1 < len(argv) else None
     if "--lijst" in argv:
-        sys.stdout.write(_markdown())
+        sys.stdout.write(_markdown(en="--taal" in argv and argv.index("--taal") + 1 < len(argv) and argv[argv.index("--taal") + 1] == "en"))
         return 0
     o_ = overzicht(pad)
     bv = bevindingen(o_)

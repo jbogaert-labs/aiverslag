@@ -76,7 +76,7 @@ final class Alarm {
                 .setShowWhen(true)
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setPublicVersion(new Notification.Builder(c, Poller.CH_ALARM).setSmallIcon(R.drawable.ic_stat)
-                        .setContentTitle("AI-verslag: noodmelding").setContentText(Taal.t("Ontgrendel om te zien wat er is.", "Unlock to see what is going on.")).build());
+                        .setContentTitle(Taal.t("AI-verslag: noodmelding", "AI-verslag: emergency alert")).setContentText(Taal.t("Ontgrendel om te zien wat er is.", "Unlock to see what is going on.")).build());
         if (luid) b.setFullScreenIntent(pi, true);
         JSONArray ac = a.optJSONArray("acties");
         for (int k = 0; ac != null && k < ac.length() && k < 3; k++) {

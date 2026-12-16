@@ -1,6 +1,6 @@
 # AI-verslag — alle instellingen (/etc/aiverslag.env)
 
-*Gemaakt met `python -m kern.instellingen --lijst` (Inzicht 64.0). 636 instellingen. Bron: `aiverslag/kern/instellingen_lijst.py`. Geheim = de waarde komt nooit in de webinterface of een export.*
+*Gemaakt met `python -m kern.instellingen --lijst` (Inzicht 64.0). 636 instellingen. Bron: `aiverslag/kern/instellingen_lijst.py`. Geheim = de waarde komt nooit in de webinterface of een export. English: [settings.md](settings.md).*
 
 
 ## OPNsense: API, sleutels, aliassen en logs

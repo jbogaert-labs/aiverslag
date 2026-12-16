@@ -65,6 +65,7 @@ const P=[
 ['Snelst','Fastest'],['toegestaan','allowed'],['controleren…','checking…'],['ophalen…','fetching…'],['starten…','starting…'],
 ['hartslag ',' heartbeat '],[' s geleden',' s ago'],['systeem / Android','system / Android'],
 ['🔴 kritiek','🔴 critical'],['🟠 verhoogd','🟠 elevated'],['🟡 waakzaam','🟡 watchful'],['🟢 normaal','🟢 normal'],['⚪ onbekend','⚪ unknown'],
+['koppeling ongeldig','pairing invalid'],['http staat uit (zie ⚙)','http is off (see ⚙)'],['niet gekoppeld','not paired'],['gesloten','closed']
 ].sort((a,b)=>b[0].length-a[0].length);
 function T(s){if(NL||!s)return s;for(const [a,b] of P)if(s.indexOf(a)>=0)s=s.split(a).join(b);return s;}
 window.T=T;
