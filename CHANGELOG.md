@@ -5,6 +5,17 @@ All notable changes to AI-verslag. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+### Added
+- **One-line installer:** `curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash` (`docs/install.sh`). It shows
+  the machine next to the requirements; on a new install it asks the language, a DNS name, nginx/HTTPS (and checks ports 80
+  and 443), a web login (default: none), Ollama and the OPNsense API key; then it downloads the installer of the latest
+  release, checks its sha256, keeps a copy in `/root/aiverslag-installer/` and runs it. Running it again updates. Options after
+  `bash -s --` (`--stand`, `--controle`, `--terug`, `--login`, `--yes`, …); `AIVERSLAG_VERSION` pins a release.
+- Documentation site https://docs.jbogaert.be/aiverslag/ (English and Dutch), published by `.github/workflows/docs.yml`.
+
+### Changed
+- README and install guide: the one-line installer first; the manual install with a verified file stays.
+
 ## [1.3.0] — Inzicht 64.0
 
 ### Added

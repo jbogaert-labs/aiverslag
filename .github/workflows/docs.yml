@@ -1,0 +1,48 @@
+# Documentation site with the one-line installer to GitHub Pages: https://docs.jbogaert.be/aiverslag/
+# (docs/ + mkdocs.yml; docs/install.sh is copied as is → https://docs.jbogaert.be/aiverslag/install.sh).
+# Runs on a push to main that changes the docs, and by hand (Actions → docs → Run workflow).
+# Once per repository: Settings → Pages → Source: GitHub Actions.
+name: docs
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", "mkdocs.yml", ".github/workflows/docs.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: installer syntax
+        run: bash -n docs/install.sh
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -r docs/requirements.txt
+      - run: mkdocs build -d site
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+      - name: install.sh is on the site
+        run: test -s site/install.sh && head -1 site/install.sh | grep -q '^#!/usr/bin/env bash'
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
