@@ -264,6 +264,7 @@ LEZING = {
     'V3_BEHEERDERS': ('', ('v3.oordeel',)),
     'V3_BEHEER_AAN': ('A', ('v3.incident',)),
     'V3_BEHEER_ALIASSEN': ('', ('v3.beheer',)),
+    'V3_BEHEER_NAMEN': ('', ('v3.beheer',)),
     'V3_BEHEER_TTL_U': ('', ('v3.beheer',)),
     'V3_BEHEER_ZELF': ('A', ('v3.beheer',)),
     'V3_BEWIJS_MAX': ('', ('v3.oordeel',)),
