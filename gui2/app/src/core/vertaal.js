@@ -2,7 +2,9 @@
 // in het Engels haalt dit één catalogus op (assets/taal-en-<hash>.json, gemaakt door bouw.py uit src/taal/en.json) en vertaalt elke
 // tekst die in de pagina komt: tekstknopen en de attributen title, placeholder en aria-label. Een MutationObserver vangt alles wat
 // panelen later tekenen. Volgorde per tekst: exact → patroon met {0}… (sjabloontekst) → bekende stukken in een langere tekst.
-// Wat de server zelf schrijft (verslagen van de AI, uitleg van instellingen) blijft in de taal van de server.
+// Tekst van de server via rich() (titels, uitleg en acties van bevindingen, oorzaken …) gaat in zijn geheel door vt() vóór de
+// entiteiten klikbaar worden: vaste servertekst vertaalt zo mee, vrije tekst van de AI blijft wat hij is (de AI schrijft in de taal
+// van de server). Komt de catalogus pas binnen na het tekenen, dan vertaalt naLaden() die stukken alsnog.
 // Panels stay Dutch in source; in English this translates rendered text from one catalogue (exact, pattern, known fragments).
 import { taal, engelseTeksten } from './i18n.js';
 
@@ -14,6 +16,7 @@ let STUK = null;           // RegExp: alle bekende stukken (langste eerst), voor
 let STUK_EN = null;        // Map voor STUK (kleine letters → Engels)
 let AL_EN = new Set();     // teksten die al Engels zijn (vertalingen en de schil): niet nog eens vertalen
 let bezig = false;
+let WACHT = [];            // naLaden(): wat getekend werd voor de catalogus er was
 const GEEN = new WeakSet();   // tekstknopen met tekst van de server/AI (rich): nooit vertalen
 /** Deze tekstknoop (of elke tekstknoop in dit fragment) niet vertalen: tekst van de server of de AI. */
 export function nietVertalen(n) {
@@ -43,6 +46,32 @@ export function laad(cat) {
   const stukken = Object.keys(cat.exact || {}).filter(k => k.length <= 120 && (k.length >= 5 || k.includes(' ')) && /\p{L}{3}/u.test(k)).sort((a, b) => b.length - a.length);
   STUK_EN = new Map(stukken.map(k => [k.toLowerCase(), cat.exact[k]]));
   STUK = stukken.length ? new RegExp('(?<![\\p{L}\\p{N}])(' + stukken.map(escRe).join('|') + ')(?![\\p{L}\\p{N}])', 'giu') : null;
+}
+
+/** True als vt() nu kan vertalen (Engels en de catalogus is geladen). */
+export const geladen = () => EXACT != null;
+
+/** fn() zodra de catalogus geladen is (true als dat al zo is: dan niets onthouden). In het Nederlands: nooit. */
+export function naLaden(fn) {
+  if (EXACT) return true;
+  if (taal() === 'en' && WACHT) WACHT.push(fn);
+  return false;
+}
+
+/** Een meerregelige tekst per regel vertalen (zoals kern/taal.regels): eerst de hele tekst. */
+export function vtRegels(tekst) {
+  if (!EXACT || !tekst) return tekst;
+  const heel = vt(tekst);
+  return heel !== tekst ? heel : String(tekst).split('\n').map(vt).join('\n');
+}
+
+/** Tekstknoop met servertekst (bv. in een <pre>, dat de MutationObserver overslaat): per regel vertaald, ook als de catalogus later komt. */
+export function serverTekst(tekst) {
+  const t = String(tekst ?? '');
+  const n = document.createTextNode(vtRegels(t));
+  GEEN.add(n);
+  naLaden(() => { n.data = vtRegels(t); });
+  return n;
 }
 
 /** Eén tekst vertalen (zonder de witruimte errond). Niets gevonden: de tekst zelf. */
@@ -111,6 +140,8 @@ export async function startVertaling() {
     if (!r.ok) return false;
     laad(await r.json());
   } catch { return false; }
+  const wacht = WACHT; WACHT = null;
+  for (const fn of wacht || []) { try { fn(); } catch { /* één stuk mag de rest niet tegenhouden */ } }
   vertaalBoom(document.body);
   const titel = vt(document.title); if (titel !== document.title) document.title = titel;
   new MutationObserver(lijst => {

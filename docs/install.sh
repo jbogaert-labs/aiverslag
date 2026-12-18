@@ -24,7 +24,7 @@
 #   --yes                answer every question with its default (same as NONINTERACTIVE=1)
 #
 # Environment variables:
-#   AIVERSLAG_VERSION    a release tag such as v1.3.0 (default: the latest release)
+#   AIVERSLAG_VERSION    a release tag such as v1.4.0 (default: the latest release)
 #   AIV_TAAL             language of a new install: en or nl (default: ask; Enter = en, or nl with a Dutch system language)
 #   AIV_LOGIN            1: web login on a new install; 0: none (default: ask, Enter = no login)
 #   AIV_NGINX            0: no nginx/HTTPS (the web service listens on 127.0.0.1:8088 only)

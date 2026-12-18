@@ -10,6 +10,7 @@ import { card, hd, kpi, badge, tag, empty, fout, callout } from '../ui/kaart.js'
 import { dialog, sluit, bevestig } from '../ui/dialoog.js';
 import { toast } from '../ui/toast.js';
 import { rich } from '../ui/entiteit.js';
+import { serverTekst } from '../core/vertaal.js';
 import { evKort } from '../ui/inzicht.js';
 import { startRun } from '../ui/schil.js';
 import * as fx from '../core/fx.js';
@@ -119,7 +120,7 @@ export default async function verslag(params, ctx) {
         ? [h('span', '🎯 ' + (u.oordeel.conclusie || '')), u.oordeel.bewijs ? h('span', ' Gebaseerd op: ', evKort(u.oordeel.bewijs)) : null, u.oordeel.extra ? h('span.dim', ' ' + u.oordeel.extra) : null]
         : rich(u.oordeel.raw)) : null,
       u.gevolg || u.oorzaak ? h('.oordeel.dim', rich(u.oorzaak || u.gevolg)) : null,
-      it.ond ? h('details.more', h('summary', '🔍 Onderzoek van de AI'), h('pre', it.ond)) : null,
+      it.ond ? h('details.more', h('summary', '🔍 Onderzoek van de AI'), h('pre', serverTekst(it.ond))) : null,
       h('.if',
         h('span', `${dagTijd(it.last)} · laatste run ${it.ev || 0}×${tr} · totaal ${it.tot || 0}× · ${it.count || 1} run${(it.count || 1) === 1 ? '' : 's'} sinds ${dag(it.first)}` +
           (it.vervalt ? ` · verdwijnt ${rel(it.vervalt)}` : '')),
