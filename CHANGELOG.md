@@ -5,7 +5,15 @@ All notable changes to AI-verslag. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [1.4.0] — Inzicht 64.0
+
 ### Added
+- **The rest of the server in English.** About 900 more fixed texts are now in the English catalogue: the titles,
+  explanations and advice of findings from every collector and detector (devices, DNS, CrowdSec, Zenarmor, certificates,
+  uptime, configuration rules, performance, network, inspector, threat intel, root causes), the self-test and roadmap
+  lines, the knowledge rules ("Nothing needed."), setting units, playbook buttons, validation errors of the API and the
+  alert-policy messages. Notifications, e-mail and the pages the server shows follow `AIV_TAAL`, the panels follow the
+  language of the browser.
 - **One-line installer:** `curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash` (`docs/install.sh`). It shows
   the machine next to the requirements; on a new install it asks the language, a DNS name, nginx/HTTPS (and checks ports 80
   and 443), a web login (default: none), Ollama and the OPNsense API key; then it downloads the installer of the latest
@@ -15,6 +23,14 @@ All notable changes to AI-verslag. Versions follow [Semantic Versioning](https:/
 
 ### Changed
 - README and install guide: the one-line installer first; the manual install with a verified file stays.
+- Panels: text from the server with clickable addresses (`rich()`: titles, explanations, actions, causes) now goes through
+  the English catalogue as a whole before the addresses become links; free text written by the AI stays as it is. Text that
+  was drawn before the catalogue arrived is translated as soon as it is loaded.
+- The AI investigation of an item (🔍) is translated line by line (verdict, sources, earlier findings).
+
+### Not translated (on purpose)
+- Prompts and instructions for the AI, tool descriptions for the analyst, regular expressions, SQL, generated scripts and
+  systemd units, the README inside an export package, and log lines in the journal (`journalctl`) stay Dutch.
 
 ## [1.3.0] — Inzicht 64.0
 

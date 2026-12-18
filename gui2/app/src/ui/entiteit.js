@@ -4,7 +4,8 @@ import { h } from '../core/dom.js';
 import { get, qs } from '../core/api.js';
 import { dialog, sluit } from './dialoog.js';
 import { dagTijd, getal } from '../core/fmt.js';
-import { nietVertalen } from '../core/vertaal.js';
+import { nietVertalen, vt, naLaden, geladen } from '../core/vertaal.js';
+import { taal } from '../core/i18n.js';
 
 const GEEN_TLD = new Set(['py', 'js', 'mjs', 'html', 'htm', 'json', 'db', 'txt', 'sh', 'log', 'conf', 'css', 'md', 'gz', 'tgz', 'zip', 'png', 'jpg', 'svg', 'pem', 'key', 'service', 'timer', 'path', 'env', 'lock', 'tmp', 'd']);
 const RE = /\b((?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,2})?|CVE-\d{4}-\d{4,7}|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,12})\b/gi;
@@ -23,10 +24,18 @@ function echteEntiteit(p) {
   return !GEEN_TLD.has(tld) && /[a-z]/i.test(p.split('.').slice(0, -1).join('.'));
 }
 
-/** Tekst met klikbare entiteiten (als DocumentFragment). */
+/** Tekst met klikbare entiteiten. In het Engels eerst als geheel door de catalogus (vaste servertekst zoals 'Nieuw apparaat {0}');
+ *  vrije tekst van de AI blijft ongemoeid. Is de catalogus er nog niet, dan een <span> die zich na het laden opnieuw tekent. */
 export function rich(tekst) {
-  const f = document.createDocumentFragment();
   const s = String(tekst ?? '');
+  if (geladen() || taal() !== 'en' || !/\p{L}/u.test(s)) return richRuw(vt(s));
+  const sp = h('span.rich', richRuw(s));
+  naLaden(() => { const v = vt(s); if (v !== s) sp.replaceChildren(richRuw(v)); });
+  return sp;
+}
+
+function richRuw(s) {
+  const f = document.createDocumentFragment();
   let laatst = 0;
   for (const m of s.matchAll(RE)) {
     const p = m[0];
