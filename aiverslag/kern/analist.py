@@ -11,7 +11,7 @@
 #   5. verhaal (AI, groot model): beweringen met bron, tijdstip en bewijs-id's → kern.bewering (BEWEZEN/ONBEWEZEN)
 #   6. playbook: actieknoppen met de exacte bestaande API-oproep; de analist voert er geen enkele uit
 # Budget per run: V5_ANALIST_MAX_S (≤ 330 s), V5_ANALIST_MAX_TOKENS, V5_ANALIST_MAX_API; 25 % blijft over voor het verhaal.
-import re, json, math, time, hashlib, secrets
+import re, json, math, time, secrets
 from . import ip_strikt
 
 from . import E, EI, EF, aan, werkdb, wachtrij
@@ -57,7 +57,6 @@ def _valideer(soort, onderwerp):
         if not re.fullmatch(r"inc-[0-9a-f]{6,40}", o):
             raise ValueError("ongeldige incident-id")
     elif soort == "ip":
-        import ipaddress
         try:
             o = ip_strikt(o)
         except ValueError:
@@ -535,7 +534,7 @@ def _schrijf_run(rid, **velden):
 
 def uitvoeren(taak, ctx=None):
     """Werkerhandler 'analist'."""
-    from . import werker, budget as bud, playbooks, bewijs_extra, bewering, ioc
+    from . import werker, budget as bud, playbooks, bewijs_extra, bewering, ioc  # noqa: F401
     a = taak.get("args") or {}
     reden = werker.run_actief()
     if reden:

@@ -1,6 +1,6 @@
 # v2/feeds.py — dreigingslijsten die v1 (ext23) al ophaalt in feeds/*.json, als snelle IP-opzoektabel.
 #  Het formaat van die bestanden maakt niet uit: alle IPv4-adressen en -netwerken worden eruit gehaald.
-import os, re, glob, bisect, ipaddress
+import os, re, glob, ipaddress
 
 from . import kern
 

@@ -3,7 +3,7 @@
 #  Spamhaus/ET-lijsten, nieuwe landen en nieuwe interne verbindingen; voor externe IP's: land, netwerkeigenaar en lijsten.
 #  Bewust NIET de risicoscore: die bevat eerdere AI-oordelen en zou een zelfversterkende lus maken.
 #  Lost o.a. op: Plex-media2 'hoog/mogelijke C2' naast Plex-media3 'normaal P2P' (beide krijgen nu 'gemeten P2P-toestel').
-import time, json
+import time
 
 from . import kern, geo, feeds
 

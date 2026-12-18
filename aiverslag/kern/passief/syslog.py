@@ -17,7 +17,6 @@ import re
 import time
 import fcntl
 import hashlib
-import sqlite3
 from datetime import datetime
 
 from .. import E, werkdb

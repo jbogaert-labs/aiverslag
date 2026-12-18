@@ -6,7 +6,7 @@
 #  - nooit voor harde detecties (virus, valstrik, dreigingslijst-treffers, eigen 'normaal'-regels)
 #  Instellen (optioneel): BEWIJS_MAX=10   BEWIJS=0 (uitzetten)
 # Laden:  onderaan collect.py (na ext35): import ext36; ext36.install(sys.modules[__name__])
-import os, re, sys, json, time, hashlib
+import os, sys, json, time, hashlib
 
 E = os.environ.get
 C = None

@@ -22,7 +22,7 @@ from datetime import datetime, timedelta, timezone
 from .. import E, OPSLAG, vroeg, werkdb
 from ..werkdb import js, uit_js
 from . import regels as R
-from . import BRONNEN, BRON_TIP, GEAUTHENTICEERD, bronnen_aan, terug_d, max_regels, syslog_mb, interval_s, bewaar_d, log
+from . import BRONNEN, BRON_TIP, GEAUTHENTICEERD, bronnen_aan, terug_d, max_regels, syslog_mb, interval_s, bewaar_d, log  # noqa: F401
 
 BRON_S = 60                       # tijdslimiet per bron (ontwerp §3)
 RUST_S = 5                        # minder dan dit over in de taak: geen nieuwe bron meer (§17.A15)

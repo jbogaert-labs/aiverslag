@@ -255,7 +255,6 @@ def werk_plan(nu_ts):
     if not aan("V5_INSPECTEUR", True):
         return []
     uit = []
-    dag = time.strftime("%Y-%m-%d", time.localtime(nu_ts))
     try:
         hosts = [h for h in profielen.lijst() if h["aan"] and h.get("fingerprint") and h.get("gepind")]
     except Exception:

@@ -1,5 +1,5 @@
 # Opruimen: regels eerst, daarna LLM voor twijfelgevallen. Alles in triage_log.
-import os, re, json, time, sys
+import os, re, json, sys
 import llm
 
 SUPPRESS = int(os.environ.get("TRIAGE_SUPPRESS_H", 24))

@@ -13,7 +13,7 @@
 # Alles staat in werk.db, tabel mf_bericht (zelf aangemaakt, additief; geen migratie). Bewaard: V5_MF_BEWAAR_D dagen.
 # Zonder kanaal of met V5_MF_AAN=0 verandert er niets: elk bericht gaat zoals vroeger.
 # Het meldingsbeleid van ext59 gaat voor: neemt een actief beleid een bron over, dan komt dat bericht hier niet langs.
-import os, re, sys, json, time, hashlib, threading
+import re, sys, time, hashlib, threading
 
 from . import E, EI, aan, werkdb
 

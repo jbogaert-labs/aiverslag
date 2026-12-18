@@ -11,8 +11,7 @@
 #  - configuratie-back-ups: waarschuwing als er al lang geen back-up is
 #  Categorie 'OPNsense-diensten'. Tools: dienstlog, squid, regels.
 # Laden:  onderaan collect.py (na ext14):  import ext15; ext15.install(sys.modules[__name__])
-import os, re, sys, json, time, hashlib, datetime, collections
-import requests
+import os, re, sys, json, time, hashlib, collections
 
 E = os.environ.get
 C = ext2 = None
@@ -204,7 +203,7 @@ def install(mod):
     global C, ext2
     if C is not None: return
     C = mod
-    import ext2 as _2, chat, triage
+    import ext2 as _2, chat, triage  # noqa: F401
     ext2 = _2
     new = {}
     for k, v in C.CATS.items():

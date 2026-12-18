@@ -259,7 +259,7 @@ def p_tmp(t, ctx):
         d = r.split("|")
         if len(d) < 5:
             continue
-        ts_txt, mode, user, grootte, pad = d[0], d[1], d[2], d[3], d[4]
+        mode, user, grootte, pad = d[1], d[2], d[3], d[4]
         try:
             uitvoerbaar = int(mode, 8) & 0o111
         except ValueError:

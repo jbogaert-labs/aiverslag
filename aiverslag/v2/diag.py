@@ -2,7 +2,7 @@
 #   cd /opt/aiverslag && venv/bin/python -m v2.diag
 # Leest alleen. Geheimen in de getoonde broncode worden gemaskeerd. Doet de verzoeken binnen het proces (ASGI),
 # dus zonder netwerk, met en zonder de koppen die de pagina zelf meestuurt.
-import os, re, sys, json, inspect, asyncio, traceback
+import os, re, sys, inspect, asyncio, traceback
 
 from . import kern
 

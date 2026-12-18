@@ -39,7 +39,7 @@ def verwerk(c, ts, flows, p2p, topo=None, app_namen=None):
         z = zidx.get((dev, ip)) or zidx.get((None, ip))
         app = appid.classificeer(ip, poort, proto, z) if richting == "uit" else f"Inkomend · {appid.poort_app(poort, proto) or proto + '/' + str(poort)}"
         a = geo.asn(ip)
-        cur = c.execute("""INSERT INTO contact(dev, ip, poort, proto, richting, eerst, laatst, n, up, down, land, asn, app) VALUES(?,?,?,?,?,?,?,1,?,?,?,?,?)
+        c.execute("""INSERT INTO contact(dev, ip, poort, proto, richting, eerst, laatst, n, up, down, land, asn, app) VALUES(?,?,?,?,?,?,?,1,?,?,?,?,?)
                            ON CONFLICT(dev, ip, poort, proto, richting) DO UPDATE SET laatst=excluded.laatst, n=n+1, up=up+excluded.up,
                            down=down+excluded.down, app=excluded.app""",
                         (dev, ip, poort, proto, richting, ts, ts, int(up), int(down), geo.land(ip) or "", a[0] if a else None, app))

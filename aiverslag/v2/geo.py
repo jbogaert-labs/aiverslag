@@ -3,7 +3,7 @@
 #   - DB-IP "IP to Country Lite" (CC BY 4.0, maandelijks)  -> land
 #   - iptoasn.com ip2asn-combined (PDDL, dagelijks; wij halen wekelijks) -> ASN + naam (+ land als reserve)
 #  De CSV/TSV wordt één keer omgezet naar compacte binaire tabellen in feeds/geo/; opzoeken = binair zoeken.
-import os, io, gzip, json, time, socket, bisect, functools, tempfile
+import os, gzip, json, time, socket, bisect, functools, tempfile
 from array import array
 
 import requests

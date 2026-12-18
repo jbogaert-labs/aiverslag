@@ -4,7 +4,7 @@
 #     Poortwachter krijgen daarnaast de open v4-detecties met ernst en vertrouwen. Niets verzonnen: alleen wat in intel.db staat.
 #  2) controleer(tekst, feiten): weigert AI-tekst met CVE's, domeinen of publieke IP's die niet in de feiten stonden.
 #  3) briefing(): één keer per dag een korte dreigingsbriefing (5 punten) uit uitsluitend de feiten van vandaag, gecontroleerd.
-import re, json, time, threading
+import re, json, threading
 
 from v2 import kern
 from v3 import bewijs

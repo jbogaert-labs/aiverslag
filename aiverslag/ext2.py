@@ -257,7 +257,7 @@ def install(mod):
     global C, X
     if C is not None: return
     C = mod
-    import ext as X_, investigate as I, chat, triage
+    import ext as X_, investigate as I, chat, triage  # noqa: F401
     X = X_
 
     oraw = C._api_raw

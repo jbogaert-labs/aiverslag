@@ -253,7 +253,7 @@ def f_zenx(s, a, arg):
     m = xmerged(ZX_H)
     if not m["np"]: return "Nog geen Zenarmor-extra's ontvangen (zen_extra.py op de firewall)."
     if ip: return (f"Zenarmor-extra's {ip}:" + (dev_extra(ip)[9:] or " niets bijzonders"))[:900]
-    return (f"Regelmatige verbindingen: " + ", ".join(f"{s}->{v.get('host') or d} elke {v['iv']}s" for (s, d, _), v in list(m["beacon"].items())[:5]) +
+    return ("Regelmatige verbindingen: " + ", ".join(f"{s}->{v.get('host') or d} elke {v['iv']}s" for (s, d, _), v in list(m["beacon"].items())[:5]) +
             ". Inkomend: " + ", ".join(f"{d}:{p} ({v['n']}x)" for (d, p), v in list(m["inb"].items())[:5]) +
             ". Grootste uploads: " + ", ".join(f"{s}->{h} {gb(n)}" for (s, h), n in m["up"].most_common(4)) + ".")[:900]
 
@@ -263,7 +263,7 @@ def install(mod):
     global C
     if C is not None: return
     C = mod
-    import requests, chat, hunt, triage, investigate as I, ext, ext5, ext7, ext12, ext13
+    import requests, chat, hunt, triage, investigate as I, ext, ext5, ext7, ext12, ext13  # noqa: F401
 
     # 1. Suricata eruit
     C.CRIT = set(C.CRIT) - {"suricata"} if hasattr(C, "CRIT") else set()

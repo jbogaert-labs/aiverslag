@@ -3,9 +3,9 @@
 #    wordt afgeleid uit de broncode van de bestaande extensies; bij twijfel: aanroepen met het request.
 #  - Schrijfacties (POST) vereisen bovendien de kop 'X-Inzicht: 1' (bescherming tegen CSRF vanaf andere sites).
 #  - Alles is alleen-lezen t.o.v. v1; enkel inzicht.db wordt beschreven.
-import os, re, sys, json, math, time, inspect, importlib, subprocess, shutil
+import os, re, sys, json, math, time, inspect, subprocess, shutil
 
-from . import kern, topo as topomod, risico, gedrag, bloot, trend, digest, score, kennis, bevind, geo, stroom, aikoppel, feeds, context
+from . import kern, topo as topomod, risico, gedrag, bloot, trend, digest, score, kennis, bevind, geo, stroom, aikoppel, feeds, context  # noqa: F401
 
 UI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui.js")
 GUARD_INFO = {"modus": "?", "bron": ""}

@@ -1,6 +1,6 @@
 # v3/maand.py — 📅 maandelijks gezondheidsrapport: score, incidenten, oorzaken, toestellen, nieuw, AI-kwaliteit.
 #  Op de 1e van de maand (of de eerste meting daarna) wordt de vorige maand vastgelegd; de lopende maand is live op te vragen.
-import json, time, calendar
+import json, time
 from collections import Counter
 
 from v2 import kern, geo

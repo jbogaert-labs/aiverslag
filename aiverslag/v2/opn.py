@@ -1,6 +1,6 @@
 # v2/opn.py — kleine OPNsense-API-client voor Inzicht (states, NDP, interfaces …).
 #  Leest met dezelfde sleutel als v1 (OPN_URL / OPN_KEY / OPN_SECRET uit /etc/aiverslag.env); schrijven en firmware: zie maak().
-import os, time
+import os
 import requests
 
 from . import kern

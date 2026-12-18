@@ -291,7 +291,7 @@ def install(mod):
     global C
     if C is not None: return
     C = mod
-    import ext, chat, triage
+    import ext, chat, triage  # noqa: F401
     c = ensure(C.db()); c.close()
     new = {}
     for k, v in C.CATS.items():

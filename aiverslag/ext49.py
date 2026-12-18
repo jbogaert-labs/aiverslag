@@ -9,7 +9,7 @@
 #    O · na V5 met de hersteltest en de app-tokens.
 # Dit bestand: de zelftestcontroles en het haakpunt na de run.
 # Inhaken: onderaan app.py `import ext49; ext49.routes(app, guard)` en onderaan collect.py `import ext49; ext49.install(sys.modules[__name__])`.
-import sys, json, time
+import sys, time
 
 VERSIE = "49.0"
 

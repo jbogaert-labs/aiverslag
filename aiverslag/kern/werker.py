@@ -9,7 +9,7 @@
 #   python -m kern.werker --test     zelftest als JSON (installer)
 #   python -m kern.werker --plan     alleen de planner (periodieke taken toevoegen)
 #   python -m kern.werker --een ID   één taak uitvoeren
-import os, sys, json, time, fcntl, shutil, importlib, threading, subprocess, traceback
+import os, sys, json, time, fcntl, importlib, threading, subprocess, traceback
 
 from . import E, EI, aan
 from . import werkdb, wachtrij, meet, run as krun
@@ -415,7 +415,7 @@ def main(argv=None):
         if gedaan:
             log(f"{len(gedaan)} taak/taken: " + ", ".join(f"{i}:{s}={st}" for i, s, st in gedaan))
         return 0
-    except SystemExit as ex:
+    except SystemExit:
         log("afgebroken (SIGTERM)")
         return 0
     finally:

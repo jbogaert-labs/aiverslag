@@ -2,7 +2,7 @@
 #  Vaste vakkennis over OPNsense, Proxmox, CrowdSec, Zenarmor en thuisnetwerken, zodat het 9B-model niet meer
 #  "AppArmor ALLOWED = geweigerd" of "51413 = uitgaand" schrijft. Komt automatisch mee in elke AI-prompt waarin het
 #  patroon voorkomt (zie aikoppel.py), en is zichtbaar in 🔭 Inzicht › Kennis. Eigen regels kunnen erbij.
-import re, time, json, threading, ipaddress, atexit
+import re, time, threading, ipaddress, atexit
 
 from . import kern
 

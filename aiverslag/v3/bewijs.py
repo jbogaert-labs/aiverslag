@@ -6,7 +6,7 @@
 #    CrowdSec-ban die het AI-verslag zelf maakte (cirkelredenering; wordt wel getoond met "telt niet").
 #  - Vertrouwen = 10 · sigmoid(prior van de claim + som van de gewichten). Ernst = impact van de claim, bijgesteld voor
 #    "tegengehouden", servers en meerdere toestellen. Prioriteit = ernst · vertrouwen / 10.
-import re, sys, json, math, time, ipaddress
+import re, sys, json, math, ipaddress
 from collections import defaultdict
 
 from v2 import kern, feeds, geo, stroom, kennis

@@ -193,7 +193,7 @@ def install(mod):
     global C
     if C is not None: return
     C = mod
-    import chat, triage, ext
+    import chat, triage, ext  # noqa: F401
     if not (PVE_URL or ZBX_URL or glob.glob(os.path.join(SYSLOG_DIR, "*.log"))):
         print("ext14: geen bronnen ingesteld (PVE_URL, ZBX_URL of syslog-bestanden)", file=sys.stderr)
     C.CATS["diensten"] = "Andere diensten (Proxmox, Zabbix, syslog)"

@@ -8,7 +8,7 @@
 #  - Proxmox: nodes die niet (op tijd) antwoorden worden 2 u overgeslagen (time-out 8 s i.p.v. 20 s)
 # Laden:  onderaan collect.py (na ext17): import ext20; ext20.install(sys.modules[__name__])
 #         onderaan app.py (na ext19):     import ext20; ext20.routes(app, guard)
-import os, re, sys, json, time
+import re, sys, time
 
 C = None
 IPRE = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\d)(?!\.\w)")

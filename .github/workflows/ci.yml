@@ -1,0 +1,94 @@
+# Checks every pull request and every push to main, before anything is released:
+#  - the code compiles on the oldest supported Python (3.11 = Debian 12) and on 3.13 (Debian 13)
+#  - ruff: only real errors (pyflakes + syntax, see ruff.toml), no style rules
+#  - every shell script passes bash -n
+#  - the committed GUI V2 build (aiverslag/static/v2) matches gui2/app/src
+#  - the web service starts and kern.rooktest passes against it (no OPNsense or Ollama needed)
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install ruff==0.16.9
+      - name: ruff
+        run: ruff check aiverslag release
+      - name: shell syntax
+        run: git ls-files '*.sh' | xargs -r -n1 bash -n
+      - name: version in kern/over.py matches CHANGELOG.md
+        run: |
+          r=$(sed -n 's/^RELEASE = "\([^"]*\)".*/\1/p' aiverslag/kern/over.py)
+          c=$(grep -m1 -oP '^## \[\K[0-9]+\.[0-9]+\.[0-9]+' CHANGELOG.md)
+          [ "$r" = "$c" ] || { echo "::error::RELEASE in aiverslag/kern/over.py is $r, CHANGELOG.md says $c"; exit 1; }
+
+  gui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: build GUI V2
+        run: python3 gui2/app/bouw.py
+      - name: committed build is up to date
+        run: |
+          git add -N aiverslag/static/v2
+          git diff --exit-code -I '"gebouwd"' --stat aiverslag/static/v2 || {
+            echo "::error::aiverslag/static/v2 is out of date: run python3 gui2/app/bouw.py and commit the result"; exit 1; }
+
+  smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    env:
+      OPN_URL: https://127.0.0.1:9
+      OPN_KEY: ci
+      OPN_SECRET: ci
+      AIV_DIR: ${{ github.workspace }}/ci-data
+      AIV_DATA: ${{ github.workspace }}/ci-data
+      DB: ${{ github.workspace }}/ci-data/verslag2.db
+      WEB_HOSTS: 127.0.0.1
+      AIV_TIJDENS_INSTALLATIE: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: compile
+        run: python -m compileall -q aiverslag release gui2
+      - run: pip install -r requirements.txt
+      - name: start the web service
+        working-directory: aiverslag
+        run: |
+          mkdir -p "$AIV_DATA"
+          nohup python -m uvicorn app:app --host 127.0.0.1 --port 8088 > "$AIV_DATA/uvicorn.log" 2>&1 &
+          for i in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:8088/ && exit 0; sleep 1; done
+          cat "$AIV_DATA/uvicorn.log"; exit 1
+      - name: rooktest
+        working-directory: aiverslag
+        run: |
+          rc=0
+          python -m kern.rooktest http://127.0.0.1:8088 --v2 --v5 --v6 --v7 --v8 --v9 --v10 --v11 --v12 --v13 --v14 > rooktest.out || rc=$?
+          tail -1 rooktest.out > rooktest.json
+          python -c "import json; d = json.load(open('rooktest.json')); bad = [s for s in d['stappen'] if not s['ok']]; [print('::error::rooktest:', s['naam'], s.get('info')) for s in bad]; print(len(d['stappen']) - len(bad), 'of', len(d['stappen']), 'steps ok')" || cat rooktest.out
+          if [ "$rc" != 0 ]; then cat "$AIV_DATA/uvicorn.log"; exit 1; fi

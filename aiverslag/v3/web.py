@@ -1,8 +1,8 @@
 # v3/web.py — API voor de nieuwe delen van 🔭 Inzicht (incidenten, oorzaken, patronen, AI-controle, maandrapport, geblokkeerde toestellen).
 #  Zelfde beveiliging als v2 (guard van app.py + kop X-Inzicht voor POST); ingehaakt via ext38.routes(app, guard).
-import re, json, time
+import re, json
 
-from v2 import kern, web as w2, geo, stroom, topo as topomod, opn as opnmod
+from v2 import kern, web as w2, geo, stroom, topo as topomod, opn as opnmod  # noqa: F401
 from . import incident, oorzaak, oordeel, consistentie, patroon, kwaliteit, maand, bronnen, beleid, appid, verbanden, bewijs, dga, blokkade
 
 

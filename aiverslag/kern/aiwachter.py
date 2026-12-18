@@ -20,7 +20,7 @@
 # bereiken threads niet) en nooit in collect/ext* (collect wordt in de run twee keer geladen). Proeven en meldingen lopen nooit in een
 # transactie of onder het slot: een transactie leest, wijzigt en schrijft alleen de meta-rijen.
 # AI_WACHTER=0: alles gaat door zoals vroeger (geen proef, geen meldingen); begrens_timeout() blijft gelden (een aparte veiligheid).
-import os, sys, json, time, atexit, threading
+import sys, json, time, atexit, threading
 
 from . import E, EI, EF, aan
 

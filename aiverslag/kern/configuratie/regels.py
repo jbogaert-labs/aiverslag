@@ -13,7 +13,7 @@ import sqlite3
 import ipaddress
 
 from .. import E, OPSLAG, vroeg
-from .canon import splits, kaal
+from .canon import splits, kaal  # noqa: F401
 
 SOORTEN = ("opnsense", "switch", "omada")
 ERNST = ("laag", "midden", "hoog")

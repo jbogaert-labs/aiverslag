@@ -5,7 +5,7 @@
 #  - alleen lezen: er kan niets gestopt of gewijzigd worden
 # Vereist: venv/bin/pip install psutil
 # Laden:  onderaan app.py (na ext17): import ext18; ext18.routes(app, guard)
-import os, re, time, json, socket, threading, subprocess
+import os, re, time, socket, threading, subprocess
 
 E = os.environ.get
 OLLAMA = E("OLLAMA", "http://127.0.0.1:11434")

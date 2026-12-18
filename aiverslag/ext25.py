@@ -8,7 +8,7 @@
 #  - in 🖥️ Apparaten: quarantaine per toestel; de AI weet welke toestellen in quarantaine zitten.
 # Laden:  onderaan collect.py (na ext24): import ext25; ext25.install(sys.modules[__name__])
 #         onderaan app.py (na ext24):     import ext25; ext25.routes(app, guard)
-import os, re, sys, json, time, secrets, ipaddress, threading
+import os, re, sys, time, secrets, ipaddress, threading
 import requests
 
 E = os.environ.get
@@ -248,7 +248,7 @@ def install(mod):
             return out
         C.COLL["apparaten"] = app
     # prefixen (STATE_PREFIX, DIRECT, KEEP): sinds ext52 in collect.py, ext.py en triage.py
-    import ext
+    import ext  # noqa: F401
 
 
 # ---------- web ----------

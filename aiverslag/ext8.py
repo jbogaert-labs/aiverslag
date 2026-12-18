@@ -8,7 +8,7 @@
 #  - kwaadaardig + contact met een intern apparaat -> item 'hoog' in Onderzoek met Fix-knop (CrowdSec-ban of AI_Blocklist)
 # Laden:  onderaan collect.py (na ext7):  import ext8; ext8.install(sys.modules[__name__])
 #         onderaan app.py (na ext7):      import ext8; ext8.routes(app, guard)
-import os, re, sys, json, time, math, calendar, datetime, ipaddress, threading, collections
+import os, re, sys, json, time, math, calendar, datetime, ipaddress, threading
 import requests
 
 E = os.environ.get
@@ -269,7 +269,7 @@ def install(mod):
     except Exception as ex: print("ext8 db:", repr(ex), file=sys.stderr)
 
     # prefixen (STATE_PREFIX, DIRECT, KEEP): sinds ext52 in collect.py, ext.py en triage.py
-    import triage
+    import triage  # noqa: F401
 
     # ext7-CTI vervangen: passief = alleen cache (gratis)
     ext7.cti = lambda ip, c: cached(c, ip)

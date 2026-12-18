@@ -8,7 +8,7 @@
 #  Instellen (optioneel) in /etc/aiverslag.env:  DOMEINEN=example.org   CERT_UITGEVERS=Let's Encrypt,ZeroSSL,Google Trust Services
 # Laden:  onderaan collect.py (na ext29): import ext30; ext30.install(sys.modules[__name__])
 #         onderaan app.py (na ext29):     import ext30; ext30.routes(app, guard)
-import os, re, sys, json, time, ssl, socket, datetime, collections
+import os, json, time, ssl, socket, datetime
 import requests
 
 E = os.environ.get
@@ -151,7 +151,7 @@ def install(mod):
     global C
     if C is not None: return
     C = mod
-    import ext, triage
+    import ext, triage  # noqa: F401
     new = {}
     for k, v in C.CATS.items():
         new[k] = v

@@ -6,7 +6,7 @@
 #  - Compact: max ~900 tekens extra per batch, gecachet per 5 min
 # Laden:  onderaan collect.py (na ext34): import ext35; ext35.install(sys.modules[__name__])
 #         onderaan app.py (na ext34):     import ext35; ext35.routes(app, guard)
-import re, sys, time, json, ipaddress
+import re, sys, time, ipaddress
 
 C = None
 IPRE = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\d)(?!\.\w)")
