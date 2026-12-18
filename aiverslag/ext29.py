@@ -113,7 +113,7 @@ def setup():
 
 # ---------- detectie ----------
 def col_hp(c, since):
-    import hunt, ext21
+    import hunt, ext21  # noqa: F401
     ips = decoys(c)
     if not ips: return []
     rev = {v: k for k, v in ips.items()}
@@ -152,7 +152,7 @@ def install(mod):
     global C
     if C is not None: return
     C = mod
-    import hunt, triage, ext
+    import hunt, triage, ext  # noqa: F401
     if "gedrag" in C.COLL:
         og = C.COLL["gedrag"]
         def gedrag(c, since):

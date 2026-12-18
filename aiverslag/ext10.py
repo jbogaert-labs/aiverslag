@@ -10,7 +10,7 @@
 #   8. uitlek-volume: veel meer upload dan normaal (alleen als Zenarmor byte-tellers meestuurt)
 #  Resultaat: items in de nieuwe categorie 'Gedrag & afwijkingen' en aanwijzingen voor de AI-jacht.
 # Laden:  onderaan collect.py (na ext9):  import ext10; ext10.install(sys.modules[__name__])
-import os, re, sys, json, time, math, statistics, ipaddress, collections
+import os, re, json, time, math, statistics, ipaddress, collections
 
 E = os.environ.get
 C = I = hunt = ext6 = None
@@ -237,7 +237,7 @@ def install(mod):
     if "gedrag" not in new: new["gedrag"] = "Gedrag & afwijkingen"
     C.CATS.clear(); C.CATS.update(new)
     C.COLL["gedrag"] = C._wrap("gedrag", detect)
-    import triage
+    import triage  # noqa: F401
     # prefixen (STATE_PREFIX, DIRECT, KEEP): sinds ext52 in collect.py, ext.py en triage.py
     # aanwijzingen voor de AI-jacht (de AI onderzoekt ze met tools en geeft een oordeel)
     ol = hunt.leads

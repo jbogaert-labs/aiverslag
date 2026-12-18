@@ -2,7 +2,7 @@
 # Langlopend werk (het pakket bouwen) gebeurt in de werker: de webdienst zet alleen een taak in de wachtrij.
 import os, time, json
 
-from .. import E, EI, EF, aan
+from .. import E, EI, EF, aan  # noqa: F401
 from . import export_map, uitzonderingen_pad, nieuw_id, ID_RE, teksten
 
 

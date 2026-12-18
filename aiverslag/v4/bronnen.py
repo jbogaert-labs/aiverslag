@@ -1,7 +1,7 @@
 # v4/bronnen.py — extra bronnen voor v4, alleen-lezen: ARP-tabel en systeemlog van OPNsense (spoofing), firmware en
 #  'pkg audit' (kwetsbare pakketten op de firewall), en publieke DNS van je eigen domein(en): SPF/DMARC (e-mailspoofing)
 #  en geregistreerde lookalike-domeinen (typosquatting). Alles faalt zacht: een bron die niet werkt krijgt een status.
-import re, json, time, hashlib
+import re, time, hashlib
 
 import requests
 

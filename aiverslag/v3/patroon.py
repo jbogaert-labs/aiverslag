@@ -4,7 +4,7 @@
 #  internet (worm), uploadpieken naar zeldzame bestemmingen (exfiltratie), geblokkeerde laterale pogingen (firewall-log),
 #  "altijd verbonden" met een zeldzame bestemming, Zenarmor-dreigingen, CrowdSec-detecties van interne toestellen,
 #  Tor, nieuwe risicovolle apps en Maltrail-meldingen (malware/C2-trails).
-import json, math, re
+import json, re
 from collections import defaultdict
 
 from v2 import kern, geo, feeds, stroom

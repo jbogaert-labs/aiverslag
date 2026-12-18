@@ -183,7 +183,7 @@ def label(id_, res, meta):
 
 
 def col_vlan(c, since):
-    import hunt, ext21
+    import hunt, ext21  # noqa: F401
     meta, bel = load(c)
     res = check(c); out, leads = [], []
     if not res["ingesteld"]:
@@ -242,7 +242,7 @@ def install(mod):
     global C
     if C is not None: return
     C = mod
-    import ext, hunt, triage, chat
+    import ext, hunt, triage, chat  # noqa: F401
     c = ensure(C.db()); c.close()
     new = {}
     for k, v in C.CATS.items():
@@ -280,7 +280,7 @@ def install(mod):
 
 # ---------- web ----------
 def routes(app, guard):
-    from fastapi import Request, HTTPException
+    from fastapi import Request
     from fastapi.responses import Response
     import collect
     install(collect)

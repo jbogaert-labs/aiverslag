@@ -6,7 +6,7 @@
 #   python -m kern.import_bijsturing --lijst | --terug vNNN
 import os, re, sys, json, copy, time, hashlib, ipaddress, difflib
 
-from . import E, EI, bijsturing as bs
+from . import E, EI, bijsturing as bs  # noqa: F401
 
 SECTIES = ("knowledge_rules", "normal_rules", "weights", "thresholds", "prompt_fragments", "gatekeeper_rules")
 SOORT = {"knowledge_rules": "kennisregel", "normal_rules": "normaal", "weights": "gewicht", "thresholds": "drempel",

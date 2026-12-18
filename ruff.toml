@@ -1,0 +1,10 @@
+# Lint for CI (.github/workflows/ci.yml): only real errors (pyflakes F and syntax E9), no style rules.
+target-version = "py311"
+extend-exclude = ["aiverslag/static", "gui2"]
+
+[lint]
+select = ["F", "E9"]
+
+[lint.per-file-ignores]
+# __init__.py re-exports names for other modules on purpose
+"**/__init__.py" = ["F401"]

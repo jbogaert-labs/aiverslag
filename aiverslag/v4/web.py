@@ -5,7 +5,7 @@
 #  POST /api/inzicht/dreiging/sync      feeds nu bijwerken (op de achtergrond)
 #  POST /api/inzicht/dreiging/briefing  de dreigingsbriefing nu (opnieuw) maken (op de achtergrond)
 #  Dezelfde guard en X-Inzicht-kop als de rest van Inzicht (v2/web.registreer).
-import os, re, sys, json, time, shutil, threading, subprocess
+import os, sys, json, time, threading, subprocess
 
 from v2 import kern, web as w2, score, risico, topo as topomod, geo, feeds as v2feeds
 from v3 import bewijs

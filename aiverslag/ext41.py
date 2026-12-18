@@ -14,7 +14,6 @@ import os
 import sys
 import json
 import time
-import threading
 
 C = None
 VERSIE = "41.0"
@@ -509,7 +508,7 @@ PANELEN = None
 
 def routes(app, guard):
     from fastapi import Request
-    from fastapi.responses import FileResponse, JSONResponse, StreamingResponse, Response
+    from fastapi.responses import FileResponse, StreamingResponse, Response
     if getattr(app.state, "aiv_ext41", False):
         return
     app.state.aiv_ext41 = True

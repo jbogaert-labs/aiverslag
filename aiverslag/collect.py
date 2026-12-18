@@ -1,4 +1,4 @@
-import os, sys, re, json, time, sqlite3, fcntl, hashlib, ipaddress, collections, datetime
+import os, sys, re, json, time, sqlite3, hashlib, ipaddress, collections, datetime
 import requests, urllib3
 import fixes, llm
 from kern import db as _kdb, cache as _kcache, hooks as _hooks, run as _krun     # ext40 (kern/)

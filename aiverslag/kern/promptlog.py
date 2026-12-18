@@ -4,7 +4,7 @@
 # ná de oproep en elke fout wordt ingeslikt: de AI-oproep zelf verandert nooit en wordt nooit trager dan één korte INSERT.
 import os, sys, json, time, random, threading, contextvars
 
-from . import E, EI, EF, aan, OPSLAG
+from . import E, EI, EF, aan, OPSLAG  # noqa: F401
 
 RUN = contextvars.ContextVar("aiverslag_run_id", default=None)
 _REG = {"ok": False}

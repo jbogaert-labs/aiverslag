@@ -2,10 +2,10 @@
 # Afgedwongen: geen ssh_config (-F /dev/null), alleen de eigen sleutel (IdentitiesOnly, IdentityAgent=none), geen agent-, X11- of
 # poortdoorgifte, geen TTY, geen wachtwoorden, een gepinde hostsleutel (StrictHostKeyChecking=yes met een eigen known_hosts per
 # host, TOFU via Koppelen + jouw bevestiging), één commando per verbinding, time-out 20 s, uitvoer ≤ 256 KB, sha256 van de uitvoer.
-import os, re, time, base64, hashlib, threading, subprocess, ipaddress
+import os, re, time, base64, hashlib, threading, subprocess
 from .. import ip_strikt
 
-from .. import E, EI, OPSLAG, aan
+from .. import E, EI, OPSLAG, aan  # noqa: F401
 
 LIMIET = 256 * 1024
 TIMEOUT_S = 20

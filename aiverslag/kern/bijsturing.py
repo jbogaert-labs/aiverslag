@@ -11,7 +11,7 @@
 # dat maakt terugdraaien naar elke eerdere versie (ook v000) exact en herhaalbaar.
 import os, re, sys, json, time, copy, ipaddress, threading
 
-from . import OPSLAG, E, vroeg
+from . import OPSLAG, E, vroeg  # noqa: F401
 
 DREMPELS = {
     "V3_HOOG_PRIO": (float, 4.0, 8.0), "V3_MIDDEN_PRIO": (float, 1.5, 4.5), "V3_SIGNAAL_PRIO": (float, 1.0, 4.0),

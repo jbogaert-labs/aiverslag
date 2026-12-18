@@ -824,7 +824,7 @@ def install(mod):
     global C, ext, I, chat
     if C is not None: return
     C = mod
-    import ext as _ext, investigate as _I, chat as _chat, fixes, triage
+    import ext as _ext, investigate as _I, chat as _chat, fixes, triage  # noqa: F401
     ext, I, chat = _ext, _I, _chat
 
     # categorieen: Suricata (ids) weg, Configuratie erbij

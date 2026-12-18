@@ -540,7 +540,7 @@ class IntelDetector(patroon.Detector):
             mx = json.loads(r["mx"] or "[]")
             self.maak("lookalike", "", r["dom"], f"Nieuw lookalike-domein van {r['voor']}: {r['dom']}",
                       f"{r['dom']} ({r['techniek']}) is sinds {kern.tijdstip(r['eerst'])} geregistreerd en actief" + (" met een mailserver (MX)" if mx else "")
-                      + f". Dit is vaak de voorbereiding van phishing in jouw naam. Overweeg een melding bij de registrar of DNS Belgium.",
+                      + ". Dit is vaak de voorbereiding van phishing in jouw naam. Overweeg een melding bij de registrar of DNS Belgium.",
                       [bewijs.plus("dnspub", 1.5, f"{r['dom']} heeft " + ("A- en MX-records" if mx else "een A-record")),
                        bewijs.plus("merk", 1.0, f"{r['techniek']}-variant van {r['voor']}")], {"delta": 1 if mx else 0})
 

@@ -2,7 +2,7 @@
 #  Een letterpaar-model (bigrammen) van "normale" namen: een ingebouwde woordenlijst + de domeinen die in JOUW netwerk
 #  al lang en door meerdere toestellen gebruikt worden (dagelijks bijgeleerd). Alleen het geregistreerde deel telt
 #  ("xj3k2l9qp" in xj3k2l9qp.top), zodat CDN-subdomeinen (d3k2j1.cloudfront.net) geen vals alarm geven.
-import math, json, re, time
+import math, re, time
 from collections import Counter
 
 from v2 import kern

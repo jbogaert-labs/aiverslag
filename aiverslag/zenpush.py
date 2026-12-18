@@ -10,7 +10,7 @@ Instellingen in /usr/local/etc/zenpush.json:
   {"url": "http://192.168.1.X:8089/api/ingest/zen", "token": "<ZEN_TOKEN uit /etc/aiverslag.env>",
    "tables": "alert|conn|dns", "max": 300, "es": "http://127.0.0.1:9200", "es_ts": "start_time"}
 """
-import os, sys, json, glob, re, sqlite3, ssl, urllib.request
+import sys, json, glob, re, sqlite3, ssl, urllib.request
 
 CFG = "/usr/local/etc/zenpush.json"
 STATE = "/var/db/zenpush.state"

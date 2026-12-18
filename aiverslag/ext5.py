@@ -1,5 +1,5 @@
 # ext5: lokale Zenarmor-events (push vanaf de firewall), tools zen/zen_top, pf-tabelgrootte, snapshots
-import os, re, sys, json, time, collections
+import os, re, json, time, collections
 
 C = X = X2 = I = E4 = None
 ZS_H = float(os.environ.get("ZS_H", 6))
@@ -163,7 +163,7 @@ def f_zen_top(s, a, arg):
     if not m["np"]: return "Geen Zenarmor-samenvattingen ontvangen."
     d = m["dev"]; lab = lambda ip: f"{ip} {d[ip]['name'] or d[ip]['vendor'] or '?'}"
     byn = sorted(d, key=lambda i: -d[i]["n"])[:5]; byo = sorted(d, key=lambda i: -d[i]["out"])[:5]; byb = sorted(d, key=lambda i: -d[i]["blk"])[:5]
-    return (f"Meeste verbindingen: " + ", ".join(f"{lab(i)} ({d[i]['n']})" for i in byn) + ". Meeste uitgaand: " + ", ".join(f"{lab(i)} ({mb(d[i]['out'])})" for i in byo) +
+    return ("Meeste verbindingen: " + ", ".join(f"{lab(i)} ({d[i]['n']})" for i in byn) + ". Meeste uitgaand: " + ", ".join(f"{lab(i)} ({mb(d[i]['out'])})" for i in byo) +
             ". Meest geblokkeerd: " + ", ".join(f"{lab(i)} ({d[i]['blk']})" for i in byb) + ".")[:900]
 
 # ---------- installatie ----------
@@ -171,7 +171,7 @@ def install(mod):
     global C, X, X2, I, E4
     if C is not None: return
     C = mod
-    import ext as X_, ext2 as X2_, ext3, ext4 as E4_, investigate as I_, chat, triage
+    import ext as X_, ext2 as X2_, ext3, ext4 as E4_, investigate as I_, chat, triage  # noqa: F401
     X, X2, I, E4 = X_, X2_, I_, E4_
     # prefixen (STATE_PREFIX, DIRECT, KEEP): sinds ext52 in collect.py, ext.py en triage.py
     sf = X2.safe

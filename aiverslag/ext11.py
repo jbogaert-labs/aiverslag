@@ -7,7 +7,7 @@
 #  - dubbele meldingen weg: per categorie wint de oudste bron (ext2-5), ext6-meldingen die hetzelfde zeggen vallen weg.
 #  - configuratiewijzigingen en certificaten: alleen nog ext2 (inv:, cert:); ext6 houdt de snapshot voor de chattool 'config'.
 # Laden:  onderaan collect.py (na ext10):  import ext11; ext11.install(sys.modules[__name__])
-import sys, time, json, collections
+import sys, time
 
 C = None
 # meldingen van ext6/ext10 die al door ext2-5 gedekt worden

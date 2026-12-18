@@ -334,7 +334,7 @@ def install(mod):
     global C
     if C is not None: return
     C = mod
-    import ext, hunt, triage, chat, investigate as I
+    import ext, hunt, triage, chat, investigate as I  # noqa: F401
     new = {}
     for k, v in C.CATS.items():
         new[k] = v
@@ -378,7 +378,7 @@ def install(mod):
 
 # ---------- web ----------
 def routes(app, guard):
-    from fastapi import Request, HTTPException
+    from fastapi import Request
     from fastapi.responses import Response
     import collect
     install(collect)

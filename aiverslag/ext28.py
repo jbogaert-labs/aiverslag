@@ -8,7 +8,7 @@
 #    activiteit per dag (Zenarmor), recente geblokkeerde verbindingen en DNS-opzoekingen
 #  - ook als knop 🕒 Tijdlijn bij elk toestel in 🖥️ Apparaten
 # Laden:  onderaan app.py (na ext27): import ext28; ext28.routes(app, guard)
-import os, re, sys, json, time, collections, ipaddress
+import re, sys, time, collections
 
 IPRE = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\d)(?!\.\w)")
 MACRE = re.compile(r"^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$", re.I)
@@ -106,7 +106,7 @@ def timeline(c, ip, naam="", mac=""):
     except Exception: pass
     try:
         bl = collections.Counter(); first = {}
-        for e in collect.rows_of(collect.api(f"/api/diagnostics/firewall/log?limit=5000") or []):
+        for e in collect.rows_of(collect.api("/api/diagnostics/firewall/log?limit=5000") or []):
             if ip not in (e.get("src"), e.get("dst")) or e.get("action") != "block": continue
             t = collect.ts_of(e) if hasattr(collect, "ts_of") else None
             other = e.get("dst") if e.get("src") == ip else e.get("src")

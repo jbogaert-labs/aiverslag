@@ -20,7 +20,7 @@
 #  ext59: van buitenaf zonder app ook niet lezen: 🚦 Meldingsbeleid (/api/inzicht/meldbeleid*: syslogregels, trapinhoud, ontvangers) en
 #  /api/push/info (het pushlog); /api/meldbeleid/knop (de knop '🔕 1 u stil' in een ntfy-bericht) is vrij en zonder kop: een eenmalige
 #  code uit mb_code is de bescherming, en de ntfy-server of -app is geen pagina van deze site (geen same-origin, geen guard)
-import os, re, sys, glob, json, time, socket, sqlite3, ipaddress, threading
+import os, re, sys, glob, time, socket, sqlite3, ipaddress, threading
 from urllib.parse import urlsplit
 
 from . import BASE, E, EI, aan

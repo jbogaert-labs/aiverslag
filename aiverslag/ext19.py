@@ -5,7 +5,7 @@
 #  CTI-budget en andere diensten (Proxmox, Zabbix, syslog).
 #  Resultaat als lijst met ok / let op / fout / niet ingesteld + wat je moet doen. 'Kopieer als tekst' om door te sturen.
 # Laden:  onderaan app.py (na ext18): import ext19; ext19.routes(app, guard)
-import os, re, sys, json, time, shutil, datetime, subprocess, threading, concurrent.futures as cf
+import os, re, json, time, shutil, datetime, subprocess, threading, concurrent.futures as cf
 import requests, urllib3
 
 urllib3.disable_warnings()
@@ -394,7 +394,6 @@ def run(ai=False):
 
 
 def routes(app, guard):
-    from fastapi import Request
     from fastapi.responses import Response
 
     @app.get("/zelftest.js")

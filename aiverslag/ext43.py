@@ -4,7 +4,7 @@
 # het bewijsmodel, de analist (hypothese → gereedschap → bewijs → bewijsmodel → oordeel → verhaal → playbook) met budget en
 # hallucinatiecontrole, en 14 playbooks. De AI verzamelt en legt uit; alleen het bewijsmodel beslist.
 # Inhaken: onderaan app.py `ext43.routes(app, guard)`. Het bewijsmodel laadt extern bewijs zelf (v3/bewijs.py, Bron-haak).
-import os, sys, time
+import sys
 
 ROUTES = {"analist": "ext43:g_overzicht", "analist/run": "ext43:g_run", "analist/incident": "ext43:g_incident",
           "analist/tools": "ext43:g_tools", "analist/bewijs": "ext43:g_bewijs", "analist/kosten": "ext43:g_kosten", "analist/tijd": "ext43:g_tijd",

@@ -1,6 +1,6 @@
 # kern/bronnen/adapters.py — de 19 OPNsense-bronadapters van ext43 (alleen lezen, behalve de packet-capture-API die alleen
 # kern.pcap gebruikt). Paden en velden volgens docs/analyse/opnsense-api.md (OPNsense 26.1/26.7).
-import time, ipaddress
+import time
 
 from .basis import Adapter, registreer, schoon, ip_arg, uren_arg
 from . import opnsense as o

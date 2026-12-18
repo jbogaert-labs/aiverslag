@@ -1,7 +1,7 @@
 # ext42 — AI-verslag V5 fase 3: exportmodus en bijsturing, plus het gedeelde fundament van V5 (werk.db, takenwachtrij,
 # werker, prestatiemetingen, AI-oproeplog). Inhaken: onderaan collect.py `ext42.install(...)` en onderaan app.py
 # `ext42.routes(app, guard)`. Niets hier verandert een oordeel: export leest, de bijsturing wordt pas actief na goedkeuring.
-import os, re, sys, json, time, threading
+import os, sys, json, time
 
 ROUTES = {"export": "kern.export.web:lijst", "export/status": "kern.export.web:status", "voorstellen": "kern.import_bijsturing:web_lijst",
           "voorstel": "kern.import_bijsturing:web_voorstel", "bijsturing": "kern.import_bijsturing:web_bijsturing", "werk": "ext42:werk"}

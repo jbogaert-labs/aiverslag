@@ -1,5 +1,4 @@
 import os, re, sys, json, time, collections
-import requests
 import investigate as I
 from kern import aiwachter as _aiw                  # ext55: AI uit → AIUit naar boven (app.py geeft dan het antwoord)
 

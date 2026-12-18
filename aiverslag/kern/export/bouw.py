@@ -1,9 +1,9 @@
 # kern/export/bouw.py — de inhoud van een exportpakket (ext42): momentopname van de databanken en de JSONL/JSON-bestanden.
 # Alles leest uit een momentopname (sqlite-backup-API) zodat het pakket consistent is en de 10-minutentaak niet hindert.
-import os, re, json, time, shutil, sqlite3, hashlib
+import os, re, json, time, sqlite3, hashlib
 from collections import Counter
 
-from .. import E, EI
+from .. import E, EI  # noqa: F401
 from . import schema as schema_mod, teksten
 
 LIMIETEN = {"items": 20000, "historiek": 20000, "oordelen": 20000, "oordeel_log": 50000, "incidenten": 5000, "detecties": 20000,

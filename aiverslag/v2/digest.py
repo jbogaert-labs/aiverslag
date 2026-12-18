@@ -3,7 +3,7 @@
 #  van de vorige 7 overzichten erbij ("22 nieuwe domeinen — gemiddeld 15").
 import json
 
-from . import kern, geo
+from . import kern, geo  # noqa: F401
 
 ENT_LABELS = {"port": "nieuwe poorten per toestel", "dst": "nieuwe bestemmingen", "dns": "nieuwe domeinen", "domain": "nieuwe domeinen",
               "domein": "nieuwe domeinen", "app": "nieuwe apps", "land": "nieuwe landen", "proto": "nieuwe protocollen", "asn": "nieuwe netwerken"}

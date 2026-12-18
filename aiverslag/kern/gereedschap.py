@@ -7,7 +7,7 @@ import re, json, time, sqlite3, hashlib, ipaddress
 from . import ip_strikt
 from collections import namedtuple
 
-from . import E, EI, aan
+from . import E, EI, aan  # noqa: F401
 
 Tool = namedtuple("Tool", "naam uitleg args fn api actief bron")
 GEREEDSCHAP = {}

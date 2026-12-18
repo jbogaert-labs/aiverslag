@@ -11,7 +11,7 @@
 #  - verkenning standaard om de 6 runs (EXPLORE_EVERY), tenzij je zelf iets instelt
 #  - eenmalig: de oude losse DNS-omzeilingsitems en -onderzoeken opruimen
 # Laden:  onderaan collect.py (na ext12):  import ext13; ext13.install(sys.modules[__name__])
-import os, re, sys, json, time, threading, collections
+import os, re, sys, json, time, threading
 
 E = os.environ.get
 C = None
@@ -35,7 +35,7 @@ def install(mod):
     global C
     if C is not None: return
     C = mod
-    import chat, investigate as I, ext7, ext10, ext12
+    import chat, investigate as I, ext7, ext10, ext12  # noqa: F401
 
     # --- tools: memo per run + tijd per tool ---
     ocall = chat.call
@@ -85,7 +85,6 @@ def install(mod):
                                  "poort 53, doorsturen naar 127.0.0.1 poort 53. Blokkeer daarnaast uitgaand TCP/UDP 853."))
         return out
     C.COLL["gedrag"] = gedrag
-    ol = ext10.LEADS
     import hunt
     oleads = hunt.leads
     def leads(s, now):

@@ -21,7 +21,7 @@ def apk_info():
 
 def routes(app, guard):
     from fastapi import Request, HTTPException
-    from fastapi.responses import Response, FileResponse
+    from fastapi.responses import FileResponse
     import collect, ext32
     ext32.install(collect)
 

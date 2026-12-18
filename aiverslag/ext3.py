@@ -1,5 +1,5 @@
 # ext3: DNS-querylog per apparaat, Zenarmor via status/widget, blootstelling, CrowdSec-top, endpoint-catalogus, veiligheidsfilter
-import os, re, sys, json, time, math, collections
+import os, re, json, time, math, collections
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 C = X = X2 = I = None
@@ -161,7 +161,7 @@ def install(mod):
     global C, X, X2, I
     if C is not None: return
     C = mod
-    import ext as X_, ext2 as X2_, investigate as I_, chat, triage
+    import ext as X_, ext2 as X2_, investigate as I_, chat, triage  # noqa: F401
     X, X2, I = X_, X2_, I_
 
     ob = X2.ban_load; fail = {"t": 0}

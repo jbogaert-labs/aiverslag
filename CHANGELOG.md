@@ -5,6 +5,26 @@ All notable changes to AI-verslag. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [1.6.1] — Inzicht 64.0
+
+### Fixed
+- **De webdienst start weer op Python 3.11 (Debian 12).** Twee f-strings in `ext32.py` en `hunt.py` gebruikten schrijfwijze die
+  pas vanaf Python 3.12 mag; op Debian 12 viel `app.py` daardoor bij het opstarten om met een `SyntaxError`. Debian 13 en
+  Ubuntu 24.04 hadden er geen last van.
+- **Over & updates toont de juiste versie.** `RELEASE` in `kern/over.py` stond sinds 1.4.0 stil, waardoor de app 1.4.0 meldde
+  en altijd een "nieuwere" versie aanbood. Een nieuwe controle in CI houdt dit voortaan gelijk met deze changelog.
+
+### Changed
+- Opgeruimd zonder gedragswijziging: 62 ongebruikte imports en 6 ongebruikte variabelen weg (o.a. een vergeten `skip`-lijst
+  in de back-up van `ext31.py`, de echte uitsluitingen staan een paar regels lager), en de oude proefscripts `probe3.py`,
+  `probe4.py` en `probe7.py` verwijderd. Imports van eigen modules die mogelijk voor hun neveneffect geladen worden, blijven staan.
+
+### Added
+- **CI bij elke pull request** (`.github/workflows/ci.yml`): `ruff` (alleen echte fouten, zie `ruff.toml`), `bash -n` op alle
+  scripts, de code compileren op Python 3.11 en 3.13, controleren dat de gecommitte GUI V2-build bij `gui2/app/src` hoort, en de
+  webdienst starten met de volledige rooktest (`kern.rooktest --v2 … --v14`) ertegen, zonder OPNsense of Ollama.
+- Dependabot: wekelijks een gegroepeerde PR voor de Python-pakketten en de GitHub Actions.
+
 ## [1.6.0] — Inzicht 64.0
 
 ### Changed

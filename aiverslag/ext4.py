@@ -1,5 +1,5 @@
 # ext4: CrowdSec via plugin-API, hostdiscovery (nieuwe apparaten), namen, NTP, gastportaal, hostinfo-tool
-import os, re, sys, json, time, datetime, collections
+import re, sys, json, time, datetime, collections
 
 C = X = X2 = I = None
 SEARCH_N = 2000
@@ -151,7 +151,7 @@ def install(mod):
     global C, X, X2, I
     if C is not None: return
     C = mod
-    import ext as X_, ext2 as X2_, investigate as I_, chat, triage, hunt
+    import ext as X_, ext2 as X2_, investigate as I_, chat, triage, hunt  # noqa: F401
     X, X2, I = X_, X2_, I_
     # prefixen (STATE_PREFIX, DIRECT, KEEP): sinds ext52 in collect.py, ext.py en triage.py
     sf = X2.safe

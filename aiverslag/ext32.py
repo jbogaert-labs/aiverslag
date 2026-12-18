@@ -35,7 +35,7 @@
 #    APP_ORIGINS=   (leeg sinds ext40; vroeger capacitor://localhost,https://localhost,http://localhost)
 # Laden:  onderaan collect.py (na ext31): import ext32; ext32.install(sys.modules[__name__])
 #         onderaan app.py (na ext31):     import ext32; ext32.routes(app, guard)
-import os, re, sys, json, time, hashlib, secrets, threading, collections, ipaddress
+import os, re, sys, json, time, hashlib, secrets, collections, ipaddress
 import html as _html
 import requests
 
@@ -187,7 +187,7 @@ def tidy_syslog(cat, facts):
         first = re.sub(r"^\[[^\]]+\]\s*", "", L[0]["titel"])
         out.append(dict(L[0], key=f"sl:{host}:p{md(proc)}", titel=C.clip(f"[{host}] {first} (+{len(L) - 1} verwant, {n}x)", 120),
                         feiten=C.clip(f"{len(L)} soorten meldingen van {proc} op {host}, waarschijnlijk dezelfde oorzaak: " +
-                                      " | ".join(f"{cnt(x)}x {re.sub(r'^\[[^\]]+\]\s*', '', x['titel'])}" for x in L[:5]), 600),
+                                      " | ".join(f"{cnt(x)}x " + re.sub(r"^\[[^\]]+\]\s*", "", x["titel"]) for x in L[:5]), 600),
                         n=n, sev=maxsev(L)))
         STAT["samengevoegd"] += len(L) - 1
     return out
@@ -450,7 +450,7 @@ def install(mod):
     global C
     if C is not None: return
     C = mod
-    import investigate as I, ext as X
+    import investigate as I, ext as X  # noqa: F401
 
     # klein model eerder automatisch uitgezet?
     try:
@@ -812,7 +812,7 @@ def routes(app, guard):
 
     @app.get("/api/app/info")
     def info(rq: Request):
-        try: import pywebpush; push = True
+        try: import pywebpush; push = True  # noqa: F401
         except Exception: push = False
         return {"app": "aiverslag", "versie": VERSIE, "server": base_url(rq), "ca": ca_info(), "webpush": push,
                 "push_info": "/api/push/info", "push_subscribe": "/api/push/subscribe", "start": "/", "manifest": "/manifest.webmanifest",

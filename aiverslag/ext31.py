@@ -66,7 +66,6 @@ def maak():
             src.close(); dst.close()
             with open(os.path.join(tmp, "herstel.sh"), "w") as f: f.write(HERSTEL)
             arc = os.path.join(DIR, f"aiverslag-{stamp}.tar.gz")
-            skip = ("/venv", "/backups", "/feeds", "/__pycache__", ".bak2", "verslag2.db")
             overgeslagen = []
             with tarfile.open(arc, "w:gz") as t:
                 def voeg(p, arcname=None):

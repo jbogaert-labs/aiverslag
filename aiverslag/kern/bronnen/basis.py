@@ -1,7 +1,7 @@
 # kern/bronnen/basis.py — het adaptermodel van ext43: elke bron is een Adapter met een naam, het OPNsense-recht, de plugin
 # (als het een plugin is), een allowlist van velden (geheimen komen er nooit door) en opvragen(**args) → {ok, data, samenvatting,
 # feiten}. De status per bron (ok, recht ontbreekt, plugin ontbreekt, netwerk, antwoord) staat in werk.db `bron`.
-import time, json, ipaddress
+import time, json
 from .. import ip_strikt
 
 from . import opnsense as o

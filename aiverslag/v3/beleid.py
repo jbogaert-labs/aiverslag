@@ -1,7 +1,7 @@
 # v3/beleid.py — 🧱 beleidsvoorstellen (next-gen firewall: micro-segmentatie en uitgaand filteren).
 #  Elk voorstel: waarom (gemeten bewijs), hoe (exacte OPNsense-stappen) en voor welke toestellen. v3 voert niets uit:
 #  de API-sleutel is alleen-lezen en de keuze blijft bij jou. "Negeren" bewaart het in de label-tabel.
-import json, re
+import re
 from collections import defaultdict
 
 from v2 import kern, geo, stroom, feeds
@@ -137,7 +137,7 @@ def voorstellen(c, c1, topo=None):
                  f"op poorten die laterale beweging gebruikt ({', '.join(map(str, poorten[:8]))}: SMB, RDP, SSH, Proxmox …)"
                  + (f"; {round(100 * aandeel)} % daarvan komt van {kern.kortnaam(hoofd, app)}." if len(bronnen_) > 1 and aandeel >= 0.6 else
                     f", alles van {kern.kortnaam(hoofd, app)}." if len(bronnen_) == 1 else "."),
-                 [f"Firewall › Aliases › +: 'INTERNE_NETTEN' (type Network) met je eigen netwerken (bv. 192.168.0.0/16).",
+                 ["Firewall › Aliases › +: 'INTERNE_NETTEN' (type Network) met je eigen netwerken (bv. 192.168.0.0/16).",
                   f"Firewall › Rules › {sn} › bovenaan: block van '{sn} net' naar INTERNE_NETTEN op poorten {', '.join(map(str, poorten[:8]))} (log aan).",
                   "Is er verkeer dat wél moet (bv. de NAS-share), zet daar een pass-regel voor dat ene adres en die ene poort bóven.",
                   "Gewenst verkeer kun je ook als normaal markeren in 🔭 Inzicht › Verkeer (✓ Normaal)."],

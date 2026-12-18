@@ -7,7 +7,7 @@
 #   - nooit in het blokkade-advies (bewijs.extra_voor_blokkade) en de tekst wordt gecontroleerd op verzonnen adressen.
 import re, time, json, hashlib, sqlite3
 
-from . import E, EI, aan
+from . import E, EI, aan  # noqa: F401
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS bewijs_extra(
