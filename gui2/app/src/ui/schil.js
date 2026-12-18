@@ -3,7 +3,7 @@
 // zichzelf bij uit de store (alleen wat veranderde; geen volledige hertekening).
 import { h, $, telOp } from '../core/dom.js';
 import { store } from '../core/store.js';
-import { GROEPEN, GEPLAND, ONDER } from '../panels/index.js';
+import { GROEPEN, GROEP_VAN, GEPLAND, ONDER } from '../panels/index.js';
 import { post, get } from '../core/api.js';
 import { tijd, rel, datum } from '../core/fmt.js';
 import { dialog, sluit } from './dialoog.js';
@@ -18,19 +18,50 @@ const BRONNEN = { verslag: '📋', incident: '🚨', dns: '🌐', firewall: '�
   ai: '🤖', melding: '🔔', blokkade: '🚫', wijziging: '✎', export: '📦', analist: '🧪', capture: '📼', inspecteur: '🕵️', configuratie: '🗂️' };
 
 // ------------------------------------------------------------------ navigatie
+// Bovenaan de categorieën (één per groep), links alleen de tabbladen van de gekozen categorie. Alle tabbladen staan wel in de DOM
+// (de andere verborgen), zodat badges overal bijgewerkt blijven; een categorie toont de som van de badges van haar tabbladen.
+// Een klik op een categorie opent het tabblad dat je daar het laatst open had (anders het eerste).
+let toonGroep = null;
+const badges = new Map();          // paneel-id → [n, cls]
+
 function renderNav() {
   const nav = $('#nav');
   nav.replaceChildren();
   for (const [grp, links] of GROEPEN) {
-    nav.append(h('.grp', { role: 'presentation' }, groepNaam(grp)));
-    for (const [id, ic, lab] of links) {
-      nav.append(h('a', { href: '#' + id, dataset: { r: id } }, h('i.ic', { 'aria-hidden': 'true' }, ic), h('span.lab', paneelNaam(lab)), h('span.b', { dataset: { b: id }, hidden: true }),
-        GEPLAND.has(id) ? h('span.b.plan', 'V5') : null));
-    }
+    nav.append(h('div.navgrp', { dataset: { g: grp }, role: 'group', 'aria-label': groepNaam(grp), hidden: true },
+      h('.grp', { role: 'presentation' }, groepNaam(grp)),
+      links.map(([id, ic, lab]) => h('a', { href: '#' + id, dataset: { r: id } }, h('i.ic', { 'aria-hidden': 'true' }, ic), h('span.lab', paneelNaam(lab)),
+        h('span.b', { dataset: { b: id }, hidden: true }), GEPLAND.has(id) ? h('span.b.plan', 'V5') : null))));
   }
+  const cats = $('#cats');
+  cats.replaceChildren(...GROEPEN.map(([grp, links]) => h('a.cat', { href: '#' + links[0][0], dataset: { g: grp },
+    onclick: e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); kiesGroep(grp); } },
+    h('span', groepNaam(grp)), h('span.b', { dataset: { bg: grp }, hidden: true }))));
   const bot = $('#bottom');
   bot.replaceChildren(...ONDER.map(([id, ic, lab]) => h('a', { href: id === 'meer' ? '#' : '#' + id, dataset: { r: id }, onclick: id === 'meer' ? e => { e.preventDefault(); menu(); } : null },
     h('i.ic', { 'aria-hidden': 'true' }, ic), h('span', paneelNaam(lab)), id === 'incidenten' ? h('span.b', { dataset: { b: 'incidenten' }, hidden: true }) : null)));
+}
+
+function laatsteVan(grp) {
+  const l = prefs.lees('laatste') || {};
+  const links = GROEPEN.find(([g]) => g === grp)?.[1] || [];
+  return links.some(([id]) => id === l[grp]) ? l[grp] : links[0]?.[0];
+}
+
+function kiesGroep(grp) {
+  const doel = laatsteVan(grp);
+  if (!doel || doel === store.state.route) toonGroepNu(grp); else location.hash = '#' + doel;
+}
+
+function toonGroepNu(grp) {
+  toonGroep = grp;
+  for (const d of document.querySelectorAll('#nav .navgrp')) d.hidden = d.dataset.g !== grp;
+  for (const a of document.querySelectorAll('#cats .cat')) {
+    const aan = a.dataset.g === grp;
+    a.classList.toggle('on', aan);
+    if (aan) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    a.href = '#' + (laatsteVan(a.dataset.g) || '');
+  }
 }
 
 function actief() {
@@ -42,9 +73,26 @@ function actief() {
     a.classList.toggle('on', aan);
     if (aan && id !== 'meer') a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
+  const grp = GROEP_VAN[r2] || GROEP_VAN[r] || toonGroep || GROEPEN[0][0];
+  if (GROEP_VAN[r2]) { const l = prefs.lees('laatste') || {}; if (l[grp] !== r2) prefs.zet('laatste', { ...l, [grp]: r2 }); }
+  toonGroepNu(grp);
+}
+
+function groepBadges() {
+  for (const [grp, links] of GROEPEN) {
+    let n = 0, err = false;
+    for (const [id] of links) { const [m, cls] = badges.get(id) || [0]; if (m > 0) { n += m; err ||= cls === 'err'; } }
+    for (const b of document.querySelectorAll(`[data-bg="${grp}"]`)) {
+      b.hidden = !(n > 0);
+      b.className = 'b ' + (n > 0 ? (err ? 'err' : 'mid') : '');
+      if (n > 0) b.textContent = n;
+    }
+  }
 }
 
 function zetBadge(id, n, cls = 'err') {
+  badges.set(id, [n, cls]);
+  queueMicrotask(groepBadges);
   for (const b of document.querySelectorAll(`[data-b="${id}"]`)) {
     const toon = n > 0;
     b.hidden = !toon;
