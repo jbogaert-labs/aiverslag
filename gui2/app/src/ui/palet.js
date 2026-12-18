@@ -6,6 +6,7 @@ import { GROEPEN } from '../panels/index.js';
 import { openLaag, sluitLaag, ga, navigeer } from './laag.js';
 import { entiteit, isIntern } from './entiteit.js';
 import * as prefs from '../core/prefs.js';
+import { groepNaam } from '../core/i18n.js';
 
 let acties = [];                    // [{ic, t, k, go, zoek}] — van main.js (run, live-stroom, thema …)
 export const zetActies = a => { acties = a; };
@@ -43,7 +44,7 @@ function resultaten(v) {
   }
   for (const a of acties) if (!q || score(a.t + ' ' + (a.zoek || ''), q)) uit.push({ ...a, k: a.k || 'actie' });
   for (const [groep, links] of GROEPEN) for (const [id, ic, lab] of links) {
-    if (!q || score(lab, q) || score(id, q) || score(groep, q) > 1) uit.push({ ic, t: lab, sub: groep, k: 'paneel', nav: '#' + id });
+    if (!q || score(lab, q) || score(id, q) || (score(groep, q) > 1 || score(groepNaam(groep), q) > 1)) uit.push({ ic, t: lab, sub: groepNaam(groep), k: 'paneel', nav: '#' + id });
   }
   if (!q) {
     const recent = prefs.lees('recent') || [];

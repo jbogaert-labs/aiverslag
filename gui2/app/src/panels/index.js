@@ -2,18 +2,23 @@
 // als je hem opent). Niets van de vorige interface verdwijnt: elk klassiek venster en elk tabblad van 🔭 Inzicht heeft hier een paneel.
 import { paneelNaam } from '../core/i18n.js';
 
+// Zes categorieën (bovenaan in de categoriebalk); links staan alleen de tabbladen van de gekozen categorie.
 export const GROEPEN = [
   ['Overzicht', [['soc', '🛰️', 'SOC'], ['verslag', '📋', 'Verslag'], ['incidenten', '🚨', 'Incidenten'], ['dreiging', '📡', 'Dreiging'],
     ['geblokkeerd', '🚫', 'Geblokkeerd'], ['oorzaken', '🧩', 'Oorzaken']]],
   ['Analyse', [['patronen', '🧬', 'Patronen'], ['toestellen', '🖥️', 'Toestellen'], ['verkeer', '🌍', 'Verkeer'], ['ipanalyse', '🔎', 'IP-analyse'], ['blootstelling', '🔭', 'Blootstelling'],
-    ['vooruitblik', '🔮', 'Vooruitblik'], ['controle', '⚖️', 'AI-controle'], ['labels', '🎯', 'Labelsprint'], ['kennis', '📚', 'Kennis'], ['rapporten', '📈', 'Rapporten']]],
-  ['Beheer', [['vlan', '🧱', 'VLAN-beleid'], ['quarantaine', '🚧', 'Quarantaine'], ['valstrik', '🪤', 'Valstrik'], ['wijzigingen', '📜', 'Wijzigingen'], ['crowdsec', '🛡️', 'CrowdSec & CTI'],
-    ['meldingen', '🔔', 'Meldingen'], ['meldbeleid', '🚦', 'Meldingsbeleid'], ['aliassen', '🏷️', 'Aliassen'], ['normaal', '🧠', 'Normaal / geleerd'], ['backup', '💾', 'Back-up']]],
-  ['Systeem', [['chat', '💬', 'Chat'], ['taakbeheer', '📊', 'Taakbeheer'], ['zelftest', '🩺', 'Zelftest'], ['systeem', '⚙️', 'Systeem'], ['app', '📱', 'App koppelen'],
-    ['instellingen', '🎛️', 'Instellingen'], ['over', 'ℹ️', 'Over & updates']]],
-  ['V5', [['bewaking', '🟢', 'Bewaking'], ['prestaties', '📈', 'Prestaties'], ['netwerk', '📶', 'Netwerk / AP'], ['kaart', '🗺️', 'Kaart'], ['configuratie', '🗂️', 'Configuratie'], ['analist', '🧪', 'AI-analist'], ['inspecteur', '🕵️', 'Inspecteur'], ['export', '📦', 'Export'], ['voorstellen', '🧭', 'Voorstellen'],
-    ['stappenplan', '🗺️', 'Stappenplan']]],
+    ['vooruitblik', '🔮', 'Vooruitblik'], ['inspecteur', '🕵️', 'Inspecteur'], ['rapporten', '📈', 'Rapporten']]],
+  ['Netwerk', [['bewaking', '🟢', 'Bewaking'], ['prestaties', '📈', 'Prestaties'], ['netwerk', '📶', 'Netwerk / AP'], ['kaart', '🗺️', 'Kaart'], ['configuratie', '🗂️', 'Configuratie'],
+    ['vlan', '🧱', 'VLAN-beleid']]],
+  ['Beheer', [['quarantaine', '🚧', 'Quarantaine'], ['valstrik', '🪤', 'Valstrik'], ['crowdsec', '🛡️', 'CrowdSec & CTI'], ['aliassen', '🏷️', 'Aliassen'], ['normaal', '🧠', 'Normaal / geleerd'],
+    ['wijzigingen', '📜', 'Wijzigingen'], ['meldingen', '🔔', 'Meldingen'], ['meldbeleid', '🚦', 'Meldingsbeleid']]],
+  ['AI', [['chat', '💬', 'Chat'], ['analist', '🧪', 'AI-analist'], ['controle', '⚖️', 'AI-controle'], ['labels', '🎯', 'Labelsprint'], ['kennis', '📚', 'Kennis'], ['voorstellen', '🧭', 'Voorstellen']]],
+  ['Systeem', [['taakbeheer', '📊', 'Taakbeheer'], ['zelftest', '🩺', 'Zelftest'], ['systeem', '⚙️', 'Systeem'], ['instellingen', '🎛️', 'Instellingen'], ['app', '📱', 'App koppelen'],
+    ['export', '📦', 'Export'], ['backup', '💾', 'Back-up'], ['stappenplan', '🗺️', 'Stappenplan'], ['over', 'ℹ️', 'Over & updates']]],
 ];
+/** Paneel → categorie (ook de detailpanelen incident en toestel, die bij hun lijst horen). */
+export const GROEP_VAN = Object.fromEntries(GROEPEN.flatMap(([g, l]) => l.map(([id]) => [id, g])));
+GROEP_VAN.incident = 'Overzicht'; GROEP_VAN.toestel = 'Analyse';
 export const GEPLAND = new Set();
 export const ONDER = [['soc', '🛰️', 'SOC'], ['verslag', '📋', 'Verslag'], ['incidenten', '🚨', 'Incident'], ['toestellen', '🖥️', 'Toestel'], ['meer', '☰', 'Meer']];
 

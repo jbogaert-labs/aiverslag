@@ -4,7 +4,7 @@
 import * as prefs from './prefs.js';
 
 const NL = {
-  'grp.Overzicht': 'Overzicht', 'grp.Analyse': 'Analyse', 'grp.Beheer': 'Beheer', 'grp.Systeem': 'Systeem', 'grp.V5': 'V5', 'grp.Ook': 'Ook',
+  'grp.Overzicht': 'Overzicht', 'grp.Analyse': 'Analyse', 'grp.Netwerk': 'Netwerk & bewaking', 'grp.Beheer': 'Beheer', 'grp.AI': 'AI', 'grp.Systeem': 'Systeem', 'grp.V5': 'V5', 'grp.Ook': 'Ook',
   'run.start': 'Nu analyseren', 'run.bezig': 'bezig', 'run.zonderAI': 'zonder AI', 'live.live': 'live', 'live.verbinden': 'verbinden…',
   'live.weg': 'geen stroom', 'live.offline': 'offline', 'menu.titel': 'alle panelen', 'menu.klassiek': 'Klassieke interface',
   'over.titel': 'Over & updates',
@@ -25,7 +25,7 @@ const NL = {
   'over.taal.later': 'Dit kiest de taal van het scherm in deze browser. Meldingen en wat de AI schrijft volgen de taal van de server (AIV_TAAL).',
 };
 const EN = {
-  'grp.Overzicht': 'Overview', 'grp.Analyse': 'Analysis', 'grp.Beheer': 'Manage', 'grp.Systeem': 'System', 'grp.V5': 'Monitoring', 'grp.Ook': 'Also',
+  'grp.Overzicht': 'Overview', 'grp.Analyse': 'Analysis', 'grp.Netwerk': 'Network & monitoring', 'grp.Beheer': 'Manage', 'grp.AI': 'AI', 'grp.Systeem': 'System', 'grp.V5': 'Monitoring', 'grp.Ook': 'Also',
   'run.start': 'Analyse now', 'run.bezig': 'running', 'run.zonderAI': 'without AI', 'live.live': 'live', 'live.verbinden': 'connecting…',
   'live.weg': 'no stream', 'live.offline': 'offline', 'menu.titel': 'all panels', 'menu.klassiek': 'Classic interface',
   'over.titel': 'About & updates',
