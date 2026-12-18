@@ -1,6 +1,6 @@
 # AI-verslag — all settings (/etc/aiverslag.env)
 
-*Made with `python -m kern.instellingen --lijst --taal en` (Inzicht 64.0). 636 settings. Source: `aiverslag/kern/instellingen_lijst.py`. Secret = the value never appears in the web interface or an export. Nederlands: [instellingen.md](instellingen.md).*
+*Made with `python -m kern.instellingen --lijst --taal en` (Inzicht 64.0). 637 settings. Source: `aiverslag/kern/instellingen_lijst.py`. Secret = the value never appears in the web interface or an export. Nederlands: [instellingen.md](instellingen.md).*
 
 
 ## OPNsense: API, keys, aliases and logs
@@ -232,6 +232,7 @@
 | `V3_BEHEER_AAN` | on/off | `1` | Management devices (your Proxmox nodes, Zabbix, ClusterForge, this server) no longer get an incident signal for the claims that belong to their role; C2, malware, phishing and list IPs keep counting. 0 = off (ext58). |
 | `V3_BEHEER` | text | `—` | Own management devices with their allowed claims: "10.0.0.14=scan_intern,lateraal; 10.0.5.0/24=gedrag". Claims: scan_intern, lateraal, spam, exfiltratie, gedrag, nieuwe_app, beacon (ext58). |
 | `V3_BEHEER_ALIASSEN` | text | `Proxmox_nodes=spam,scan_intern,lateraal` | OPNsense aliases whose addresses are management devices, with their claims; read only via the API. "geen" = no aliases (ext58). |
+| `V3_BEHEER_NAMEN` | text | `nginx,haproxy,traefik,caddy,npm,proxy,reverseproxy=scan_i…` | Devices recognised by a word in their name, alias or description, with their claims. By default: reverse proxies talk to many internal backends as part of their job and no longer raise an internal-scan or lateral-movement incident for that; C2, malware and blocklisted IPs still count. "geen" = off. |
 | `V3_BEHEER_TTL_U` | number (h) | `6` | Every how many hours the content of those aliases is fetched again; if that fails, the previous content stays valid (ext58). |
 | `V3_BEHEER_ZELF` | on/off | `1` | This server itself may scan internally and make new internal connections (discovery, monitoring). 0 = this server counts normally too (ext58). |
 | `V3_BEHEERDERS` | list | `—` | User names of administrators (comma-separated) next to root, aiverslag and OPN_API_USER: their logins and changes count as own management, not as suspicious. |

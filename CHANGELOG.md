@@ -5,6 +5,13 @@ All notable changes to AI-verslag. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+### Changed
+- **Minder vals alarm over je eigen reverse proxy's.** Een toestel met `nginx`, `haproxy`, `traefik`, `caddy`, `npm` of `proxy` in
+  zijn naam, alias of beschrijving telt nu als beheertoestel voor `scan_intern` en `lateraal`: een proxy spreekt voor zijn werk veel
+  interne backends aan, en dat werd telkens een incident "interne scan / laterale beweging" met noodmelding. C2, malware en
+  lijst-IP's blijven gewoon tellen. Nieuwe instelling `V3_BEHEER_NAMEN` (`"nginx,proxy=scan_intern,lateraal; zabbix=scan_intern"`,
+  `geen` = uit). Werkt ook voor de detectie "probeert veel andere interne apparaten" en de quarantaineknop.
+
 ## [1.4.0] — Inzicht 64.0
 
 ### Added

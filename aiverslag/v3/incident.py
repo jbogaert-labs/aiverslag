@@ -160,7 +160,7 @@ def bereken(c, c1, oordelen=None, bron=None):
     bron = bron or bewijs.Bron(c, c1)
     ts = kern.nu()
     S = signalen(c, c1, bron, oordelen)
-    S, stil = _beheer_filter(c, S)
+    S, stil = _beheer_filter(c, S, getattr(bron, "app", None))
     per = defaultdict(list)
     for s in S:
         ent = s.get("dev") if s.get("dev") and kern.privaat(s["dev"]) else s.get("doel")
@@ -241,7 +241,7 @@ def bereken(c, c1, oordelen=None, bron=None):
     return actief
 
 
-def _beheer_filter(c, S):
+def _beheer_filter(c, S, app=None):
     """ext58 (v3/beheer.py): signalen van beheertoestellen voor claims die bij hun rol horen, tellen niet voor een incident.
     Geeft (overige signalen, {toestel: {claim: aantal, 'reden': ..}}) en bewaart dat laatste in meta beheer_stil."""
     if not kern.aan("V3_BEHEER_AAN", True):
@@ -249,7 +249,7 @@ def _beheer_filter(c, S):
         return S, {}
     try:
         from . import beheer
-        b = beheer.Beheer(c)
+        b = beheer.Beheer(c, app=app)
     except Exception as ex:
         print("v3: beheer:", repr(ex)[:200])
         return S, {}

@@ -10,6 +10,9 @@
 #    V3_BEHEER_ALIASSEN  OPNsense-aliassen met hun claims: "Proxmox_nodes=spam,scan_intern,lateraal" (standaard; "geen" = uit). De inhoud komt via
 #                        de API (alleen lezen, /api/firewall/alias_util/list/<naam>) en wordt V3_BEHEER_TTL_U uur bewaard; lukt
 #                        het ophalen niet, dan blijft de vorige inhoud gelden.
+#    V3_BEHEER_NAMEN     toestellen herkend aan hun naam (inventaris, alias of beschrijving): standaard krijgen reverse proxy's
+#                        (nginx, HAProxy, Traefik, Caddy, NPM, "proxy") scan_intern en lateraal, want een proxy spreekt voor zijn werk
+#                        veel interne backends aan. "nginx,proxy=scan_intern,lateraal; zabbix=scan_intern"; "geen" = uit.
 #    deze server         scan_intern en lateraal (de ontdekking en de bewaking van ext53–ext55 spreken het hele netwerk aan),
 #                        tenzij V3_BEHEER_ZELF=0.
 #  Alleen claims uit MAG kunnen zo stilgezet worden: echte dreigingen nooit.
@@ -22,6 +25,7 @@ from v2 import kern
 MAG = {"scan_intern": "interne scan", "lateraal": "nieuwe interne verbindingen", "spam": "rechtstreeks mailen (poort 25)",
        "exfiltratie": "grote upload", "gedrag": "gedragsverandering", "nieuwe_app": "nieuwe app", "beacon": "regelmatig contact"}
 STANDAARD_ALIASSEN = "Proxmox_nodes=spam,scan_intern,lateraal"
+STANDAARD_NAMEN = "nginx,haproxy,traefik,caddy,npm,proxy,reverseproxy=scan_intern,lateraal"
 _NAAM = re.compile(r"^[A-Za-z0-9_]{1,64}$")
 
 
@@ -58,6 +62,40 @@ def ontleed_aliassen(tekst):
         if cl and _NAAM.match(naam):
             uit.append((naam, cl))
     return uit
+
+
+def ontleed_namen(tekst):
+    """'nginx,proxy=claims; zabbix=claims' → [({woorden}, {claims})]. Woorden: kleine letters, cijfers, '-' (één naamdeel)."""
+    uit = []
+    for deel in re.split(r"[;\n]+", tekst or ""):
+        if "=" not in deel:
+            continue
+        links, rechts = deel.split("=", 1)
+        cl = _claims(rechts)
+        woorden = {w.strip().lower() for w in re.split(r"[,\s]+", links) if re.fullmatch(r"[A-Za-z0-9-]{2,40}", w.strip())}
+        if cl and woorden:
+            uit.append((woorden, cl))
+    return uit
+
+
+def naamdelen(d):
+    """De woorden in de naam, alias en beschrijving van een toestel: 'nginx-extern (CT 245)' → {nginx, extern, ct, 245, nginx-extern}."""
+    t = " ".join(str((d or {}).get(k) or "") for k in ("alias", "naam", "beschrijving")).lower()
+    delen = set(re.findall(r"[a-z0-9]+", t))
+    delen |= set(re.findall(r"[a-z0-9][a-z0-9-]*[a-z0-9]", t))
+    return delen
+
+
+def _app():
+    """ip → toestel uit de inventaris van v1 (leeg als die er niet is)."""
+    try:
+        c1 = kern.v1()
+    except Exception:
+        return {}
+    try:
+        return kern.apparaten(c1)
+    finally:
+        c1.close()
 
 
 def _verify():
@@ -133,13 +171,26 @@ def eigen_ips():
 class Beheer:
     """Wie welke claims mag. `mag(ip, claim)` → reden (tekst) of None."""
 
-    def __init__(self, c=None, ophalen=True, regels=None):
+    def __init__(self, c=None, ophalen=True, regels=None, app=None):
         self.regels = []                          # [(netwerk, {claims}, reden)]
         if regels is not None:
             self.regels = list(regels)
             return
         for net, cl in ontleed(kern.E("V3_BEHEER", "")):
             self.regels.append((net, cl, "beheertoestel (V3_BEHEER)"))
+        namen = ontleed_namen(kern.E("V3_BEHEER_NAMEN", STANDAARD_NAMEN))
+        if namen:
+            try:
+                for ip, d in (app if app is not None else _app()).items():
+                    if not kern.privaat(ip):
+                        continue
+                    delen = naamdelen(d)
+                    for woorden, cl in namen:
+                        raak = woorden & delen
+                        if raak:
+                            self.regels.append((ipaddress.ip_network(ip), cl, f"herkend aan de naam ({sorted(raak)[0]}, V3_BEHEER_NAMEN)"))
+            except Exception:
+                pass                              # zonder inventaris: geen naamregels
         if c is not None:
             try:
                 for naam, x in _aliassen(c, ophalen).items():
