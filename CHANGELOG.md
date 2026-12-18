@@ -5,6 +5,8 @@ All notable changes to AI-verslag. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [1.6.0] — Inzicht 64.0
+
 ### Changed
 - **Rustiger navigatie in GUI V2: categorieën bovenaan, tabbladen links.** In plaats van één lange lijst van 43 tabbladen staat er
   onder de bovenbalk een categoriebalk (Overzicht, Analyse, Netwerk & bewaking, Beheer, AI, Systeem); links zie je alleen de
