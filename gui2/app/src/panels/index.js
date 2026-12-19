@@ -13,8 +13,9 @@ export const GROEPEN = [
   ['Beheer', [['quarantaine', '🚧', 'Quarantaine'], ['valstrik', '🪤', 'Valstrik'], ['crowdsec', '🛡️', 'CrowdSec & CTI'], ['aliassen', '🏷️', 'Aliassen'], ['normaal', '🧠', 'Normaal / geleerd'],
     ['wijzigingen', '📜', 'Wijzigingen'], ['meldingen', '🔔', 'Meldingen'], ['meldbeleid', '🚦', 'Meldingsbeleid']]],
   ['AI', [['chat', '💬', 'Chat'], ['analist', '🧪', 'AI-analist'], ['controle', '⚖️', 'AI-controle'], ['labels', '🎯', 'Labelsprint'], ['kennis', '📚', 'Kennis'], ['voorstellen', '🧭', 'Voorstellen']]],
-  ['Systeem', [['taakbeheer', '📊', 'Taakbeheer'], ['zelftest', '🩺', 'Zelftest'], ['systeem', '⚙️', 'Systeem'], ['instellingen', '🎛️', 'Instellingen'], ['app', '📱', 'App koppelen'],
-    ['export', '📦', 'Export'], ['backup', '💾', 'Back-up'], ['stappenplan', '🗺️', 'Stappenplan'], ['over', 'ℹ️', 'Over & updates']]],
+  ['Systeem', [['taakbeheer', '📊', 'Taakbeheer'], ['zelftest', '🩺', 'Zelftest'], ['systeem', '⚙️', 'Systeem'], ['instellingen', '🎛️', 'Instellingen'], ['updates', '🔄', 'Updates'],
+    ['crash', '🐞', 'Crashrapporten'], ['app', '📱', 'App koppelen'], ['export', '📦', 'Export'], ['backup', '💾', 'Back-up'], ['stappenplan', '🗺️', 'Stappenplan'],
+    ['over', 'ℹ️', 'Over & updates']]],
 ];
 /** Paneel → categorie (ook de detailpanelen incident en toestel, die bij hun lijst horen). */
 export const GROEP_VAN = Object.fromEntries(GROEPEN.flatMap(([g, l]) => l.map(([id]) => [id, g])));
@@ -38,6 +39,7 @@ export const PANELEN = {
   prestaties: () => import('./prestaties.js'), kaart: () => import('./netkaart.js'), configuratie: () => import('./configuratie.js'),
   ipanalyse: () => import('./ipanalyse.js'), meldbeleid: () => import('./meldbeleid.js'),
   over: () => import('./over.js'),                                  // ext64
+  updates: () => import('./updates.js'), crash: () => import('./crash.js'),   // ext66
 };
 
 /** Oude deep-links van 🔭 Inzicht (#inzicht/<tab>, #inzicht/toestel/<ip>, #inzicht/incident/<id>) en synoniemen; "paneel/subtab" opent
@@ -56,7 +58,8 @@ export const ALIAS = { overzicht: 'soc', start: 'soc', home: 'soc', blokkades: '
   aanmeldingen: 'ipanalyse/aanmeldingen', logins: 'ipanalyse/aanmeldingen', verbindingen: 'ipanalyse/verbindingen', ipzoek: 'ipanalyse', csv: 'ipanalyse',
   escalatie: 'meldbeleid/beleid', blackout: 'meldbeleid/schemas', stilte: 'meldbeleid/schemas', schema: 'meldbeleid/schemas', traps: 'meldbeleid/passief',
   syslogregels: 'meldbeleid/passief',
-  about: 'over', updates: 'over', update: 'over', versie: 'over', licentie: 'over', taal: 'over', language: 'over',
+  about: 'over', update: 'updates', changelog: 'updates', zelfupdate: 'updates', sponsor: 'updates', versie: 'over',
+  crashes: 'crash', crashrapport: 'crash', crashrapporten: 'crash', bug: 'crash', bugs: 'crash', fouten: 'crash', meldfilter: 'meldingen/meldfilter', licentie: 'over', taal: 'over', language: 'over',
   roadmap: 'stappenplan', plan: 'stappenplan', labelsprint: 'labels', sprint: 'labels', testset: 'labels' };
 
 export function naamVan(id) {

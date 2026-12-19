@@ -69,7 +69,27 @@ function serviceWorker() {
   navigator.serviceWorker.addEventListener?.('message', e => { if (e.data?.type === 'alarm') import('./ui/alarm.js').then(m => m.kijkAlarm()); });
 }
 
+// ext66: fouten in de interface naar 🐞 Crashrapporten (hoogstens 5 per paginabezoek, elke tekst één keer; nooit een fout over de fout)
+function crashMelder() {
+  const gezien = new Set();
+  let n = 0;
+  const stuur = (soort, bericht, stapel, bron) => {
+    const sleutel = soort + bericht;
+    if (!bericht || gezien.has(sleutel) || n >= 5 || /ResizeObserver loop|Script error\.?$/.test(bericht)) return;
+    gezien.add(sleutel); n++;
+    import('./core/api.js').then(({ post }) => post('/api/inzicht/crash/js', { soort, bericht: String(bericht).slice(0, 500), stapel: String(stapel || '').slice(0, 4000),
+      bron: bron || '', paneel: (location.hash || '#').slice(1, 60) }, { timeout: 8000 })).catch(() => {});
+  };
+  window.addEventListener('error', e => { if (e.error || e.message) stuur(e.error?.name || 'Error', e.message || String(e.error), e.error?.stack, e.filename ? `${e.filename}:${e.lineno}:${e.colno}` : ''); });
+  window.addEventListener('unhandledrejection', e => {
+    const r = e.reason;
+    if (r && r.status !== undefined) return;            // ApiFout: een antwoord van de server, geen fout in de interface
+    stuur(r?.name || 'UnhandledRejection', r?.message || String(r), r?.stack, '');
+  });
+}
+
 function start() {
+  crashMelder();
   startVertaling();                 // ext65: in het Engels de catalogus ophalen en alles wat getekend wordt vertalen
   startSchil();
   acties();

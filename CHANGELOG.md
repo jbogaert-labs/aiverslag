@@ -5,6 +5,31 @@ All notable changes to AI-verslag. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [1.7.0] — Inzicht 66.0
+
+### Added
+- **🔄 Updates** (Systeem › Updates, ook te vinden via 🎛️ Instellingen): huidige en nieuwste versie, de changelog van elke
+  vrijgave die je nog niet hebt (en van de versie die nu draait), zelf bijwerken met het **live logboek van de installer**
+  (vult zich elke 1,5 s aan, ook terwijl de webdienst halverwege herstart), en de twee sponsorknoppen (💖 GitHub Sponsors en
+  ☕ Buy Me a Coffee). Een vaste kaart legt uit hoe je bijwerkt als je **ClusterForge** gebruikt, waarom je dan niet hier mag
+  bijwerken (ClusterForge draait de versie terug of laat de nodes met verschillende versies achter) en hoe je de server als
+  beheerd door ClusterForge markeert, zodat de knop geblokkeerd is. `zelfupdate.sh` schrijft daarvoor een leesbare kopie van
+  zijn logboek in `/var/log/aiverslag/zelfupdate.log` (root, 644; bewust niet in de map van de dienstgebruiker).
+- **🐞 Crashrapporten** (Systeem › Crashrapporten): onopgevangen fouten van de webdienst (elke 500, ook buiten een verzoek),
+  de werker en de interface zelf (JavaScript-fouten in de browser) met hun stacktrace, lokaal in `AIV_DATA/crash/`. Aan/uit,
+  dezelfde fout telt op (hoogstens 200 verschillende), exporteren als `.md` en een **bug melden op GitHub** met een vooraf
+  ingevuld issue (versie, systeem, laatste fout). Geheimen uit de omgeving (sleutels, tokens, wachtwoorden) worden `***`
+  vóór ze op schijf komen. Van buitenaf zonder de gekoppelde app niet leesbaar.
+- **🔕 Meldfilter** als tabblad in 🔔 Meldingen: wat er met elk bericht naar ntfy, Telegram en webhook gebeurde (meteen,
+  dubbel, gebundeld, wacht nog), met de tellers en wanneer de volgende samenvatting komt. De API bestond al sinds Inzicht
+  62.0, maar GUI V2 had er geen scherm voor: het enige stuk dat bij de overstap naar GUI V2 ontbrak.
+- `.github/FUNDING.yml` (sponsorknop op GitHub) en een sjabloon voor bugmeldingen.
+
+### Changed
+- ℹ️ Over & updates toont beide sponsorknoppen (de Buy Me a Coffee-link stond nog leeg) en verwijst naar 🔄 Updates voor de
+  changelog en het logboek. Het stappenplan linkt "Bijwerken" naar 🔄 Updates.
+- De updatecontrole haalt de lijst vrijgaven op (één extra aanvraag naar GitHub) voor de changelog.
+
 ## [1.6.1] — Inzicht 64.0
 
 ### Fixed

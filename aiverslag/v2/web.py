@@ -409,6 +409,11 @@ def registreer(app, guard, get, post):
                 return antwoord({"fout": str(ex)}, 400)
             except Exception as ex:
                 kern.log("web", fn.__name__, repr(ex))
+                try:                                        # ext66: ook in 🐞 Crashrapporten
+                    from kern import crash
+                    crash.noteer("web", ex, plek=f"{request.method} {request.url.path}")
+                except Exception:
+                    pass
                 return antwoord({"fout": f"{type(ex).__name__}: {ex}"[:300]}, 500)
         handler.__name__ = "inzicht_" + fn.__name__
         if modus == "decorator":

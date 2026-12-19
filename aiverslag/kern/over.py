@@ -18,10 +18,12 @@ import urllib.request, urllib.error
 from kern import E, OPSLAG
 
 VERSIE = "64.0"
-RELEASE = "1.6.1"                     # publieke semver (CHANGELOG.md); Inzicht-nummers (64.0) blijven de interne fasen
+RELEASE = "1.7.0"                     # publieke semver (CHANGELOG.md); Inzicht-nummers (64.0) blijven de interne fasen
 LICENTIE = "AGPL-3.0-or-later"
 REPO_STANDAARD = "jbogaert-labs/aiverslag"
-BMC_STANDAARD = ""                    # https://buymeacoffee.com/<naam> zodra het account bestaat; AIV_BMC_URL overschrijft
+BMC_STANDAARD = "https://buymeacoffee.com/jbogaertlabs"     # AIV_BMC_URL overschrijft
+SPONSOR_URL = "https://github.com/sponsors/Jonasz1996"      # 💖 GitHub Sponsors (vast)
+LIVELOG = "/var/log/aiverslag/zelfupdate.log"   # zelfupdate.sh schrijft hier live mee (root, 644); de webdienst leest alleen
 CF_MERKTEKEN = "/etc/aiverslag.clusterforge"
 _SEMVER = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$")
 
@@ -106,8 +108,14 @@ def _github(pad, timeout=10):
         return json.loads(r.read(2_000_000).decode("utf-8"))
 
 
+def _notitie(j):
+    return {"versie": str(j.get("tag_name") or "").lstrip("v"), "naam": str(j.get("name") or "")[:120],
+            "datum": j.get("published_at") or "", "url": j.get("html_url") or "", "notities": str(j.get("body") or "")[:6000]}
+
+
 def controleer(haal=None):
-    """Laatste vrijgave opvragen en bewaren. haal(pad) kan de GitHub-aanvraag vervangen (tests)."""
+    """Laatste vrijgave opvragen en bewaren, met de changelog van elke vrijgave nieuwer dan of gelijk aan deze versie.
+    haal(pad) kan de GitHub-aanvraag vervangen (tests)."""
     haal = haal or _github
     nu = int(time.time())
     try:
@@ -120,6 +128,16 @@ def controleer(haal=None):
              "notities": str(j.get("body") or "")[:4000], "gepubliceerd": j.get("published_at") or "",
              "installer": bool(assets.get("aiverslag_install.sh") and assets.get("aiverslag_install.sh.sha256")),
              "nieuwer": nieuwer(tag, RELEASE)}
+        # de changelog van alles wat je nog niet hebt (en van de versie die nu draait); mislukt dit, dan blijft de controle geldig
+        try:
+            lijst = haal(f"repos/{repo()}/releases?per_page=20")
+            vg = [_notitie(x) for x in (lijst if isinstance(lijst, list) else [])
+                  if isinstance(x, dict) and not x.get("draft") and not x.get("prerelease") and _semver(x.get("tag_name"))]
+            vg = [x for x in vg if not nieuwer(RELEASE, x["versie"])]
+            vg.sort(key=lambda x: _semver(x["versie"]), reverse=True)
+            r["vrijgaven"] = vg[:10]
+        except Exception:
+            r["vrijgaven"] = [_notitie(j)]
     except urllib.error.HTTPError as ex:
         if ex.code == 404:                                                   # repo of vrijgave bestaat (nog) niet: geen fout
             r = {"ts": nu, "ok": False, "geen_vrijgave": True, "repo": _veilig_repo(),
@@ -130,6 +148,31 @@ def controleer(haal=None):
         r = {"ts": nu, "ok": False, "fout": f"{type(ex).__name__}: {str(ex)[:160]}"}
     _schrijf("controle.json", r)
     return r
+
+
+def livelog(van=0, max_bytes=65536):
+    """Het live logboek van de lopende (of laatste) zelfupdate vanaf byte `van`. Vast pad: nooit een pad uit een verzoek.
+    Antwoord: tekst, volgende (offset voor de volgende vraag), grootte en of het bestand opnieuw begon (kleiner dan `van`)."""
+    p = LIVELOG
+    try:
+        van = max(0, int(van or 0))
+    except (TypeError, ValueError):
+        van = 0
+    try:
+        grootte = os.path.getsize(p)
+        mtime = int(os.path.getmtime(p))
+    except OSError:
+        return {"bestaat": False, "tekst": "", "volgende": 0, "grootte": 0}
+    opnieuw = van > grootte
+    if opnieuw:
+        van = 0
+    if grootte - van > max_bytes and van == 0:
+        van = grootte - max_bytes                                            # eerste keer: alleen de staart van een groot logboek
+    with open(p, "rb") as f:
+        f.seek(van)
+        b = f.read(max_bytes)
+    return {"bestaat": True, "tekst": b.decode("utf-8", "replace"), "volgende": van + len(b), "grootte": grootte,
+            "opnieuw": opnieuw, "gewijzigd": mtime}
 
 
 def auto_controle():
@@ -156,8 +199,10 @@ def info():
         c = {"ok": False, "fout": str(ex)}
     b = beheer()
     return {"versie": RELEASE, "inzicht": inzicht, "licentie": LICENTIE, "repo": r,
-            "bron": f"https://github.com/{r}" if r else "", "bmc": bmc_url(), "beheer": b,
-            "cf_stappen": CF_STAPPEN if b == "clusterforge" else [], "cf_stappen_en": CF_STAPPEN_EN if b == "clusterforge" else [],
+            "bron": f"https://github.com/{r}" if r else "", "bmc": bmc_url(), "sponsor": SPONSOR_URL, "beheer": b,
+            "changelog": f"https://github.com/{r}/blob/main/CHANGELOG.md" if r else "",
+            "cf_merkteken": CF_MERKTEKEN, "livelog": os.path.exists(LIVELOG),
+            "cf_stappen": CF_STAPPEN, "cf_stappen_en": CF_STAPPEN_EN,      # ext66: altijd (🔄 Updates toont ze ook zonder merkteken)
             "auto": (E("AIV_UPDATE_AUTO") or "0").strip() in ("1", "ja", "true"), "telemetrie": False,
             "controle": c, "update": _lees("status.json"), "aanvraag": _lees("aanvraag.json")}
 

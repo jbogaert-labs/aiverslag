@@ -262,7 +262,9 @@ WAN_ZONDER_APP_NIET = ("/api/pcap/", "/api/export/", "/api/acties/recent", "/api
                        # ext62: 🔔 de berichten van de meldfilter (titels met toestellen en adressen)
                        "/api/inzicht/meldfilter", "/api/inzicht/q/meldfilter",
                        # ext64: zelf bijwerken start een installer als root (via aiverslag-update.path)
-                       "/api/inzicht/over/bijwerken",)
+                       "/api/inzicht/over/bijwerken",
+                       # ext66: het live logboek van een zelfupdate (uitvoer van de installer) en de crashrapporten (stacktraces)
+                       "/api/inzicht/over/log", "/api/inzicht/q/over/log", "/api/inzicht/crash", "/api/inzicht/q/crash",)
 WAN_WEIGER_TEKST = "van buitenaf niet zonder de gekoppelde app (opnames, exports, actiecodes, configuratie en de analist; WEB_WAN)"
 WAN_VRIJ = {"/api/app/pair", "/api/app/ping", "/app/login", "/api/actie", "/api/meldbeleid/knop", "/.well-known/security.txt"}   # eigen bescherming (eenmalige code)
 _LAN = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "169.254.0.0/16",

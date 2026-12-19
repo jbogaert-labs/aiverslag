@@ -1,6 +1,6 @@
-// panels/over.js — ℹ️ Over & updates (ext64): versie, licentie, broncode, Buy Me a Coffee, taal (EN/NL) en zelf bijwerken.
-// Bijwerken gaat via /api/inzicht/over/bijwerken (een aanvraag; de server voert de installer als root uit via aiverslag-update.path).
-// Beheerd door ClusterForge: geen knop, wel de stappen in ClusterForge.
+// panels/over.js — ℹ️ Over & updates (ext64): versie, licentie, broncode, sponsorknoppen, taal (EN/NL) en een korte updatestand.
+// Bijwerken zelf, de changelog en het live logboek staan sinds ext66 in ⚙️ Systeem › 🔄 Updates (panels/updates.js); de knop hier
+// blijft voor wie dit paneel gewend is. Beheerd door ClusterForge: geen knop, wel de stappen in ClusterForge.
 import { h } from '../core/dom.js';
 import { get, post } from '../core/api.js';
 import { rel } from '../core/fmt.js';
@@ -9,6 +9,7 @@ import { bevestig } from '../ui/dialoog.js';
 import { toast } from '../ui/toast.js';
 import { t, taal, zetTaal } from '../core/i18n.js';
 import * as prefs from '../core/prefs.js';
+import { sponsorKnoppen } from './updates.js';
 
 export const titel = 'Over & updates';
 
@@ -60,9 +61,10 @@ export default async function overPaneel() {
           st ? h('p', tag(t('over.status', { s: st.tekst || st.stand }), st.stand === 'fout' ? 'err' : st.stand === 'klaar' ? 'ok' : 'mid')) : null,
           d.aanvraag ? h('p.muted', t('over.gevraagd')) : null,
           knoppen,
+          h('p', { style: { margin: '8px 0 0' } }, h('a', { href: '#updates' }, '🔄 Changelog, live updatelog en ClusterForge-stappen → Updates')),
           h('p.muted', { style: { fontSize: '12px', marginTop: '8px' } }, t('over.auto', { a: t(d.auto ? 'over.aan' : 'over.uit') }), h('br'), t('over.privacy'))), { cls: 's6' }),
         card(t('over.taal'), h('div', kiesTaal, h('p.muted', { style: { fontSize: '12px' } }, t('over.taal.later'))), { cls: 's6' }),
-        d.bmc ? card('☕', h('p', h('a.btn.sm', { href: d.bmc, target: '_blank', rel: 'noopener' }, '☕ ' + t('over.koffie'))), { cls: 's6' }) : null));
+        card('💖', h('div', h('p', { style: { margin: '0 0 8px' } }, t('over.koffie')), sponsorKnoppen(d)), { cls: 's6' })));
   }
 
   // tijdens een update: elke 5 s de stand opvragen (de server kan even weg zijn; dan gewoon opnieuw)

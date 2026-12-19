@@ -1,6 +1,6 @@
 {
  "bron": "gui2/app/src",
- "aantal": 242,
+ "aantal": 249,
  "oproepen": [
   {
    "methode": "POST",
@@ -591,6 +591,41 @@
    ]
   },
   {
+   "methode": "GET",
+   "pad": "/api/inzicht/crash",
+   "bestanden": [
+    "panels/crash.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/crash/instelling",
+   "bestanden": [
+    "panels/crash.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/crash/js",
+   "bestanden": [
+    "main.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/crash/rapport",
+   "bestanden": [
+    "panels/crash.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/crash/wis",
+   "bestanden": [
+    "panels/crash.js"
+   ]
+  },
+  {
    "methode": "POST",
    "pad": "/api/inzicht/detectie/normaal",
    "bestanden": [
@@ -1057,6 +1092,13 @@
   },
   {
    "methode": "GET",
+   "pad": "/api/inzicht/meldfilter",
+   "bestanden": [
+    "panels/meldingen.js"
+   ]
+  },
+  {
+   "methode": "GET",
    "pad": "/api/inzicht/netwerk",
    "bestanden": [
     "panels/netwerk.js"
@@ -1201,21 +1243,31 @@
    "methode": "GET",
    "pad": "/api/inzicht/over",
    "bestanden": [
-    "panels/over.js"
+    "panels/over.js",
+    "panels/updates.js"
    ]
   },
   {
    "methode": "POST",
    "pad": "/api/inzicht/over/bijwerken",
    "bestanden": [
-    "panels/over.js"
+    "panels/over.js",
+    "panels/updates.js"
    ]
   },
   {
    "methode": "POST",
    "pad": "/api/inzicht/over/controleer",
    "bestanden": [
-    "panels/over.js"
+    "panels/over.js",
+    "panels/updates.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/over/log",
+   "bestanden": [
+    "panels/updates.js"
    ]
   },
   {

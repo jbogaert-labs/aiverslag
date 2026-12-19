@@ -2,7 +2,9 @@
 # zelfupdate.sh — ext64: zelf bijwerken zonder ClusterForge. Gestart door aiverslag-update.service (root) zodra de webinterface
 # (ℹ️ Over & updates › Bijwerken) een aanvraag schreef in $AIV_DATA/update/aanvraag.json. Downloadt aiverslag_install.sh en
 # aiverslag_install.sh.sha256 van de GitHub-vrijgave, controleert de sha256 en voert de installer uit (die maakt zelf een back-up en
-# zet bij een fout alles terug). De voortgang staat in update/status.json; het logboek in backups/zelfupdate-<tijd>.log.
+# zet bij een fout alles terug). De voortgang staat in update/status.json; het logboek in backups/zelfupdate-<tijd>.log, en een
+# leesbare kopie in /var/log/aiverslag/zelfupdate.log die de webinterface live toont (⚙️ Systeem › 🔄 Updates; ext66). Bewust
+# niet in update/: die map is van de dienstgebruiker, en root mag daar niets openen dat een symlink kan zijn.
 # Self-update without ClusterForge: started by aiverslag-update.service when the web UI requests it.
 set -u
 set -o pipefail
@@ -16,7 +18,11 @@ AANVRAAG="$U/aanvraag.json"
 PY=$D/venv/bin/python
 TS=$(date +%Y%m%d%H%M%S)
 LOG="$D/backups/zelfupdate-$TS.log"
+LIVEMAP=/var/log/aiverslag
+LIVE="$LIVEMAP/zelfupdate.log"
 mkdir -p "$U" "$D/backups"
+# alles wat naar het logboek gaat, ook naar de live kopie (die de webdienst mag lezen; backups/ is 700)
+logt() { tee -a "$LIVE" >> "$LOG"; }
 
 status() {   # $1 = bezig|klaar|fout, $2 = tekst
   "$PY" - "$U/status.json" "$1" "$2" "$LOG" <<'PY'
@@ -35,24 +41,29 @@ read -r VERSIE REPO < <("$PY" -c 'import json,re,sys; a=json.load(open(sys.argv[
 assert re.fullmatch(r"\d+\.\d+\.\d+", v) and re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", r); print(v, r)' "$AANVRAAG" 2>/dev/null) \
   || { status fout "ongeldige aanvraag"; rm -f "$AANVRAAG"; exit 1; }
 rm -f "$AANVRAAG"
+mkdir -p "$LIVEMAP" && chmod 755 "$LIVEMAP" && : > "$LIVE" && chmod 644 "$LIVE" || LIVE=/dev/null
 status bezig "downloaden v$VERSIE"
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 BASIS="https://github.com/$REPO/releases/download/v$VERSIE"
 {
   echo "zelfupdate $TS: v$VERSIE uit $REPO"
+  echo "downloaden: $BASIS/aiverslag_install.sh"
   curl -fsSL --proto '=https' --max-time 300 -o "$W/aiverslag_install.sh" "$BASIS/aiverslag_install.sh" \
     && curl -fsSL --proto '=https' --max-time 60 -o "$W/aiverslag_install.sh.sha256" "$BASIS/aiverslag_install.sh.sha256"
-} >> "$LOG" 2>&1 || { status fout "download mislukt (zie logboek)"; exit 1; }
+} 2>&1 | logt || { status fout "download mislukt (zie logboek)"; exit 1; }
 VERWACHT=$(grep -oE '^[0-9a-f]{64}' "$W/aiverslag_install.sh.sha256" | head -1)
 ECHT=$(sha256sum "$W/aiverslag_install.sh" | cut -d' ' -f1)
 if [ -z "$VERWACHT" ] || [ "$VERWACHT" != "$ECHT" ]; then
-  echo "sha256 klopt niet: verwacht $VERWACHT, kreeg $ECHT" >> "$LOG"; status fout "sha256 klopt niet: niets gewijzigd"; exit 1
+  echo "sha256 klopt niet: verwacht $VERWACHT, kreeg $ECHT" | logt; status fout "sha256 klopt niet: niets gewijzigd"; exit 1
 fi
+echo "sha256 klopt: $ECHT" | logt
 status bezig "installeren v$VERSIE"
 cp "$W/aiverslag_install.sh" "$D/backups/aiverslag_install-v$VERSIE.sh"
 # de installer koppelt zich los (setsid) en wacht zelf op een lopende analyse; AIV_EEN_LOS=1 houdt hem hier zodat de status klopt
-if AIV_EEN_LOS=1 bash "$D/backups/aiverslag_install-v$VERSIE.sh" >> "$LOG" 2>&1; then
+if AIV_EEN_LOS=1 bash "$D/backups/aiverslag_install-v$VERSIE.sh" 2>&1 | logt; then
+  echo "klaar: bijgewerkt naar v$VERSIE" | logt
   status klaar "bijgewerkt naar v$VERSIE"
 else
+  echo "MISLUKT: de installer zette alles terug" | logt
   status fout "installer faalde (alles teruggezet; zie logboek)"; exit 1
 fi
