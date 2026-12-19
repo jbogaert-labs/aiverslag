@@ -6258,7 +6258,10 @@
 "huidige en nieuwe versie, changelog, zelf bijwerken met live logboek, ClusterForge": "current and new version, changelog, self-update with live log, ClusterForge",
 "fouten bijhouden (aan/uit), exporteren en een bug melden op GitHub": "record errors (on/off), export and report a bug on GitHub",
 "🔄 Updates": "🔄 Updates",
-"🐞 Crashrapporten": "🐞 Crash reports"
+"🐞 Crashrapporten": "🐞 Crash reports",
+"Naar de klassieke interface (V1); dit wordt je standaard in deze browser": "To the classic interface (V1); this becomes your default in this browser",
+"Naar de nieuwe interface (GUI V2); dit wordt je standaard in deze browser": "To the new interface (GUI V2); this becomes your default in this browser",
+"Welke interface op / staat: v2 (de nieuwe, standaard) of klassiek (de vorige). De andere blijft bereikbaar op /v2 of /klassiek. De schakelaar rechtsboven (⇄ V1 / ⇄ GUI V2) onthoudt per browser een eigen keuze die hiervoor gaat.": "Which interface is on /: v2 (the new one, default) or klassiek (the previous one). The other stays reachable on /v2 or /klassiek. The switch at the top right (⇄ V1 / ⇄ GUI V2) remembers a choice per browser that takes precedence."
 },
 "patronen": {
 "'{0}' laat {1} → {2} toe": "'{0}' allows {1} → {2}",

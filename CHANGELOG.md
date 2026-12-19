@@ -5,6 +5,19 @@ All notable changes to AI-verslag. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [1.8.0] — Inzicht 67.0
+
+### Added
+- **Schakelaar tussen GUI V2 en de klassieke interface, rechtsboven.** In GUI V2 staat naast "live" een knop **⇄ V1**, in de
+  klassieke interface rechtsboven een knop **⇄ GUI V2**. De keuze wordt per browser onthouden (koekje `aiv_gui`, een jaar) en
+  gaat voor op `GUI` in `/etc/aiverslag.env`. Het menu "Klassieke interface" en Ctrl K gebruiken dezelfde schakelaar.
+
+### Changed
+- GUI V2 blijft de standaard op `/`. Stond er nog `GUI=klassiek` in `/etc/aiverslag.env` (van een oudere installatie), dan zet
+  één klik op **⇄ GUI V2** het in die browser recht; haal de regel weg om het voor iedereen te veranderen.
+- Nagekeken: elke API-oproep van de klassieke interface (`index.html` en alle 17 scripts, zoals de webdienst ze serveert) heeft
+  een tegenhanger in GUI V2.
+
 ## [1.7.0] — Inzicht 66.0
 
 ### Added

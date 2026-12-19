@@ -412,7 +412,7 @@
 | `WEB_AUTHENTIK_KOP` | text | `X-authentik-username` | The header in which NPM (forward auth) passes the Authentik user (ext61). |
 | `WEB_PROXY_IPS` | list | `—` | Addresses or networks (CIDR) of the reverse proxy (NPM, nginx cluster) whose Authentik header is trusted. Seen as X-Real-IP of the own nginx. Empty = none (ext61). |
 | `WEB_SCHRIJFLOG` | on/off | `1` | Logs every write action (POST, PUT, DELETE …) with source IP, origin and user agent in the write log (verslag2.db). 0 = do not log. |
-| `GUI` | choice | `v2` | Which interface is on /: v2 (the new one) or klassiek (the previous one). The other stays reachable on /v2 or /klassiek. Choices: v2, klassiek. |
+| `GUI` | choice | `v2` | Which interface is on /: v2 (the new one, default) or klassiek (the previous one). The other stays reachable on /v2 or /klassiek. The switch at the top right (⇄ V1 / ⇄ GUI V2) remembers a choice per browser that takes precedence. Choices: v2, klassiek. |
 | `SSE_INTERVAL_S` | decimal (s) | `2` | How often the live stream of the web interface (/api/events) looks for changes; limited to 0.5–30, an invalid value = 2. |
 | `V4_START_CACHE_S` | number (s) | `20` | How long the web service keeps the data of the start page (SOC dashboard, also the threat level for the app) in memory. 0 = recalculate every time. |
 

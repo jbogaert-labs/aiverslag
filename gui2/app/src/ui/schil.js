@@ -106,7 +106,7 @@ function menu() {
   for (const [grp, links] of GROEPEN) {
     body.append(h('.grp', groepNaam(grp)), h('.menu-rij', links.map(([id, ic, lab]) => h('a.menu-knop', { href: '#' + id, onclick: () => sluit() }, h('span', { 'aria-hidden': 'true' }, ic), paneelNaam(lab)))));
   }
-  body.append(h('.grp', groepNaam('Ook')), h('.menu-rij', h('a.menu-knop', { href: '/klassiek' }, h('span', '🗂️'), t('menu.klassiek'))));
+  body.append(h('.grp', groepNaam('Ook')), h('.menu-rij', h('a.menu-knop', { href: '/gui/klassiek' }, h('span', '🗂️'), t('menu.klassiek'))));
   dialog(t('menu.titel'), body);
 }
 
