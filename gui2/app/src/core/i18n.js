@@ -55,7 +55,7 @@ const PANEEL_EN = {
   Chat: 'Chat', Taakbeheer: 'Task manager', Zelftest: 'Self-test', Systeem: 'System', 'App koppelen': 'Pair app', Instellingen: 'Settings',
   Bewaking: 'Uptime', Prestaties: 'Performance', 'Netwerk / AP': 'Network / AP', Kaart: 'Map', Configuratie: 'Configuration',
   'AI-analist': 'AI analyst', Inspecteur: 'Inspector', Export: 'Export', Voorstellen: 'Suggestions', Stappenplan: 'Roadmap',
-  'Over & updates': 'About & updates', Meer: 'More',
+  'Over & updates': 'About & updates', Updates: 'Updates', Crashrapporten: 'Crash reports', Meer: 'More',
 };
 const TALEN = { nl: NL, en: EN };
 /** Alle Engelse teksten van de schil (core/vertaal.js vertaalt die niet nog eens). */

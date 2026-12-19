@@ -197,6 +197,11 @@ def voer_uit(taak, werker, deadline):
     except Exception as ex:
         log(f"taak {taak['id']} ({taak['soort']}) mislukt:", repr(ex))
         traceback.print_exc(limit=6, file=sys.stderr)
+        try:                                                # ext66: ook in 🐞 Crashrapporten
+            from . import crash
+            crash.noteer("werker", ex, plek=str(taak.get("soort") or "")[:80])
+        except Exception:
+            pass
         status = wachtrij.mislukt(taak["id"], werker, f"{type(ex).__name__}: {ex}", opnieuw=not isinstance(ex, (ValueError, PermissionError)))
     finally:
         klaar_ev.set()

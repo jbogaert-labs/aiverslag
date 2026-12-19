@@ -63,7 +63,9 @@ function browser() {
         ['#vlan', '🧱 VLAN-beleid', 'wat welk netwerk mag, met controle'], ['#quarantaine', '🚧 Quarantaine', 'alias en zwevende regels instellen'],
         ['#valstrik', '🪤 Valstrik', 'lokaas-adressen en uitzonderingen'], ['#aliassen', '🏷️ Aliassen', 'namen voor IP\'s, subnetten en MAC\'s'],
         ['#kennis', '📚 Kennis', 'eigen infrastructuur en vakkennis voor de AI'], ['#normaal', '🧠 Normaal / geleerd', 'wat het verslag als normaal leerde'],
-        ['#voorstellen', '🧭 Voorstellen', 'bijsturing van drempels en gewichten (geversioneerd)'], ['#netwerk/instellen', '📶 Netwerk / AP', 'pauze, pin van de controller, breaker']]
+        ['#voorstellen', '🧭 Voorstellen', 'bijsturing van drempels en gewichten (geversioneerd)'], ['#netwerk/instellen', '📶 Netwerk / AP', 'pauze, pin van de controller, breaker'],
+        ['#updates', '🔄 Updates', 'huidige en nieuwe versie, changelog, zelf bijwerken met live logboek, ClusterForge'],
+        ['#crash', '🐞 Crashrapporten', 'fouten bijhouden (aan/uit), exporteren en een bug melden op GitHub']]
         .map(([href, t, u]) => h('li.click', { onclick: () => { location.hash = href; } }, h('.g', h('b', h('a', { href }, t)), h('span', u)))))), { cls: 's12' }));
 }
 

@@ -1,10 +1,11 @@
 // panels/meldingen.js — 🔔 noodmeldingen (ext17 + ext25 + ext33 + ext34): pushmeldingen op dit toestel aan/uit (in 5 stappen, met
 // duidelijke fouten), testmelding en testalarm, ingeschreven toestellen, het niveau en de regels (rampen, kritieke storingen), de
 // beslissing (AI-controle, maxima), vertrouwde regelmatige verbindingen, de geschiedenis en de Poortwachter die streng beslist wat je
-// telefoon haalt. Geluid en popup per toestel staan in 🎛️ Instellingen.
+// telefoon haalt. Geluid en popup per toestel staan in 🎛️ Instellingen. Tabblad Meldfilter (ext62/ext66): wat er met elk bericht
+// naar ntfy, Telegram en webhook gebeurde (meteen, dubbel, gebundeld in de samenvatting, wacht nog).
 import { h } from '../core/dom.js';
 import { get, post, vergeet } from '../core/api.js';
-import { dagTijd, getal } from '../core/fmt.js';
+import { dagTijd, getal, rel } from '../core/fmt.js';
 import { card, hd, kpi, tag, empty, fout, callout } from '../ui/kaart.js';
 import { tabs } from '../ui/tabs.js';
 import { toast } from '../ui/toast.js';
@@ -52,6 +53,40 @@ async function inschrijven(meld) {
   catch (e) { throw new Error(e.status === 403 ? 'De server weigerde (Origin-controle): open het verslag via exact hetzelfde adres als altijd.' : e.message); }
   prefs.zet('pushkey', info.publicKey);
   meld('Ingeschreven ✓');
+}
+
+const LOT = { direct: ['meteen verstuurd', 'warn'], bundel: ['in de samenvatting', 'acc'], storm: ['storm: gebundeld', 'mid'], stil: ['stille uren', ''] };
+const ERNST = { kritiek: 'warn', hoog: 'warn', midden: 'mid', laag: 'acc', info: '', rapport: '', test: '' };
+let mfUren = 24;
+
+/** 🔕 Meldfilter (ext62): wat er met elk bericht naar ntfy, Telegram en webhook gebeurde. */
+async function meldfilter() {
+  const wortel = h('div');
+  const teken = async () => {
+    let m;
+    try { m = await get('/api/inzicht/meldfilter?uren=' + mfUren + '&n=200', { vers: true }); }
+    catch (e) { wortel.replaceChildren(fout(e, teken)); return; }
+    const T = m.tellers || {};
+    const keuze = h('select.inp', { 'aria-label': 'Periode', style: { width: 'auto' }, onchange: e => { mfUren = +e.target.value; teken(); } },
+      [[6, '6 uur'], [24, '24 uur'], [72, '3 dagen'], [168, '7 dagen']].map(([v, l]) => h('option', { value: v, selected: v === mfUren }, l)));
+    const rij = b => h('li', h('span.muted.num', { style: { minWidth: '92px' } }, dagTijd(b.laatst)),
+      h('.g', h('b', { style: { whiteSpace: 'normal' } }, rich(b.titel || '')), h('span', tag(b.ernst, ERNST[b.ernst] || ''), ' ', tag(b.lot_naam || (LOT[b.lot] || [b.lot])[0], (LOT[b.lot] || ['', ''])[1]),
+        b.wacht ? tag('wacht', 'mid') : null, b.n > 1 ? h('span.muted', ` · ${b.n}× (dubbel niet opnieuw)`) : null, b.bron ? h('span.muted', ' · ' + b.bron) : null)));
+    wortel.replaceChildren(h('.grid',
+      card('meldfilter', h('div',
+        h('.row', { style: { gap: '6px', marginBottom: '10px', flexWrap: 'nowrap' } }, keuze, h('button.mini', { type: 'button', onclick: teken, 'aria-label': 'Vernieuw' }, '↻')),
+        m.aan ? null : callout('mid', 'De meldfilter staat uit: elk bericht gaat meteen naar ntfy, Telegram en webhook.'),
+        h('.kpis', kpi('berichten', T.berichten ?? 0, { d: 'laatste ' + mfUren + ' u' }), kpi('meteen', T.direct ?? 0, { d: 'vanaf ' + (m.direct_vanaf || '?') }),
+          kpi('dubbel', T.dubbel ?? 0, { d: 'niet opnieuw binnen ' + (m.dubbel_min ?? '?') + ' min' }), kpi('gebundeld', T.gebundeld ?? 0), kpi('wacht', T.wacht ?? 0, { cls: T.wacht ? 'mid' : '' })),
+        h('p.muted', { style: { fontSize: '12px', margin: '10px 0 0' } },
+          `Samenvatting elke ${m.bundel_u ?? '?'} u`, m.volgende_samenvatting ? ` · volgende ${rel(m.volgende_samenvatting)}` : '',
+          m.laatste_samenvatting ? ` · laatste ${rel(m.laatste_samenvatting)}` : '', m.stil ? ` · stille uren ${m.stil}${m.stil_nu ? ' (nu)' : ''}` : '',
+          ` · storm vanaf ${m.storm ?? '?'} berichten`)), { cls: 's12' }),
+      card('berichten', (m.berichten || []).length ? h('ul.lst', m.berichten.map(rij)) : empty('Geen berichten in deze periode.'), { cls: 's12',
+        foot: [h('span', 'Belangrijkste bovenaan. Instellen met V5_MF_* in /etc/aiverslag.env (🎛️ Instellingen › Server, zoek "meldfilter").')] })));
+  };
+  await teken();
+  return wortel;
 }
 
 export default async function meldingen(params, ctx) {
@@ -138,7 +173,8 @@ export default async function meldingen(params, ctx) {
     { cls: 's12', foot: [h('span', 'Alleen ernstige aanvallen of firewallproblemen; wat al tegengehouden is of vanzelf herstelt, gaat niet naar je telefoon.')] }));
   }
 
-  const t = tabs([['status', 'Status', status], ['instellingen', 'Instellingen', async () => instellingen()], ['geschiedenis', 'Geschiedenis', async () => geschiedenis()], ['poortwachter', '🧭 Poortwachter', async () => poortwachter()]],
+  const t = tabs([['status', 'Status', status], ['instellingen', 'Instellingen', async () => instellingen()], ['geschiedenis', 'Geschiedenis', async () => geschiedenis()], ['poortwachter', '🧭 Poortwachter', async () => poortwachter()],
+    ['meldfilter', '🔕 Meldfilter', meldfilter]],
     params[0] || tab, k => { tab = k; });
   ctx.op('alarm', () => { if (tab === 'geschiedenis') her('geschiedenis'); });
   const log = info.log || [];

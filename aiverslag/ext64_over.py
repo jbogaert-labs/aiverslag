@@ -1,6 +1,7 @@
 # ext64 — ℹ️ Over & updates (Inzicht 64.0): versie, licentie, broncode, Buy Me a Coffee en zelf bijwerken (kern/over.py).
 #  GET  /api/inzicht/over              versie, beheerwijze (zelf/ClusterForge), laatste controle, stand van een update
 #  POST /api/inzicht/over/controleer   nu bij GitHub kijken of er een nieuwere vrijgave is
+#  GET  /api/inzicht/over/log?van=N  live logboek van de lopende of laatste zelfupdate (AIV_DATA/update/zelfupdate.log), vanaf byte N
 #  POST /api/inzicht/over/bijwerken    zelf bijwerken (geblokkeerd onder ClusterForge: het antwoord geeft de stappen daar)
 # Van buitenaf zonder de gekoppelde app: bijwerken niet (kern/web.WAN_ZONDER_APP_NIET).
 # Inhaken: onderaan app.py `import ext64_over; ext64_over.routes(app, guard)`.
@@ -27,6 +28,17 @@ def g_over(req, body):
     return over.info()
 
 
+def g_log(req, body):
+    from kern import over
+    van = (body or {}).get("van") if body else None
+    if van is None:
+        try:
+            van = req.query_params.get("van")
+        except Exception:
+            van = 0
+    return over.livelog(van)
+
+
 def p_controleer(req, body):
     from kern import over
     return over.controleer()
@@ -44,4 +56,4 @@ def routes(app, guard):
         return
     app.state.aiv_ext64_over = True
     from v2 import web as w2
-    w2.registreer(app, guard, {"over": g_over}, {"over/controleer": p_controleer, "over/bijwerken": p_bijwerken})
+    w2.registreer(app, guard, {"over": g_over, "over/log": g_log}, {"over/controleer": p_controleer, "over/bijwerken": p_bijwerken})

@@ -1228,15 +1228,15 @@ def _ext64():
     def upd():
         from . import over
         if over.beheer() == "clusterforge":
-            return _rij("ae_update", "Bijwerken", "ok", "beheerd door ClusterForge (zelf bijwerken staat uit)", "#over")
+            return _rij("ae_update", "Bijwerken", "ok", "beheerd door ClusterForge (zelf bijwerken staat uit)", "#updates")
         unit = any(os.path.exists(os.path.join(d, "aiverslag-update.path")) for d in ("/etc/systemd/system", "/lib/systemd/system"))
         if not unit:
-            return _rij("ae_update", "Bijwerken", "let_op", "aiverslag-update.path ontbreekt: zelf bijwerken werkt niet (installer ext64 opnieuw)", "#over")
+            return _rij("ae_update", "Bijwerken", "let_op", "aiverslag-update.path ontbreekt: zelf bijwerken werkt niet (installer ext64 opnieuw)", "#updates")
         c = (over.info() or {}).get("controle") or {}
         if c.get("ok") and c.get("nieuwer"):
-            return _rij("ae_update", "Bijwerken", "let_op", f"nieuwere versie v{c.get('laatste')} beschikbaar: ℹ️ Over & updates", "#over")
-        return _rij("ae_update", "Bijwerken", "ok", "zelf bijwerken klaar" + (f" (laatst v{c['laatste']})" if c.get("ok") else ""), "#over")
-    return [_veilig("ae_update", "Bijwerken", upd, "#over")]
+            return _rij("ae_update", "Bijwerken", "let_op", f"nieuwere versie v{c.get('laatste')} beschikbaar: 🔄 Updates", "#updates")
+        return _rij("ae_update", "Bijwerken", "ok", "zelf bijwerken klaar" + (f" (laatst v{c['laatste']})" if c.get("ok") else ""), "#updates")
+    return [_veilig("ae_update", "Bijwerken", upd, "#updates")]
 
 
 def _aiwachter():
