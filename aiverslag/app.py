@@ -31,26 +31,55 @@ def services(c):
     except Exception: return set()
 
 V2 = STATIC / "v2" / "index.html"           # ext41: GUI V2 (gebouwd uit gui2/app); GUI=klassiek of ?gui=klassiek → de vorige interface
+GUI_KOEKJE = "aiv_gui"                      # ext67: keuze per browser (schakelaar rechtsboven); wint van GUI in /etc/aiverslag.env
+# ext67: knop rechtsboven in de klassieke interface om terug naar GUI V2 te gaan (de klassieke HTML zelf blijft onaangeroerd)
+KNOP_V2 = ('<a id="aiv-gui-wissel" href="/gui/v2" title="Naar de nieuwe interface (GUI V2); dit wordt je standaard in deze browser" '
+           'style="position:fixed;top:8px;right:8px;z-index:2147483000;padding:5px 10px;border-radius:6px;border:1px solid #3a4a5a;'
+           'background:#0f1a24;color:#9fe0b0;font:600 12px/1.2 ui-monospace,Menlo,Consolas,monospace;text-decoration:none;'
+           'box-shadow:0 2px 8px rgba(0,0,0,.35)">⇄ GUI V2</a>')
 
-@app.get("/", response_class=HTMLResponse)
-def index(r: Request):
-    if V2.exists() and (os.environ.get("GUI") or "v2").lower() != "klassiek" and r.query_params.get("gui") != "klassiek":
-        return FileResponse(V2, headers={"Cache-Control": "no-cache"})
-    return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-store"})
+def gui_keuze(r: Request):
+    """Welke interface op / komt: ?gui= (eenmalig) › koekje van de schakelaar › GUI in de env › v2."""
+    for v in (r.query_params.get("gui"), r.cookies.get(GUI_KOEKJE), os.environ.get("GUI")):
+        if (v or "").lower() in ("v2", "klassiek"):
+            return v.lower()
+    return "v2"
 
-@app.get("/klassiek", response_class=HTMLResponse)
-def klassiek():
+def klassiek_html():
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
     # ext65: in het Engels vertaalt een klein script uit GUI V2 de klassieke interface met dezelfde catalogus
     try:
         b = json.loads((STATIC / "v2" / "build.json").read_text())
-        html = (STATIC / "index.html").read_text(encoding="utf-8")
         if b.get("klassiek") and b.get("taal_en") and "</head>" in html:
-            extra = (f'<meta name="aiv-taal-en" content="/v2/assets/{b["taal_en"]}">'
-                     f'<script src="/v2/assets/{b["klassiek"]}" defer></script>')
-            return HTMLResponse(html.replace("</head>", extra + "</head>", 1), headers={"Cache-Control": "no-store"})
+            html = html.replace("</head>", f'<meta name="aiv-taal-en" content="/v2/assets/{b["taal_en"]}">'
+                                           f'<script src="/v2/assets/{b["klassiek"]}" defer></script></head>', 1)
     except Exception:
         pass
-    return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-store"})
+    if V2.exists() and "</body>" in html:
+        html = html.replace("</body>", KNOP_V2 + "</body>", 1)
+    return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
+@app.get("/", response_class=HTMLResponse)
+def index(r: Request):
+    if V2.exists() and gui_keuze(r) != "klassiek":
+        return FileResponse(V2, headers={"Cache-Control": "no-cache"})
+    return klassiek_html()
+
+@app.get("/klassiek", response_class=HTMLResponse)
+def klassiek():
+    return klassiek_html()
+
+@app.get("/gui/{keuze}")
+def gui_wissel(keuze: str):
+    """ext67: de schakelaar V1/V2. Onthoudt de keuze in deze browser (een jaar) en gaat naar /. Alleen een voorkeur, geen schrijfactie."""
+    from fastapi.responses import RedirectResponse
+    keuze = keuze.lower()
+    if keuze not in ("v2", "klassiek"):
+        raise HTTPException(404)
+    resp = RedirectResponse("/", status_code=303)
+    resp.set_cookie(GUI_KOEKJE, keuze, max_age=365 * 86400, path="/", samesite="lax", httponly=True)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 @app.get("/favicon.ico")
 def favicon():

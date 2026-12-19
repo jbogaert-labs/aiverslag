@@ -320,3 +320,4 @@ details.voorstel{border-bottom:1px solid var(--line);padding:2px 0}
 .stap-c li{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)}.stap-c li:last-child{border-bottom:0}
 .stap-c li .g{flex:1;min-width:0}.stap-c li .g>span{display:block;color:var(--muted);font-size:11.5px;overflow-wrap:anywhere}
 .stap-c li .ic{width:18px;text-align:center;flex:none}
+.gui-wissel{text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}

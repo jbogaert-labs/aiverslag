@@ -412,7 +412,7 @@
 | `WEB_AUTHENTIK_KOP` | tekst | `X-authentik-username` | De kop waarin NPM (forward-auth) de Authentik-gebruiker meegeeft (ext61). |
 | `WEB_PROXY_IPS` | lijst | `—` | Adressen of netten (CIDR) van de reverse proxy (NPM, nginx-cluster) waarvan de Authentik-kop vertrouwd wordt. Gezien als X-Real-IP van de eigen nginx. Leeg = geen (ext61). |
 | `WEB_SCHRIJFLOG` | aan | `1` | Logt elke schrijfactie (POST, PUT, DELETE …) met bron-IP, herkomst en user-agent in de schrijflog (verslag2.db). 0 = niet loggen. |
-| `GUI` | keuze | `v2` | Welke interface op / staat: v2 (de nieuwe) of klassiek (de vorige). De andere blijft bereikbaar op /v2 of /klassiek. Keuzes: v2, klassiek. |
+| `GUI` | keuze | `v2` | Welke interface op / staat: v2 (de nieuwe, standaard) of klassiek (de vorige). De andere blijft bereikbaar op /v2 of /klassiek. De schakelaar rechtsboven (⇄ V1 / ⇄ GUI V2) onthoudt per browser een eigen keuze die hiervoor gaat. Keuzes: v2, klassiek. |
 | `SSE_INTERVAL_S` | kommagetal (s) | `2` | Hoe vaak de live-stroom van de webinterface (/api/events) naar wijzigingen kijkt; begrensd tot 0.5–30, een ongeldige waarde = 2. |
 | `V4_START_CACHE_S` | getal (s) | `20` | Hoe lang de webdienst de gegevens van de startpagina (SOC-dashboard, ook het dreigingsniveau voor de app) in het geheugen houdt. 0 = elke keer opnieuw berekenen. |
 

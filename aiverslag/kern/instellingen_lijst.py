@@ -433,7 +433,7 @@ O("AIV_BMC_URL", "url", "", "over", "Link naar Buy Me a Coffee (https://buymeaco
 O("AIV_BEHEERD_DOOR", "tekst", "", "over", "clusterforge = deze installatie wordt door ClusterForge bijgewerkt: zelf bijwerken staat dan uit en ℹ️ Over toont de stappen in ClusterForge. Ook het bestand /etc/aiverslag.clusterforge doet dat.")
 O("V3_BEHEERDERS", "lijst", "", "bewijs", "Gebruikersnamen van beheerders (komma-gescheiden) naast root, aiverslag en OPN_API_USER: hun aanmeldingen en wijzigingen tellen als eigen beheer, niet als verdacht.")
 O("WEB_SCHRIJFLOG", "aan", "1", "web", "Logt elke schrijfactie (POST, PUT, DELETE …) met bron-IP, herkomst en user-agent in de schrijflog (verslag2.db). 0 = niet loggen.")
-O("GUI", "keuze", "v2", "web", "Welke interface op / staat: v2 (de nieuwe) of klassiek (de vorige). De andere blijft bereikbaar op /v2 of /klassiek.", keuzes=("v2", "klassiek"))
+O("GUI", "keuze", "v2", "web", "Welke interface op / staat: v2 (de nieuwe, standaard) of klassiek (de vorige). De andere blijft bereikbaar op /v2 of /klassiek. De schakelaar rechtsboven (⇄ V1 / ⇄ GUI V2) onthoudt per browser een eigen keuze die hiervoor gaat.", keuzes=("v2", "klassiek"))
 O("SSE_INTERVAL_S", "kommagetal", "2", "web", "Hoe vaak de live-stroom van de webinterface (/api/events) naar wijzigingen kijkt; begrensd tot 0.5–30, een ongeldige waarde = 2.", eenheid="s", bereik=(0.5, 30))
 O("V4_START_CACHE_S", "getal", "20", "web", "Hoe lang de webdienst de gegevens van de startpagina (SOC-dashboard, ook het dreigingsniveau voor de app) in het geheugen houdt. 0 = elke keer opnieuw berekenen.", eenheid="s")
 
