@@ -37,6 +37,13 @@ jobs:
           r=$(sed -n 's/^RELEASE = "\([^"]*\)".*/\1/p' aiverslag/kern/over.py)
           c=$(grep -m1 -oP '^## \[\K[0-9]+\.[0-9]+\.[0-9]+' CHANGELOG.md)
           [ "$r" = "$c" ] || { echo "::error::RELEASE in aiverslag/kern/over.py is $r, CHANGELOG.md says $c"; exit 1; }
+      # WAAROM: bouw_installer.py neemt VERSIE uit kern/over.py, de installer vergelijkt die na het plaatsen met APPVERSIE
+      # uit v2/kern.py. Verschillen ze, dan keurt elke installer zichzelf af en zet hij alles terug (1.7.0 en 1.8.0).
+      - name: installer version (kern/over.py VERSIE) matches APPVERSIE (v2/kern.py)
+        run: |
+          v=$(sed -n 's/^VERSIE = "\([^"]*\)".*/\1/p' aiverslag/kern/over.py)
+          a=$(sed -n 's/^APPVERSIE = "\([^"]*\)".*/\1/p' aiverslag/v2/kern.py)
+          [ -n "$v" ] && [ "$v" = "$a" ] || { echo "::error::VERSIE in aiverslag/kern/over.py is $v, APPVERSIE in aiverslag/v2/kern.py is $a"; exit 1; }
 
   gui:
     runs-on: ubuntu-latest

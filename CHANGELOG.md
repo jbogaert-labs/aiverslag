@@ -5,6 +5,15 @@ All notable changes to AI-verslag. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [1.8.1] — Inzicht 67.0
+
+### Fixed
+- **De installer van 1.7.0 en 1.8.0 werkte op geen enkele server bij.** `kern/over.py` stond nog op Inzicht 64.0, en daaruit
+  haalt `release/bouw_installer.py` de versie die de installer na het plaatsen controleert. De code meldt 67.0, dus de zelftest
+  faalde altijd ("version 67.0 instead of 64.0") en de installer zette alles terug. `over.py` staat nu op 67.0.
+- CI controleert voortaan dat `VERSIE` in `kern/over.py` gelijk is aan `APPVERSIE` in `v2/kern.py`, zodat een vrijgave met een
+  installer die zichzelf afkeurt niet meer kan.
+
 ## [1.8.0] — Inzicht 67.0
 
 ### Added
