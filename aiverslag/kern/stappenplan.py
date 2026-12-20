@@ -8,7 +8,7 @@ import os, re, sys, json, time, sqlite3
 
 from . import BASE, E, EI, aan, werkdb
 
-VERSIE = "64.0"
+VERSIE = "67.0"
 VINK_SLEUTEL = "stappenplan_vink"
 
 # id, ext, naam, manifest van de installer die de fase bevat, wat erin zit (gebouwd)

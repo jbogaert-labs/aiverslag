@@ -20,7 +20,7 @@
 #   python -m kern.instellingen --lijst --taal en                → hetzelfde in het Engels (docs/settings.md)
 import os, re, sys, json, math, time, difflib
 
-VERSIE = "64.0"
+VERSIE = "67.0"
 SCHAKEL_JA = ("1", "ja", "aan", "true", "yes", "on")
 SCHAKEL_NEE = ("0", "nee", "uit", "false", "no", "off")
 BASH_SPECIAAL = re.compile(r"[\s|&;<>()$`\\\"']")       # breekt of verandert een onbeschermde waarde als bash het bestand inleest

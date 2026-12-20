@@ -149,13 +149,15 @@ def uit(tekst):
 
 
 def verzoek_taal(r):
-    """De schermtaal van wie dit verzoek stuurt: de cookie aiv_taal (die zet de GUI), anders Accept-Language (nl → nl, de rest en),
+    """De schermtaal van wie dit verzoek stuurt: de cookie aiv_taal (die zet de GUI), anders Accept-Language (nl → nl, de rest en; geen voorkeur = AIV_TAAL),
     zoals de GUI zelf kiest. Voor wat de server rechtstreeks aan een browser toont (foutpagina's, de koppelpagina van de app)."""
     try:
         c = (r.cookies.get("aiv_taal") or "").strip().lower()
         if c in ("en", "nl"):
             return c
         eerste = (r.headers.get("accept-language") or "").split(",")[0].strip().lower()
+        if not eerste or eerste == "*":                      # geen voorkeur (curl, scripts): de taal van de server (AIV_TAAL)
+            return taal()
         return "nl" if eerste.startswith("nl") else "en"
     except Exception:
         return taal()

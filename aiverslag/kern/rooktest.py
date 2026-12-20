@@ -166,7 +166,10 @@ def _build():
 
 def _sse(basis, koppen, timeout=15):
     """Opent de live-stroom en leest tot het eerste 'hallo'-bericht. Geeft (code, content-type, ontvangen tekst)."""
-    req = urllib.request.Request(basis + "/api/events", headers=dict(koppen, Accept="text/event-stream"))
+    koppen = dict(koppen, Accept="text/event-stream")
+    if _login() and not any(k.lower() == "authorization" for k in koppen):     # achter WEB_USER/WEB_PASS: anders altijd 401
+        koppen["Authorization"] = _login()
+    req = urllib.request.Request(basis + "/api/events", headers=koppen)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             ct, gelezen, t0 = r.headers.get("Content-Type", ""), b"", time.time()

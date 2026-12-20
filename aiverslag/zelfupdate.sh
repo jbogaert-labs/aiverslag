@@ -29,11 +29,21 @@ status() {   # $1 = bezig|klaar|fout, $2 = tekst
 import json, os, sys, time
 p, st, tekst, log = sys.argv[1:5]
 d = {"ts": int(time.time()), "bezig": st == "bezig", "stand": st, "tekst": tekst[:300], "log": log}
-open(p + ".tmp", "w").write(json.dumps(d, ensure_ascii=False)); os.replace(p + ".tmp", p)
+# root schrijft in een map van de dienstgebruiker: nooit een symlink volgen (O_EXCL|O_NOFOLLOW), rename volgt er ook geen
+tmp = p + ".tmp"
+try:
+    os.unlink(tmp)
+except FileNotFoundError:
+    pass
+fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+with os.fdopen(fd, "w") as f:
+    f.write(json.dumps(d, ensure_ascii=False))
+os.replace(tmp, p)
 PY
 }
 
-[ -s "$AANVRAAG" ] || exit 0
+[ -L "$U" ] && { echo "zelfupdate: $U is een symlink, geweigerd" >&2; exit 1; }
+[ -s "$AANVRAAG" ] && [ ! -L "$AANVRAAG" ] || exit 0
 if [ -f /etc/aiverslag.clusterforge ] || grep -qiE '^AIV_BEHEERD_DOOR=.?clusterforge' /etc/aiverslag.env 2>/dev/null; then
   status fout "beheerd door ClusterForge: bijwerken via ClusterForge"; rm -f "$AANVRAAG"; exit 1
 fi
@@ -41,7 +51,14 @@ read -r VERSIE REPO < <("$PY" -c 'import json,re,sys; a=json.load(open(sys.argv[
 assert re.fullmatch(r"\d+\.\d+\.\d+", v) and re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", r); print(v, r)' "$AANVRAAG" 2>/dev/null) \
   || { status fout "ongeldige aanvraag"; rm -f "$AANVRAAG"; exit 1; }
 rm -f "$AANVRAAG"
-mkdir -p "$LIVEMAP" && chmod 755 "$LIVEMAP" && : > "$LIVE" && chmod 644 "$LIVE" || LIVE=/dev/null
+# De repo komt NIET uit de aanvraag (die schrijft de dienstgebruiker): alleen uit /etc/aiverslag.env (root) of de standaard.
+# Anders kan wie de webdienst overneemt een eigen "installer" als root laten draaien.
+VAST=jbogaert-labs/aiverslag
+[ -f /etc/aiverslag.env ] && { R=$(sed -n 's/^AIV_UPDATE_REPO=//p' /etc/aiverslag.env | tail -1 | tr -d "\"' "); [ -n "$R" ] && VAST=${R%/}; }
+if [ "$REPO" != "$VAST" ]; then status fout "aanvraag voor $REPO, ingesteld is $VAST: geweigerd"; exit 1; fi
+# alleen een echte map van root (geen symlink, geen map van de dienstgebruiker), en het oude bestand eerst weg
+mkdir -p "$LIVEMAP" && [ ! -L "$LIVEMAP" ] && [ "$(stat -c %u "$LIVEMAP")" = 0 ] && chmod 755 "$LIVEMAP" \
+  && rm -f "$LIVE" && (set -C; : > "$LIVE") && chmod 644 "$LIVE" || LIVE=/dev/null
 status bezig "downloaden v$VERSIE"
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 BASIS="https://github.com/$REPO/releases/download/v$VERSIE"
