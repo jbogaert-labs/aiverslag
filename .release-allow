@@ -1,0 +1,7 @@
+# Lekscan (release/publiek.py --scan, CI): toegelaten treffers, één regex per regel, getoetst op "pad:regelnummer:regel".
+# Alleen voorbeeldadressen en vaste privébereiken; een echt intern adres (bv. 192.168.10.x) blijft een treffer.
+# Allowed hits for the leak scan: documentation examples and the private ranges themselves only.
+192\.168\.[01]\.[0-9]
+(^|[^0-9.])10\.0\.[0-9]{1,3}\.[0-9]{1,3}
+10\.255\.255\.254
+(10\.0\.0\.0/8|172\.16\.0\.0/12|192\.168\.0\.0/16)

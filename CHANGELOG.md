@@ -5,6 +5,40 @@ All notable changes to AI-verslag. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [1.8.2] — Inzicht 67.0
+
+### Security
+- **Zelf bijwerken nam de repo over uit de aanvraag van de webdienst.** `zelfupdate.sh` draait als root, maar las de
+  GitHub-repo uit `update/aanvraag.json`, en dat bestand schrijft de dienstgebruiker. Wie de webdienst overneemt, kon zo een
+  eigen "installer" als root laten draaien. De repo komt nu alleen nog uit `AIV_UPDATE_REPO` in `/etc/aiverslag.env` (of de
+  standaard `jbogaert-labs/aiverslag`); een andere repo in de aanvraag wordt geweigerd.
+- `zelfupdate.sh` volgt geen symlinks meer in de map `update/` (status.json, aanvraag.json) en schrijft het live logboek alleen
+  in een map van root.
+- **De one-line installer maakte standaard geen weblogin.** Op Enter, of zonder terminal (`curl | bash` in een script), kwam
+  er een server zonder login op het netwerk. Standaard is nu: wel een login (gebruiker `admin`, willekeurig wachtwoord in
+  `/root/aiverslag-login.txt`); `AIV_LOGIN=0` slaat hem bewust over.
+- **Python-pakketten bijgewerkt: 23 bekende kwetsbaarheden weg** (aiohttp 3.14.5, certifi 2026.11.20, dnspython 2.9.2,
+  opentelemetry-api 1.46.1, plus FastAPI 0.168, Starlette 1.10, uvicorn 0.57 en de rest van de groep van Dependabot).
+  `pip-audit -r requirements.txt` meldt niets meer. Getest op Python 3.11 en 3.13, met en zonder weblogin.
+- **CodeQL** (`.github/workflows/codeql.yml`) scant Python, JavaScript en de workflows bij elke PR en elke week; de badge in de
+  README wees naar een workflow die niet bestond.
+- **Lekscan in CI:** `release/publiek.py --scan` loopt bij elke PR (geen interne adressen; eigen namen via het geheim
+  `RELEASE_EIGEN`). Voorbeeldadressen staan in `.release-allow`. Een regel met een voorbeeld én een echt adres glipt niet meer
+  door: wat `.release-allow` toelaat wordt uit de regel geknipt en de rest wordt opnieuw gescand.
+
+### Fixed
+- Stappenplan en instellingen meldden nog Inzicht 64.0; nu 67.0 zoals de rest. `docs/settings.md` en `docs/instellingen.md`
+  opnieuw gegenereerd (de Engelse lijst toonde enkele standaardwaarden nog in het Nederlands).
+- Uitleg van `V3_BEHEER_NAMEN` was te lang om te tonen (288 tekens, grens 260); ingekort in NL en EN.
+- **Bijwerken faalde op elke server met een weblogin.** De rooktest die de installer na het plaatsen draait, stuurde bij de
+  live-stroom (`/api/events`) geen login mee, kreeg 401 en dus zette de installer alles terug. Nieuwe installaties krijgen
+  standaard een login, dus dit trof vooral hen. CI draait de rooktest nu ook met `WEB_USER`/`WEB_PASS`.
+- Weigerpagina's en foutteksten zonder taalvoorkeur (curl, scripts, monitoring) volgen nu de servertaal (`AIV_TAAL`) in plaats
+  van altijd Engels.
+- Het vooraf ingevulde GitHub-issue van 🐞 Crashrapporten is nu in het Engels, zoals de publieke repo (was altijd Nederlands).
+- CI controleert ook dat Stappenplan en Instellingen dezelfde Inzicht-versie tonen als de app.
+- GitHub Actions bijgewerkt (checkout v7, setup-python v7, setup-node v7).
+
 ## [1.8.1] — Inzicht 67.0
 
 ### Fixed

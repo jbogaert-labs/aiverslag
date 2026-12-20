@@ -1,6 +1,6 @@
 # AI-verslag — all settings (/etc/aiverslag.env)
 
-*Made with `python -m kern.instellingen --lijst --taal en` (Inzicht 64.0). 637 settings. Source: `aiverslag/kern/instellingen_lijst.py`. Secret = the value never appears in the web interface or an export. Nederlands: [instellingen.md](instellingen.md).*
+*Made with `python -m kern.instellingen --lijst --taal en` (Inzicht 67.0). 637 settings. Source: `aiverslag/kern/instellingen_lijst.py`. Secret = the value never appears in the web interface or an export. Nederlands: [instellingen.md](instellingen.md).*
 
 
 ## OPNsense: API, keys, aliases and logs
@@ -44,7 +44,7 @@
 
 | Setting | Type | Default | Explanation |
 |---|---|---|---|
-| `NETWORK_NOTES` | text | `<ingebouwde netwerkbeschrijving>` | Description of your network that the AI gets as context in every v1 prompt; replaces the built-in text. Your knowledge rules are always added. |
+| `NETWORK_NOTES` | text | `<built-in network description>` | Description of your network that the AI gets as context in every v1 prompt; replaces the built-in text. Your knowledge rules are always added. |
 | `OLLAMA` | url | `http://127.0.0.1:11434` | Address of the Ollama server for all AI calls, the self-test, Task manager and the check of the small model. No / at the end. |
 | `MODEL` | text | `qwen3.5:9b` | Large AI model in Ollama for the hourly analysis, and for investigation, hunting and chat when INV_MODEL and CHAT_MODEL are empty. Note: the default differs (qwen2.5:7b for hunting, investigation, summary and chat). |
 | `MODEL_KLEIN` | text | `qwen3.5:4b` | Small model for simple phases (MODEL_KLEIN_FASES); if it gives no usable answer, again with the large model. Empty = off. Note: without this key the AI analyst takes MODEL. |
@@ -53,7 +53,7 @@
 | `ANALYSE_BATCH_KLEIN` | number (items) | `5` | At most this many findings per call when the category analysis runs on the small model (ext48): long answers make the small model fail more often, and then the whole question goes again to the large model. 0 = follow ANALYSE_BATCH. |
 | `MODEL_KLEIN_FORCE` | on/off | `0` | 1 = never switch the small model off automatically. Otherwise the analysis switches it off permanently once, after 6+ calls, it turns out not to be clearly faster than the large model. *(only 1 = on)* |
 | `INV_MODEL` | text | `<MODEL>` | Model for investigation, hunting, status summary and chat (unless CHAT_MODEL), and the large model of the AI analyst (unless V5_ANALIST_MODEL). Empty = MODEL. |
-| `CHAT_MODEL` | text | `<INV_MODEL, anders MODEL>` | Model for the chat and for the focus and exploration questions of the hunt. Empty = INV_MODEL, and if that is empty too, MODEL. |
+| `CHAT_MODEL` | text | `<INV_MODEL, else MODEL>` | Model for the chat and for the focus and exploration questions of the hunt. Empty = INV_MODEL, and if that is empty too, MODEL. |
 | `CHAT_STEPS` | number (steps) | `6` | Maximum number of steps (tool calls plus answer) per chat question, also for focus and exploration questions; in the last step the AI must answer. At least 1. *(empty = error at startup; invalid = error at startup)* |
 | `LLM_TIMEOUT` | decimal (s) | `300` | Time limit for one AI call to Ollama, unless the caller passes its own limit (e.g. the briefing). Must be greater than 0: 0 makes every AI call fail. |
 | `LLM_KEEP` | text | `65m` | How long Ollama keeps the model loaded after a call (Ollama duration, e.g. 65m or 2h); shorter values of calls are extended to this, so the model stays warm between runs. 0 = off. |
@@ -232,7 +232,7 @@
 | `V3_BEHEER_AAN` | on/off | `1` | Management devices (your Proxmox nodes, Zabbix, ClusterForge, this server) no longer get an incident signal for the claims that belong to their role; C2, malware, phishing and list IPs keep counting. 0 = off (ext58). |
 | `V3_BEHEER` | text | `—` | Own management devices with their allowed claims: "10.0.0.14=scan_intern,lateraal; 10.0.5.0/24=gedrag". Claims: scan_intern, lateraal, spam, exfiltratie, gedrag, nieuwe_app, beacon (ext58). |
 | `V3_BEHEER_ALIASSEN` | text | `Proxmox_nodes=spam,scan_intern,lateraal` | OPNsense aliases whose addresses are management devices, with their claims; read only via the API. "geen" = no aliases (ext58). |
-| `V3_BEHEER_NAMEN` | text | `nginx,haproxy,traefik,caddy,npm,proxy,reverseproxy=scan_i…` | Devices recognised by a word in their name, alias or description, with their claims. By default: reverse proxies talk to many internal backends as part of their job and no longer raise an internal-scan or lateral-movement incident for that; C2, malware and blocklisted IPs still count. "geen" = off. |
+| `V3_BEHEER_NAMEN` | text | `nginx,haproxy,traefik,caddy,npm,proxy,reverseproxy=scan_i…` | Devices recognised by a word in their name, alias or description, with their claims. By default: reverse proxies talk to many internal backends and no longer raise an internal-scan or lateral-movement incident for that; C2, malware and blocklisted IPs still count. "geen" = off. |
 | `V3_BEHEER_TTL_U` | number (h) | `6` | Every how many hours the content of those aliases is fetched again; if that fails, the previous content stays valid (ext58). |
 | `V3_BEHEER_ZELF` | on/off | `1` | This server itself may scan internally and make new internal connections (discovery, monitoring). 0 = this server counts normally too (ext58). |
 | `V3_BEHEERDERS` | list | `—` | User names of administrators (comma-separated) next to root, aiverslag and OPN_API_USER: their logins and changes count as own management, not as suspicious. |
@@ -273,7 +273,7 @@
 | `V4` | on/off | `1` | Main switch for the v4 steps of the 10-minute task: ARP, firmware, audit, domain checks, feeds, EPSS, briefing and the v4 detections (also those of switch/AP). 0 = all those steps drop out. |
 | `V4_INTEL` | on/off | `1` | Synchronise threat feeds (KEV, abuse.ch, OpenPhish, Spamhaus, HIBP …) and look them up in the evidence model. 0 = download nothing more; the v4 detections and AI prompts still use what is already in intel.db. |
 | `V4_FEED_*` | on/off | `1` | One threat feed on/off; 0 = no longer synchronise (what is already in intel.db keeps counting). * = KEV, EXPLOITDB, URLHAUS, THREATFOX, FEODO, OPENPHISH, PHISHINGARMY, DROP, ET, TOR, HIBP or SSLBL. |
-| `V4_URL_*` | url | `<ingebouwde URL van die feed>` | Another download URL for one feed, with the same format; empty = the built-in source. * = KEV, EXPLOITDB, URLHAUS, THREATFOX, FEODO, OPENPHISH, PHISHINGARMY, DROP, ET, TOR, HIBP or SSLBL (EPSS: see V4_URL_EPSS). |
+| `V4_URL_*` | url | `<built-in URL of that feed>` | Another download URL for one feed, with the same format; empty = the built-in source. * = KEV, EXPLOITDB, URLHAUS, THREATFOX, FEODO, OPENPHISH, PHISHINGARMY, DROP, ET, TOR, HIBP or SSLBL (EPSS: see V4_URL_EPSS). |
 | `V4_BEWAAR_*` | decimal (d) | `<THREATFOX 30, OPENPHISH 14, andere 0>` | Days an IOC stays after it disappeared from the feed; 0 = replace everything at every sync. * = URLHAUS, THREATFOX, FEODO, OPENPHISH, PHISHINGARMY, ET, TOR or SSLBL (network blocks, such as DROP, are always replaced). |
 | `V4_INTEL_FACTOR` | decimal | `1` | Multiplies the update interval of every feed (6 h to 7 d, fixed per feed): 2 = half as often, 0.5 = twice as often, 0 = every round. After a failed download a separate, shorter waiting time applies. |
 | `V4_INTEL_MAX_S` | number (s) | `240` | Time budget for one synchronisation round of the feeds; what is still due after that moves to the next round of the 10-minute task. |
@@ -404,7 +404,7 @@
 | `WEB_USER` | text · secret | `—` | User name for an HTTP login (Basic) on the whole web service, only together with WEB_PASS. Service worker, manifest, alert buttons, paired app and Zenarmor push keep working. |
 | `WEB_PASS` | text · secret | `—` | Password for WEB_USER; empty = no login. |
 | `WEB_CSRF_KOP` | on/off | `1` | Requires the header X-Requested-With: aiverslag on every write action (protection against CSRF without login). 0 = do not require; the same-origin check stays. |
-| `WEB_CSP` | text | `<ingebouwde CSP>` | Own Content-Security-Policy for all answers of the web service. Empty = the built-in strict policy, 0 = no CSP header. |
+| `WEB_CSP` | text | `<built-in CSP>` | Own Content-Security-Policy for all answers of the web service. Empty = the built-in strict policy, 0 = no CSP header. |
 | `WEB_WAN` | choice | `lezen` | What a visitor from outside (Cloudflare tunnel or public address) may do. lezen = read, write only with the paired app · app = everything only with the app · open = everyone everything (as before ext48). At home and via VPN nothing changes. Choices: lezen, app, open. |
 | `WEB_LAN_NETTEN` | list | `—` | Extra networks (CIDR) that count as your own network for WEB_WAN, e.g. a public IPv6 prefix of your LAN. Private addresses, 100.64.0.0/10 (VPN) and the server itself always count as own network. |
 | `WEB_WAN_IPS` | list | `—` | Addresses or networks (CIDR) that always count as outside for WEB_WAN, e.g. a proxy on the LAN that passes public traffic without a Cloudflare header. |
@@ -460,7 +460,7 @@
 | `V5_ANALIST_MAX_TOKENS` | number (tokens) | `24000` | Token budget per run (question + answer of all AI calls together), at least 2000. After 75 % collection stops; if it is used up entirely, there is no final story. |
 | `V5_ANALIST_MAX_API` | number (calls) | `40` | Maximum number of OPNsense API calls per run (live tools such as states, insight, vpn, pcap), at least 1. After 75 % collection stops; tools that would exceed it are refused. |
 | `V5_ANALIST_STAPPEN` | number (steps) | `6` | How many times the AI may choose tools itself per run, after the mandatory checks of the playbook. Limited between 0 and 12; 0 = only the playbook checks. |
-| `V5_ANALIST_MODEL_KLEIN` | text | `<MODEL_KLEIN, anders MODEL, anders qwen3.5:9b>` | Ollama model for the hypotheses and the choice of tools. Empty = MODEL_KLEIN, otherwise MODEL, otherwise qwen3.5:9b. |
+| `V5_ANALIST_MODEL_KLEIN` | text | `<MODEL_KLEIN, else MODEL, else qwen3.5:9b>` | Ollama model for the hypotheses and the choice of tools. Empty = MODEL_KLEIN, otherwise MODEL, otherwise qwen3.5:9b. |
 | `V5_ANALIST_MODEL` | text | `<INV_MODEL, otherwise MODEL, otherwise the small analyst …` | Ollama model for the final story (claims with evidence and the summary). Empty = INV_MODEL, otherwise MODEL, otherwise the small analyst model. |
 | `V5_ANALIST_CTX` | number (tokens) | `12288` | Context window (num_ctx) Ollama gets with every AI call of the analyst. Larger = more text fits in, but it needs more GPU memory. |
 | `V5_ANALIST_PREDICT_KLEIN` | number (tokens) | `700` | Maximum length of the AI answer (num_predict) when drafting the hypotheses. Too low = the answer is cut off and the run continues without hypotheses. |
@@ -772,5 +772,5 @@
 | `AIV_SYSTEMD` | path · internal | `/etc/systemd/system` | Folder checked (besides /lib and /usr/lib/systemd/system) for whether a systemd unit exists; test hook. |
 | `AIV_SYSTEMD_RUN` | path · internal | `/run/systemd/system` | If this folder exists, systemd is running and the web service starts runs, the 10-minute task and the worker via systemd; otherwise as its own process. Test hook. |
 | `AIV_MEET_BRON` | text · internal | `?` | Process name in the performance measurements for processes that don't name themselves (web, run, worker and cli do). |
-| `INZ_NU` | number · internal | `<echte tijd>` | Test hook: a fixed Unix time (seconds) that Insight and the V5 queue use as 'now'. Empty = the real clock. Never set on the real server. |
+| `INZ_NU` | number · internal | `<real time>` | Test hook: a fixed Unix time (seconds) that Insight and the V5 queue use as 'now'. Empty = the real clock. Never set on the real server. |
 | `INZ_GEO_TEST` | text · internal | `—` | Test hook: any non-empty value (including 0) allows country and ASN files with fewer than 1000 IPv4 ranges, which are otherwise rejected as an error. |

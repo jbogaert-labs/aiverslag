@@ -16,7 +16,7 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ALTIJD = [".git/", ".claude/", "CLAUDE.md", ".env", ".env.*", "*.pem", "*.key", ".github/workflows/", ".github/public-workflows/",
-          ".publicignore", ".release-allow"]
+          ".publicignore", ".release-allow", ".release-eigen"]
 # zoals blocked_patterns in publish-to-public.yml (de standaard van de herbruikbare workflow)
 SCAN = re.compile(r"(^|[^0-9])(10\.[0-9]{1,3}|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9]{1,3}\.[0-9]{1,3}|192\.168\.(?!1\.|0\.)[0-9]{1,3}\.(?![0-9])")
 # eigen namen (domein, hostnamen, gebruikersnaam) staan in .release-eigen: dat bestand gaat zelf nooit naar de publieke repo
@@ -78,7 +78,8 @@ def bestanden(repo=REPO, ref=None):
 
 
 def scan(repo=REPO, rels=None):
-    """Treffers [(pad, regelnummer, regel)] van SCAN die geen regel van .release-allow toelaat (zoals grep -vEf)."""
+    """Treffers [(pad, regelnummer, regel)] van SCAN of .release-eigen die overblijven nadat elke regex uit .release-allow uit
+    "pad:regelnummer:regel" is weggeknipt."""
     allow = []
     p = os.path.join(repo, ".release-allow")
     if os.path.exists(p):
@@ -94,8 +95,12 @@ def scan(repo=REPO, rels=None):
             continue                                  # binair (grep -I)
         for n, regel in enumerate(data.decode("utf-8", "replace").split("\n"), 1):
             if SCAN.search(regel) or (eigen and eigen.search(regel)):
-                volledig = f"{rel}:{n}:{regel}"
-                if not any(a.search(volledig) for a in allow):
+                # wat .release-allow toelaat wordt uit de regel geknipt; blijft er nog een treffer over, dan telt die
+                # (een echt adres naast een voorbeeld op dezelfde regel glipt zo niet meer door)
+                rest = f"{rel}:{n}:{regel}"
+                for a in allow:
+                    rest = a.sub(" ", rest)
+                if SCAN.search(rest) or (eigen and eigen.search(rest)):
                     treffers.append((rel, n, regel.strip()[:160]))
     return treffers
 

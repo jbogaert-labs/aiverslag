@@ -3,7 +3,7 @@
 // ingevuld issue; het volledige rapport voeg je zelf toe). Niets verlaat de server zonder dat jij op een knop drukt.
 import { h } from '../core/dom.js';
 import { get, post } from '../core/api.js';
-import { rel, volledig } from '../core/fmt.js';
+import { rel, volledig, datum } from '../core/fmt.js';
 import { card, hd, tag, fout, callout, kpi, empty } from '../ui/kaart.js';
 import { bevestig } from '../ui/dialoog.js';
 import { toast } from '../ui/toast.js';
@@ -21,18 +21,19 @@ function download(naam, tekst) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-/** Een vooraf ingevuld GitHub-issue. De URL blijft kort (± 6000 tekens): de volledige stacktraces horen in het geëxporteerde bestand. */
+/** Een vooraf ingevuld GitHub-issue, altijd in het Engels (de taal van de publieke repo, ook bij een Nederlandse interface).
+ *  De URL blijft kort (± 6000 tekens): de volledige stacktraces horen in het geëxporteerde bestand. */
 export function issueUrl(repo, sys, fouten = []) {
   const f = fouten[0];
   const titel = f ? `Crash: ${f.soort}: ${String(f.tekst || '').slice(0, 90)}` : 'Bug: ';
   const tb = f ? String(f.tb || '').split('\n').slice(-14).join('\n') : '';
   const body = [
-    '### Wat gebeurde er?', '', '<!-- Beschrijf wat je deed en wat je verwachtte. -->', '',
-    '### Omgeving', '', `- aiverslag: v${sys.versie}`, `- Python: ${sys.python}`, `- systeem: ${sys.os} (${sys.machine})`, `- bijgewerkt door: ${sys.beheer}`, '',
-    f ? '### Fout' : '', f ? '' : null, f ? `- bron: ${f.bron}${f.plek ? ' · ' + f.plek : ''} · ${f.n}× · laatst ${volledig(f.laatst * 1000)}` : null,
+    '### What happened?', '', '<!-- Describe what you did and what you expected. -->', '',
+    '### Environment', '', `- aiverslag: v${sys.versie}`, `- Python: ${sys.python}`, `- system: ${sys.os} (${sys.machine})`, `- updated by: ${sys.beheer}`, '',
+    f ? '### Error' : '', f ? '' : null, f ? `- source: ${f.bron}${f.plek ? ' · ' + f.plek : ''} · ${f.n}× · last ${(datum(f.laatst) || new Date()).toISOString().slice(0, 16).replace('T', ' ')} UTC` : null,
     f ? '' : null, f ? '```' : null, f ? tb.slice(-3500) : null, f ? '```' : null, '',
-    fouten.length > 1 ? `Nog ${fouten.length - 1} andere fout(en): zie het bijgevoegde crashrapport.` : null,
-    '<!-- Sleep het geëxporteerde crashrapport (.md) in dit venster om het toe te voegen. -->',
+    fouten.length > 1 ? `${fouten.length - 1} more error(s): see the attached crash report.` : null,
+    '<!-- Drag the exported crash report (.md) into this window to attach it. -->',
   ].filter(x => x !== null).join('\n');
   return `https://github.com/${repo || 'jbogaert-labs/aiverslag'}/issues/new?` + new URLSearchParams({ title: titel, body, labels: 'bug' }).toString();
 }

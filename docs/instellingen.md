@@ -1,6 +1,6 @@
 # AI-verslag — alle instellingen (/etc/aiverslag.env)
 
-*Gemaakt met `python -m kern.instellingen --lijst` (Inzicht 64.0). 637 instellingen. Bron: `aiverslag/kern/instellingen_lijst.py`. Geheim = de waarde komt nooit in de webinterface of een export. English: [settings.md](settings.md).*
+*Gemaakt met `python -m kern.instellingen --lijst` (Inzicht 67.0). 637 instellingen. Bron: `aiverslag/kern/instellingen_lijst.py`. Geheim = de waarde komt nooit in de webinterface of een export. English: [settings.md](settings.md).*
 
 
 ## OPNsense: API, sleutels, aliassen en logs
@@ -232,7 +232,7 @@
 | `V3_BEHEER_AAN` | aan | `1` | Beheertoestellen (je Proxmox-nodes, Zabbix, ClusterForge, deze server) krijgen voor de claims die bij hun rol horen geen incidentsignaal meer; C2, malware, phishing en lijst-IP's blijven tellen. 0 = uit (ext58). |
 | `V3_BEHEER` | tekst | `—` | Eigen beheertoestellen met hun toegestane claims: "10.0.0.14=scan_intern,lateraal; 10.0.5.0/24=gedrag". Claims: scan_intern, lateraal, spam, exfiltratie, gedrag, nieuwe_app, beacon (ext58). |
 | `V3_BEHEER_ALIASSEN` | tekst | `Proxmox_nodes=spam,scan_intern,lateraal` | OPNsense-aliassen waarvan de adressen beheertoestellen zijn, met hun claims; alleen lezen via de API. "geen" = geen aliassen (ext58). |
-| `V3_BEHEER_NAMEN` | tekst | `nginx,haproxy,traefik,caddy,npm,proxy,reverseproxy=scan_i…` | Toestellen herkend aan een woord in hun naam, alias of beschrijving, met hun claims. Standaard: reverse proxy's spreken voor hun werk veel interne backends aan en maken daarvoor geen interne-scan- of laterale-bewegingsincident meer; C2, malware en lijst-IP's blijven tellen. "geen" = uit. |
+| `V3_BEHEER_NAMEN` | tekst | `nginx,haproxy,traefik,caddy,npm,proxy,reverseproxy=scan_i…` | Toestellen herkend aan een woord in naam, alias of beschrijving, met hun claims. Standaard: reverse proxy's spreken veel interne backends aan en geven geen interne-scan- of laterale-bewegingsincident meer; C2, malware en lijst-IP's tellen wel. "geen" = uit. |
 | `V3_BEHEER_TTL_U` | getal (u) | `6` | Om de hoeveel uur de inhoud van die aliassen opnieuw opgehaald wordt; lukt het niet, dan blijft de vorige inhoud gelden (ext58). |
 | `V3_BEHEER_ZELF` | aan | `1` | Deze server zelf mag intern scannen en nieuwe interne verbindingen maken (ontdekking, bewaking). 0 = ook deze server telt gewoon (ext58). |
 | `V3_BEHEERDERS` | lijst | `—` | Gebruikersnamen van beheerders (komma-gescheiden) naast root, aiverslag en OPN_API_USER: hun aanmeldingen en wijzigingen tellen als eigen beheer, niet als verdacht. |

@@ -3,7 +3,8 @@
 #  - ruff: only real errors (pyflakes + syntax, see ruff.toml), no style rules
 #  - every shell script passes bash -n
 #  - the committed GUI V2 build (aiverslag/static/v2) matches gui2/app/src
-#  - the web service starts and kern.rooktest passes against it (no OPNsense or Ollama needed)
+#  - the web service starts and kern.rooktest passes against it, with and without a web login (no OPNsense or Ollama needed)
+#  - leak scan: no internal addresses or own names (release/publiek.py --scan, examples in .release-allow)
 name: ci
 
 on:
@@ -23,8 +24,8 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - run: pip install ruff==0.16.9
@@ -41,15 +42,28 @@ jobs:
       # uit v2/kern.py. Verschillen ze, dan keurt elke installer zichzelf af en zet hij alles terug (1.7.0 en 1.8.0).
       - name: installer version (kern/over.py VERSIE) matches APPVERSIE (v2/kern.py)
         run: |
-          v=$(sed -n 's/^VERSIE = "\([^"]*\)".*/\1/p' aiverslag/kern/over.py)
           a=$(sed -n 's/^APPVERSIE = "\([^"]*\)".*/\1/p' aiverslag/v2/kern.py)
-          [ -n "$v" ] && [ "$v" = "$a" ] || { echo "::error::VERSIE in aiverslag/kern/over.py is $v, APPVERSIE in aiverslag/v2/kern.py is $a"; exit 1; }
+          rc=0
+          # over.py: de installer; stappenplan.py en instellingen.py: wat Stappenplan en Instellingen tonen (stonden in 1.8.1 nog op 64.0)
+          for f in aiverslag/kern/over.py aiverslag/kern/stappenplan.py aiverslag/kern/instellingen.py; do
+            v=$(sed -n 's/^VERSIE = "\([^"]*\)".*/\1/p' "$f")
+            [ -n "$v" ] && [ "$v" = "$a" ] || { echo "::error::VERSIE in $f is $v, APPVERSIE in aiverslag/v2/kern.py is $a"; rc=1; }
+          done
+          exit $rc
+      # Lekscan: geen interne adressen of eigen namen in deze publieke repo. Voorbeeldadressen staan in .release-allow.
+      # Eigen namen (domein, hostnamen) staan NIET in de repo: zet ze als regex per regel in het geheim RELEASE_EIGEN.
+      - name: leak scan (internal addresses, own names)
+        env:
+          RELEASE_EIGEN: ${{ secrets.RELEASE_EIGEN }}
+        run: |
+          if [ -n "$RELEASE_EIGEN" ]; then printf '%s\n' "$RELEASE_EIGEN" > .release-eigen; fi
+          python3 release/publiek.py --scan
 
   gui:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: build GUI V2
@@ -61,11 +75,17 @@ jobs:
             echo "::error::aiverslag/static/v2 is out of date: run python3 gui2/app/bouw.py and commit the result"; exit 1; }
 
   smoke:
+    name: smoke (${{ matrix.python }}${{ matrix.login && ', login' || '' }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         python: ["3.11", "3.13"]
+        login: [""]
+        include:
+          # nieuwe installaties krijgen standaard een weblogin: de rooktest moet ook dan slagen (de installer draait hem na elke update)
+          - python: "3.13"
+            login: "1"
     env:
       OPN_URL: https://127.0.0.1:9
       OPN_KEY: ci
@@ -76,20 +96,25 @@ jobs:
       WEB_HOSTS: 127.0.0.1
       AIV_TIJDENS_INSTALLATIE: "1"
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
           cache: pip
       - name: compile
         run: python -m compileall -q aiverslag release gui2
       - run: pip install -r requirements.txt
+      - name: web login (WEB_USER/WEB_PASS)
+        if: matrix.login == '1'
+        run: |
+          echo "WEB_USER=ci" >> "$GITHUB_ENV"
+          echo "WEB_PASS=$(python -c 'import secrets; print(secrets.token_urlsafe(18))')" >> "$GITHUB_ENV"
       - name: start the web service
         working-directory: aiverslag
         run: |
           mkdir -p "$AIV_DATA"
           nohup python -m uvicorn app:app --host 127.0.0.1 --port 8088 > "$AIV_DATA/uvicorn.log" 2>&1 &
-          for i in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:8088/ && exit 0; sleep 1; done
+          for i in $(seq 60); do curl -sf -o /dev/null ${WEB_USER:+-u "$WEB_USER:$WEB_PASS"} http://127.0.0.1:8088/ && exit 0; sleep 1; done
           cat "$AIV_DATA/uvicorn.log"; exit 1
       - name: rooktest
         working-directory: aiverslag

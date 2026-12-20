@@ -26,7 +26,7 @@
 # Environment variables:
 #   AIVERSLAG_VERSION    a release tag such as v1.4.0 (default: the latest release)
 #   AIV_TAAL             language of a new install: en or nl (default: ask; Enter = en, or nl with a Dutch system language)
-#   AIV_LOGIN            1: web login on a new install; 0: none (default: ask, Enter = no login)
+#   AIV_LOGIN            1: web login on a new install; 0: none (default: ask, Enter = create the login)
 #   AIV_NGINX            0: no nginx/HTTPS (the web service listens on 127.0.0.1:8088 only)
 #   AIV_OLLAMA           1: also install Ollama on this machine and pull the model
 #   OLLAMA               address of an Ollama server on your network, e.g. http://192.0.2.20:11434
@@ -260,7 +260,7 @@ main() {
     if [ -z "$login" ]; then
       printf '\n  Without a web login, everyone on your network who can reach this server can open AI-verslag.\n'
       printf '  You can add one later: WEB_USER and WEB_PASS in %s, then systemctl restart aiverslag-web.\n\n' "$ENVF"
-      if ask_yes "Create a web login now (user admin, random password)? [y/N] " n; then login=1; else login=0; fi
+      if ask_yes "Create a web login now (user admin, random password)? [Y/n] " y; then login=1; else login=0; fi
     fi
     if [ "$ollama_local" != 1 ] && [ -z "$ollama_url" ]; then
       printf '\n  The AI reports need an Ollama server: on this machine, or one on your network (e.g. Lokale AI).\n\n'
