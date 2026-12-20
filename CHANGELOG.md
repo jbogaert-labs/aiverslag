@@ -17,6 +17,9 @@ All notable changes to AI-verslag. Versions follow [Semantic Versioning](https:/
   incident title.
 - Task manager opened in 3 to 6 seconds: GPU (`nvidia-smi`), Ollama and service checks now run side by side, and an absent GPU or
   unreachable Ollama is remembered for a while instead of being asked again on every refresh.
+- **Exposure: a floating rule without an interface is no longer a "WAN rule".** OPNsense applies such a rule on every interface;
+  only when a port forward points to the same destination is it exposure from outside. Internal rules like "any → ClusterForge
+  tcp/8080" no longer show up with "0 connections in 30 days, close it?".
 - cloudflared noise (a UDP session closing after a while without traffic, "datagram handler … no recent network activity") is no
   longer a finding; real tunnel errors still are.
 
