@@ -13,12 +13,14 @@ _L = threading.Lock()
 _C = {}
 
 
-def cached(key, ttl, fn):
+def cached(key, ttl, fn, ttl_leeg=None):
+    """ttl_leeg: zo lang bewaren als fn niets vond (geen GPU, Ollama onbereikbaar), zodat niet elke ververs-ronde opnieuw wacht."""
     with _L:
         v = _C.get(key)
-        if v and time.time() - v[0] < ttl: return v[1]
+        if v and time.time() - v[0] < v[2]: return v[1]
     r = fn()
-    with _L: _C[key] = (time.time(), r)
+    leeg = not (r[0] if isinstance(r, tuple) else r)
+    with _L: _C[key] = (time.time(), r, ttl_leeg if (leeg and ttl_leeg) else ttl)
     return r
 
 
@@ -63,7 +65,13 @@ def diensten():
 
 def lokaal():
     import psutil
-    g, gp = cached("gpu", 2, gpu)
+    from concurrent.futures import ThreadPoolExecutor
+    # nvidia-smi (2x tot 3 s), Ollama (tot 2 s) en systemctl (7x) naast elkaar in plaats van na elkaar: Taakbeheer opende in 3-6 s
+    with ThreadPoolExecutor(3) as ex:
+        f_gpu = ex.submit(cached, "gpu", 2, gpu, 300)
+        f_oll = ex.submit(cached, "ollama", 3, ollama, 30)
+        f_dst = ex.submit(cached, "diensten", 5, diensten)
+    g, gp = f_gpu.result()
     procs = []
     for p in psutil.process_iter(["pid", "ppid", "name", "username", "cpu_percent", "memory_percent", "memory_info", "status",
                                   "num_threads", "cmdline", "create_time", "nice"]):
@@ -83,7 +91,7 @@ def lokaal():
             "cpu": psutil.cpu_percent(), "per": psutil.cpu_percent(percpu=True), "load": list(os.getloadavg()),
             "mem": {"total": vm.total, "used": vm.total - vm.available, "pct": vm.percent, "cache": getattr(vm, "cached", 0)},
             "swap": {"total": sw.total, "used": sw.used, "pct": sw.percent}, "uptime": int(time.time() - psutil.boot_time()),
-            "temps": temps, "gpu": g, "ollama": cached("ollama", 3, ollama), "diensten": cached("diensten", 5, diensten), "procs": procs}
+            "temps": temps, "gpu": g, "ollama": f_oll.result(), "diensten": f_dst.result(), "procs": procs}
 
 
 def mb(x):

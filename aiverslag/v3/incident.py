@@ -98,12 +98,17 @@ def signalen(c, c1, bron, oordelen=None):
             sig = {"id": f"dc:{r['dev']}:{r['ip']}:uit", "bron": "meting", "soort": "c2", "fase": "c2", "dev": r["dev"], "doel": r["ip"],
                    "titel": f"Verbinding met {r['ip']}:{r['poort']} ({feeds.label(lijsten)})", "ts": r["laatst"], "eerst": r["eerst"],
                    "ernst": 9, "vertrouwen": 8.0, "bewijs": [hoofd]}
+            _, up, down = bron.volume(r["dev"], r["ip"])
+            if down == 0 and up < 1024:                     # poging zonder antwoord: geen C2-verbinding gemeten
+                sig["vertrouwen"] = 4.0
+                sig["titel"] += " (zonder antwoord)"
+                sig["bewijs"].append(bewijs.info("pf", f"geen antwoord van {r['ip']} ({up} B weg, 0 B terug)", ref=f"vol:{r['dev']}:{r['ip']}"))
             if r["dev"] in bron.p2p:
                 # ext40: een P2P-toestel raakt vanzelf lijst-IP's als peer — vroeger daarom géén signaal, zodat een besmette torrent-pc
                 # nooit een incident werd. Nu: signaal met vertrouwen 5 en de P2P-tegenstem als bewijs; poort en volume schuiven het
                 # (C2-poort of baken-achtig contact → hoger, P2P-poort of veel data → lager).
                 delta, uitleg = bron.p2p_nuance(r["dev"], dict(r))
-                sig["vertrouwen"] = max(3.0, min(7.0, 5.0 - delta))
+                sig["vertrouwen"] = min(sig["vertrouwen"], max(3.0, min(7.0, 5.0 - delta)))
                 sig["p2p"] = True
                 sig["titel"] += " vanaf een P2P-toestel"
                 tg = bron.p2p_tegen(r["dev"], "c2")

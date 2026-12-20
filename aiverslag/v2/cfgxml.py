@@ -224,11 +224,19 @@ def lees(pad):
         soort = (_t(el, "type") or _t(el, "action") or "pass").lower()
         if soort != "pass" or _uit(el):
             continue
-        if not is_wan(_t(el, "interface")):
+        ifs = (_t(el, "interface") or "").strip()
+        if not is_wan(ifs):
             continue
         if _t(el, "associated-rule-id"):
             continue
         dst = el.find("destination")
+        if not ifs:
+            # zwevende regel zonder interface (= alle interfaces): alleen blootstelling als er ook een port-forward naar die bestemming
+            # bestaat; anders is het intern verkeer (bv. any → ClusterForge:8080) en geen WAN-regel
+            doelen = {_net_ip(x).lower() for x in (_tokens(_adres(dst) if dst is not None else (_t(el, "destination_net") or "any"),
+                                                           out["aliassen"]) or [])}
+            if not any((f.get("doel") or "").lower() in doelen for f in out["forwards"]):
+                continue
         poort = poort_tekst(_t(dst, "port") if dst is not None else _t(el, "destination_port"), out["aliassen"])
         bestemming = _adres(dst) if dst is not None else (_t(el, "destination_net") or "any")
         bron = _adres(el.find("source")) if el.find("source") is not None else (_t(el, "source_net") or "any")
