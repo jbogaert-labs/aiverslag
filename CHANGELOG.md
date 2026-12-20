@@ -8,121 +8,122 @@ All notable changes to AI-verslag. Versions follow [Semantic Versioning](https:/
 ## [1.8.2] — Inzicht 67.0
 
 ### Security
-- **Zelf bijwerken nam de repo over uit de aanvraag van de webdienst.** `zelfupdate.sh` draait als root, maar las de
-  GitHub-repo uit `update/aanvraag.json`, en dat bestand schrijft de dienstgebruiker. Wie de webdienst overneemt, kon zo een
-  eigen "installer" als root laten draaien. De repo komt nu alleen nog uit `AIV_UPDATE_REPO` in `/etc/aiverslag.env` (of de
-  standaard `jbogaert-labs/aiverslag`); een andere repo in de aanvraag wordt geweigerd.
-- `zelfupdate.sh` volgt geen symlinks meer in de map `update/` (status.json, aanvraag.json) en schrijft het live logboek alleen
-  in een map van root.
-- **De one-line installer maakte standaard geen weblogin.** Op Enter, of zonder terminal (`curl | bash` in een script), kwam
-  er een server zonder login op het netwerk. Standaard is nu: wel een login (gebruiker `admin`, willekeurig wachtwoord in
-  `/root/aiverslag-login.txt`); `AIV_LOGIN=0` slaat hem bewust over.
-- **Python-pakketten bijgewerkt: 23 bekende kwetsbaarheden weg** (aiohttp 3.14.5, certifi 2026.11.20, dnspython 2.9.2,
-  opentelemetry-api 1.46.1, plus FastAPI 0.168, Starlette 1.10, uvicorn 0.57 en de rest van de groep van Dependabot).
-  `pip-audit -r requirements.txt` meldt niets meer. Getest op Python 3.11 en 3.13, met en zonder weblogin.
-- **CodeQL** (`.github/workflows/codeql.yml`) scant Python, JavaScript en de workflows bij elke PR en elke week; de badge in de
-  README wees naar een workflow die niet bestond.
-- **Lekscan in CI:** `release/publiek.py --scan` loopt bij elke PR (geen interne adressen; eigen namen via het geheim
-  `RELEASE_EIGEN`). Voorbeeldadressen staan in `.release-allow`. Een regel met een voorbeeld én een echt adres glipt niet meer
-  door: wat `.release-allow` toelaat wordt uit de regel geknipt en de rest wordt opnieuw gescand.
+- **Self-update took the repository from the web service's request.** `zelfupdate.sh` runs as root, but read the GitHub
+  repository from `update/aanvraag.json`, a file written by the service user. Whoever took over the web service could make
+  root run their own "installer". The repository now only comes from `AIV_UPDATE_REPO` in `/etc/aiverslag.env` (or the
+  default `jbogaert-labs/aiverslag`); a request for any other repository is refused.
+- `zelfupdate.sh` no longer follows symlinks in the `update/` folder (status.json, aanvraag.json) and only writes the live log
+  in a folder owned by root.
+- **The one-line installer created no web login by default.** Pressing Enter, or running without a terminal (`curl | bash` in
+  a script), put a server without a login on the network. The default is now a login (user `admin`, random password in
+  `/root/aiverslag-login.txt`); `AIV_LOGIN=0` skips it on purpose.
+- **Python packages updated: 23 known vulnerabilities gone** (aiohttp 3.14.5, certifi 2026.11.20, dnspython 2.9.2,
+  opentelemetry-api 1.46.1, plus FastAPI 0.168, Starlette 1.10, uvicorn 0.57 and the rest of the Dependabot group).
+  `pip-audit -r requirements.txt` reports nothing. Tested on Python 3.11 and 3.13, with and without a web login.
+- **CodeQL** (`.github/workflows/codeql.yml`) scans Python, JavaScript and the workflows on every pull request and every week;
+  the README badge pointed to a workflow that did not exist.
+- **Leak scan in CI:** `release/publiek.py --scan` runs on every pull request (no internal addresses; own names through the
+  `RELEASE_EIGEN` secret). Example addresses are listed in `.release-allow`. A line with an example and a real address no
+  longer slips through: whatever `.release-allow` allows is cut from the line and the rest is scanned again.
 
 ### Fixed
-- Stappenplan en instellingen meldden nog Inzicht 64.0; nu 67.0 zoals de rest. `docs/settings.md` en `docs/instellingen.md`
-  opnieuw gegenereerd (de Engelse lijst toonde enkele standaardwaarden nog in het Nederlands).
-- Uitleg van `V3_BEHEER_NAMEN` was te lang om te tonen (288 tekens, grens 260); ingekort in NL en EN.
-- **Bijwerken faalde op elke server met een weblogin.** De rooktest die de installer na het plaatsen draait, stuurde bij de
-  live-stroom (`/api/events`) geen login mee, kreeg 401 en dus zette de installer alles terug. Nieuwe installaties krijgen
-  standaard een login, dus dit trof vooral hen. CI draait de rooktest nu ook met `WEB_USER`/`WEB_PASS`.
-- Weigerpagina's en foutteksten zonder taalvoorkeur (curl, scripts, monitoring) volgen nu de servertaal (`AIV_TAAL`) in plaats
-  van altijd Engels.
-- Het vooraf ingevulde GitHub-issue van 🐞 Crashrapporten is nu in het Engels, zoals de publieke repo (was altijd Nederlands).
-- CI controleert ook dat Stappenplan en Instellingen dezelfde Inzicht-versie tonen als de app.
-- GitHub Actions bijgewerkt (checkout v7, setup-python v7, setup-node v7).
+- **Updating failed on every server with a web login.** The smoke test the installer runs after placing the files sent no
+  login to the live stream (`/api/events`), got 401, and the installer rolled everything back. New installs get a login by
+  default, so they were hit most. CI now also runs the smoke test with `WEB_USER`/`WEB_PASS`.
+- The roadmap and settings still reported Inzicht 64.0; now 67.0 like the rest. `docs/settings.md` and `docs/instellingen.md`
+  regenerated (the English list still showed some default values in Dutch).
+- The explanation of `V3_BEHEER_NAMEN` was too long to show (288 characters, limit 260); shortened in Dutch and English.
+- Refusal pages and error texts without a language preference (curl, scripts, monitoring) now follow the server language
+  (`AIV_TAAL`) instead of always English.
+- The pre-filled GitHub issue from 🐞 Crash reports is now in English, like the public repository (it was always Dutch).
+- CI also checks that the roadmap and settings show the same Inzicht version as the app.
+- GitHub Actions updated (checkout v7, setup-python v7, setup-node v7).
 
 ## [1.8.1] — Inzicht 67.0
 
 ### Fixed
-- **De installer van 1.7.0 en 1.8.0 werkte op geen enkele server bij.** `kern/over.py` stond nog op Inzicht 64.0, en daaruit
-  haalt `release/bouw_installer.py` de versie die de installer na het plaatsen controleert. De code meldt 67.0, dus de zelftest
-  faalde altijd ("version 67.0 instead of 64.0") en de installer zette alles terug. `over.py` staat nu op 67.0.
-- CI controleert voortaan dat `VERSIE` in `kern/over.py` gelijk is aan `APPVERSIE` in `v2/kern.py`, zodat een vrijgave met een
-  installer die zichzelf afkeurt niet meer kan.
+- **The installers of 1.7.0 and 1.8.0 could not update any server.** `kern/over.py` still said Inzicht 64.0, and
+  `release/bouw_installer.py` takes from it the version the installer checks after placing the files. The code reports 67.0,
+  so the self-test always failed ("version 67.0 instead of 64.0") and the installer rolled everything back. `over.py` now says 67.0.
+- CI now checks that `VERSIE` in `kern/over.py` equals `APPVERSIE` in `v2/kern.py`, so a release whose installer rejects
+  itself can no longer happen.
 
 ## [1.8.0] — Inzicht 67.0
 
 ### Added
-- **Schakelaar tussen GUI V2 en de klassieke interface, rechtsboven.** In GUI V2 staat naast "live" een knop **⇄ V1**, in de
-  klassieke interface rechtsboven een knop **⇄ GUI V2**. De keuze wordt per browser onthouden (koekje `aiv_gui`, een jaar) en
-  gaat voor op `GUI` in `/etc/aiverslag.env`. Het menu "Klassieke interface" en Ctrl K gebruiken dezelfde schakelaar.
+- **Switch between GUI V2 and the classic interface, top right.** GUI V2 has a **⇄ V1** button next to "live", the classic
+  interface a **⇄ GUI V2** button top right. The choice is remembered per browser (cookie `aiv_gui`, one year) and takes
+  precedence over `GUI` in `/etc/aiverslag.env`. The "Classic interface" menu and Ctrl K use the same switch.
 
 ### Changed
-- GUI V2 blijft de standaard op `/`. Stond er nog `GUI=klassiek` in `/etc/aiverslag.env` (van een oudere installatie), dan zet
-  één klik op **⇄ GUI V2** het in die browser recht; haal de regel weg om het voor iedereen te veranderen.
-- Nagekeken: elke API-oproep van de klassieke interface (`index.html` en alle 17 scripts, zoals de webdienst ze serveert) heeft
-  een tegenhanger in GUI V2.
+- GUI V2 stays the default on `/`. If `/etc/aiverslag.env` still has `GUI=klassiek` (from an older install), one click on
+  **⇄ GUI V2** fixes it for that browser; remove the line to change it for everyone.
+- Checked: every API call of the classic interface (`index.html` and all 17 scripts, as the web service serves them) has a
+  counterpart in GUI V2.
 
 ## [1.7.0] — Inzicht 66.0
 
 ### Added
-- **🔄 Updates** (Systeem › Updates, ook te vinden via 🎛️ Instellingen): huidige en nieuwste versie, de changelog van elke
-  vrijgave die je nog niet hebt (en van de versie die nu draait), zelf bijwerken met het **live logboek van de installer**
-  (vult zich elke 1,5 s aan, ook terwijl de webdienst halverwege herstart), en de twee sponsorknoppen (💖 GitHub Sponsors en
-  ☕ Buy Me a Coffee). Een vaste kaart legt uit hoe je bijwerkt als je **ClusterForge** gebruikt, waarom je dan niet hier mag
-  bijwerken (ClusterForge draait de versie terug of laat de nodes met verschillende versies achter) en hoe je de server als
-  beheerd door ClusterForge markeert, zodat de knop geblokkeerd is. `zelfupdate.sh` schrijft daarvoor een leesbare kopie van
-  zijn logboek in `/var/log/aiverslag/zelfupdate.log` (root, 644; bewust niet in de map van de dienstgebruiker).
-- **🐞 Crashrapporten** (Systeem › Crashrapporten): onopgevangen fouten van de webdienst (elke 500, ook buiten een verzoek),
-  de werker en de interface zelf (JavaScript-fouten in de browser) met hun stacktrace, lokaal in `AIV_DATA/crash/`. Aan/uit,
-  dezelfde fout telt op (hoogstens 200 verschillende), exporteren als `.md` en een **bug melden op GitHub** met een vooraf
-  ingevuld issue (versie, systeem, laatste fout). Geheimen uit de omgeving (sleutels, tokens, wachtwoorden) worden `***`
-  vóór ze op schijf komen. Van buitenaf zonder de gekoppelde app niet leesbaar.
-- **🔕 Meldfilter** als tabblad in 🔔 Meldingen: wat er met elk bericht naar ntfy, Telegram en webhook gebeurde (meteen,
-  dubbel, gebundeld, wacht nog), met de tellers en wanneer de volgende samenvatting komt. De API bestond al sinds Inzicht
-  62.0, maar GUI V2 had er geen scherm voor: het enige stuk dat bij de overstap naar GUI V2 ontbrak.
-- `.github/FUNDING.yml` (sponsorknop op GitHub) en een sjabloon voor bugmeldingen.
+- **🔄 Updates** (System › Updates, also reachable from 🎛️ Settings): current and latest version, the changelog of every
+  release you don't have yet (and of the version running now), self-update with the **live log of the installer** (refreshed
+  every 1.5 s, also while the web service restarts halfway), and the two sponsor buttons (💖 GitHub Sponsors and ☕ Buy Me a
+  Coffee). A fixed card explains how to update when you use **ClusterForge**, why you must not update here in that case
+  (ClusterForge rolls the version back or leaves the nodes on different versions) and how to mark the server as managed by
+  ClusterForge so the button is blocked. For this, `zelfupdate.sh` writes a readable copy of its log to
+  `/var/log/aiverslag/zelfupdate.log` (root, 644; deliberately not in the service user's folder).
+- **🐞 Crash reports** (System › Crash reports): uncaught errors of the web service (every 500, also outside a request), the
+  worker and the interface itself (JavaScript errors in the browser) with their stack trace, stored locally in
+  `AIV_DATA/crash/`. On/off, the same error is counted (at most 200 different ones), export as `.md` and **report a bug on
+  GitHub** with a pre-filled issue (version, system, last error). Secrets from the environment (keys, tokens, passwords)
+  become `***` before they are written to disk. Not readable from outside without the paired app.
+- **🔕 Notification filter** as a tab in 🔔 Notifications: what happened to each message to ntfy, Telegram and webhook (sent
+  right away, duplicate, bundled, still waiting), with the counters and when the next summary is due. The API existed since
+  Inzicht 62.0, but GUI V2 had no screen for it: the only piece missing after the move to GUI V2.
+- `.github/FUNDING.yml` (sponsor button on GitHub) and a bug report template.
 
 ### Changed
-- ℹ️ Over & updates toont beide sponsorknoppen (de Buy Me a Coffee-link stond nog leeg) en verwijst naar 🔄 Updates voor de
-  changelog en het logboek. Het stappenplan linkt "Bijwerken" naar 🔄 Updates.
-- De updatecontrole haalt de lijst vrijgaven op (één extra aanvraag naar GitHub) voor de changelog.
+- ℹ️ About & updates shows both sponsor buttons (the Buy Me a Coffee link was still empty) and points to 🔄 Updates for the
+  changelog and the log. The roadmap links "Update" to 🔄 Updates.
+- The update check fetches the list of releases (one extra request to GitHub) for the changelog.
 
 ## [1.6.1] — Inzicht 64.0
 
 ### Fixed
-- **De webdienst start weer op Python 3.11 (Debian 12).** Twee f-strings in `ext32.py` en `hunt.py` gebruikten schrijfwijze die
-  pas vanaf Python 3.12 mag; op Debian 12 viel `app.py` daardoor bij het opstarten om met een `SyntaxError`. Debian 13 en
-  Ubuntu 24.04 hadden er geen last van.
-- **Over & updates toont de juiste versie.** `RELEASE` in `kern/over.py` stond sinds 1.4.0 stil, waardoor de app 1.4.0 meldde
-  en altijd een "nieuwere" versie aanbood. Een nieuwe controle in CI houdt dit voortaan gelijk met deze changelog.
+- **The web service starts again on Python 3.11 (Debian 12).** Two f-strings in `ext32.py` and `hunt.py` used syntax that is
+  only allowed from Python 3.12; on Debian 12, `app.py` crashed at startup with a `SyntaxError`. Debian 13 and Ubuntu 24.04
+  were not affected.
+- **About & updates shows the right version.** `RELEASE` in `kern/over.py` had not moved since 1.4.0, so the app reported
+  1.4.0 and always offered a "newer" version. A new CI check keeps it equal to this changelog.
 
 ### Changed
-- Opgeruimd zonder gedragswijziging: 62 ongebruikte imports en 6 ongebruikte variabelen weg (o.a. een vergeten `skip`-lijst
-  in de back-up van `ext31.py`, de echte uitsluitingen staan een paar regels lager), en de oude proefscripts `probe3.py`,
-  `probe4.py` en `probe7.py` verwijderd. Imports van eigen modules die mogelijk voor hun neveneffect geladen worden, blijven staan.
+- Cleaned up without any change in behaviour: 62 unused imports and 6 unused variables removed (among them a forgotten `skip`
+  list in the backup of `ext31.py`; the real exclusions are a few lines further down), and the old probe scripts `probe3.py`,
+  `probe4.py` and `probe7.py` removed. Imports of own modules that may be loaded for their side effects stay.
 
 ### Added
-- **CI bij elke pull request** (`.github/workflows/ci.yml`): `ruff` (alleen echte fouten, zie `ruff.toml`), `bash -n` op alle
-  scripts, de code compileren op Python 3.11 en 3.13, controleren dat de gecommitte GUI V2-build bij `gui2/app/src` hoort, en de
-  webdienst starten met de volledige rooktest (`kern.rooktest --v2 … --v14`) ertegen, zonder OPNsense of Ollama.
-- Dependabot: wekelijks een gegroepeerde PR voor de Python-pakketten en de GitHub Actions.
+- **CI on every pull request** (`.github/workflows/ci.yml`): `ruff` (real errors only, see `ruff.toml`), `bash -n` on all
+  scripts, compiling the code on Python 3.11 and 3.13, checking that the committed GUI V2 build matches `gui2/app/src`, and
+  starting the web service with the full smoke test (`kern.rooktest --v2 … --v14`) against it, without OPNsense or Ollama.
+- Dependabot: a weekly grouped pull request for the Python packages and the GitHub Actions.
 
 ## [1.6.0] — Inzicht 64.0
 
 ### Changed
-- **Rustiger navigatie in GUI V2: categorieën bovenaan, tabbladen links.** In plaats van één lange lijst van 43 tabbladen staat er
-  onder de bovenbalk een categoriebalk (Overzicht, Analyse, Netwerk & bewaking, Beheer, AI, Systeem); links zie je alleen de
-  tabbladen van de gekozen categorie. Een categorie onthoudt welk tabblad je er het laatst open had, en toont de som van de
-  badges van haar tabbladen (bv. open incidenten), zodat je niets mist in een andere categorie. De groep "V5" is opgegaan in
-  Netwerk & bewaking, AI en Systeem. Alle panelen, links (`#…`), Ctrl K en het "Meer"-menu op gsm blijven werken zoals voorheen.
+- **Calmer navigation in GUI V2: categories at the top, tabs on the left.** Instead of one long list of 43 tabs, a category
+  bar sits below the top bar (Overview, Analysis, Network & monitoring, Management, AI, System); on the left you only see the
+  tabs of the chosen category. A category remembers which tab you last had open there, and shows the sum of the badges of its
+  tabs (e.g. open incidents), so you miss nothing in another category. The "V5" group was merged into Network & monitoring,
+  AI and System. All panels, links (`#…`), Ctrl K and the "More" menu on phones keep working as before.
 
 ## [1.5.0] — Inzicht 64.0
 
 ### Changed
-- **Minder vals alarm over je eigen reverse proxy's.** Een toestel met `nginx`, `haproxy`, `traefik`, `caddy`, `npm` of `proxy` in
-  zijn naam, alias of beschrijving telt nu als beheertoestel voor `scan_intern` en `lateraal`: een proxy spreekt voor zijn werk veel
-  interne backends aan, en dat werd telkens een incident "interne scan / laterale beweging" met noodmelding. C2, malware en
-  lijst-IP's blijven gewoon tellen. Nieuwe instelling `V3_BEHEER_NAMEN` (`"nginx,proxy=scan_intern,lateraal; zabbix=scan_intern"`,
-  `geen` = uit). Werkt ook voor de detectie "probeert veel andere interne apparaten" en de quarantaineknop.
+- **Fewer false alarms about your own reverse proxies.** A device with `nginx`, `haproxy`, `traefik`, `caddy`, `npm` or
+  `proxy` in its name, alias or description now counts as a management device for `scan_intern` and `lateraal`: a proxy
+  talks to many internal backends as part of its job, and that kept becoming an "internal scan / lateral movement" incident
+  with an urgent notification. C2, malware and blocklisted IPs still count. New setting `V3_BEHEER_NAMEN`
+  (`"nginx,proxy=scan_intern,lateraal; zabbix=scan_intern"`, `geen` = off). Also applies to the detection "tries many other
+  internal devices" and the quarantine button.
 
 ## [1.4.0] — Inzicht 64.0
 
