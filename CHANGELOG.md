@@ -5,6 +5,21 @@ All notable changes to AI-verslag. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [1.8.3] — Inzicht 67.0
+
+### Fixed
+- **False C2 alarm on a BitTorrent PC.** Contacts with blocklisted IPs count as evidence for 30 days, but the counter-evidence "this
+  device does P2P" only looked at the last 7 days. Three weeks after some torrent traffic, the old peer contacts still counted
+  while the explanation no longer did, and a normal PC became an incident "C2 contact, malware" with confidence 10/10. The P2P
+  window now matches the evidence window (30 days).
+- **A connection attempt without an answer is no longer a C2 connection.** An outgoing contact with a blocklisted IP that got no
+  bytes back (and sent less than 1 kB) weighs much less, is never hard evidence, and says "no answer" in the evidence and the
+  incident title.
+- Task manager opened in 3 to 6 seconds: GPU (`nvidia-smi`), Ollama and service checks now run side by side, and an absent GPU or
+  unreachable Ollama is remembered for a while instead of being asked again on every refresh.
+- cloudflared noise (a UDP session closing after a while without traffic, "datagram handler … no recent network activity") is no
+  longer a finding; real tunnel errors still are.
+
 ## [1.8.2] — Inzicht 67.0
 
 ### Security

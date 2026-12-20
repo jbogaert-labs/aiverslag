@@ -377,6 +377,8 @@ def entiteiten(*teksten):
 
 
 # ---------------------------------------------------------------- bronnen (één keer laden per oproep)
+DREIG_DAGEN = 30                  # zo lang tellen contacten met lijst-IP's (dreiging_contact) mee als bewijs
+
 class Bron:
     """Alle bewijsbronnen in het geheugen, voor één ronde oordelen (run of timer)."""
 
@@ -384,7 +386,9 @@ class Bron:
         self.c, self.c1 = c, c1
         self.ts = ts or kern.nu()
         self.app = kern.apparaten(c1)
-        self.p2p = stroom.p2p_toestellen(c)
+        # P2P geldt even lang als de lijstcontacten hieronder meetellen (30 dagen): anders telt een torrentcontact van 3 weken geleden
+        # nog als bewijs, maar de verklaring "dit toestel doet P2P" (7 dagen) niet meer, en wordt een torrent-pc een C2-incident
+        self.p2p = stroom.p2p_toestellen(c, DREIG_DAGEN)
         self.eigen_ips, self.eigen_nets, self.eigen_dom = {}, [], {}
         for r in c.execute("SELECT waarde, label FROM eigen"):
             w = r["waarde"]
@@ -398,7 +402,7 @@ class Bron:
             else:
                 self.eigen_dom[w] = r["label"] or "eigen"
         self.risico = {r["dev"]: dict(r) for r in c.execute("SELECT dev, score, gedrag, gedrag_tekst, p2p FROM risico")}
-        t30 = self.ts - 30 * 86400
+        t30 = self.ts - DREIG_DAGEN * 86400
         self.dreig_dev, self.dreig_ip = defaultdict(list), defaultdict(list)
         for r in c.execute("SELECT * FROM dreiging_contact WHERE laatst>=?", (t30,)):
             self.dreig_dev[r["dev"]].append(dict(r))
@@ -694,14 +698,18 @@ class Bron:
         uit = [x for x in self.dreig_dev.get(dev, []) if x["richting"] == "uit"]
         for x in uit[:3]:
             lijsten = (x["lijst"] or "").split(",")
+            # een poging zonder antwoord (geen bytes terug, minder dan 1 kB weg) is geen verbinding: weegt veel minder en is nooit hard
+            _, up, down = self.volume(dev, x["ip"])
+            stil = down == 0 and up < 1024
+            extra = f", zonder antwoord ({up} B)" if stil else ""
             # hetzelfde feit als extern(x['ip']) en het incident-signaal: ref lijst:<ip>
             if feeds.zwaar(lijsten):
-                B.append(plus("abusech", 3.0, f"maakte zelf verbinding met {x['ip']}:{x['poort']} ({feeds.label(lijsten)}, {kern.tijdstip(x['laatst'])})",
-                              ts=x["laatst"], hard=True, ref=f"lijst:{x['ip']}"))
+                B.append(plus("abusech", 1.0 if stil else 3.0, f"maakte zelf verbinding met {x['ip']}:{x['poort']} ({feeds.label(lijsten)}, "
+                              f"{kern.tijdstip(x['laatst'])}{extra})", ts=x["laatst"], hard=not stil, ref=f"lijst:{x['ip']}"))
             else:
                 fam = "spamhaus" if any(n in ("drop", "edrop") for n in lijsten) else "et" if "et" in lijsten else "lijst"
-                B.append(plus(fam, 1.2, f"maakte zelf verbinding met {x['ip']}:{x['poort']} ({feeds.label(lijsten)})", ts=x["laatst"],
-                              ref=f"lijst:{x['ip']}"))
+                B.append(plus(fam, 0.4 if stil else 1.2, f"maakte zelf verbinding met {x['ip']}:{x['poort']} ({feeds.label(lijsten)}{extra})",
+                              ts=x["laatst"], ref=f"lijst:{x['ip']}"))
         mt = self.mt_dev.get(dev)
         if mt and claim in COMPROMIS | {"exfiltratie"}:
             gewogen = sorted(((mt_gewicht(e), e) for e in mt), key=lambda x: -x[0][0])

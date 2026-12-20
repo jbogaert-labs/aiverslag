@@ -43,6 +43,18 @@ def rows(src, since):
 
 def line(x): return str(x.get("line") or x.get("message") or "")
 
+# Normale ruis van cloudflared: een UDP-sessie (QUIC/DNS via de tunnel) die na een tijd zonder verkeer sluit, of een verbinding die de
+# client zelf afbreekt. Geen storing van de tunnel; die blijven zichtbaar via de gewone fout-/waarschuwingsregels (en v2/kennis.py).
+RUIS = {"cloudflared": re.compile(r"datagram handler|no recent network activity|context canceled|stream \d+ canceled by remote|"
+                                  r"session idle timeout|use of closed network connection", re.I)}
+
+
+def ruis(src, l):
+    for k, r in RUIS.items():
+        if k in src and r.search(l):
+            return True
+    return False
+
 def col_logs(c, since):
     out = []
     for src in sources(c):
@@ -74,10 +86,10 @@ def col_logs(c, since):
         g = defaultdict(lambda: [0, ""])
         for x in R:
             l = line(x); sv = str(x.get("severity", "")).lower()
-            if not (sv in ("emergency", "alert", "critical", "error", "warning") or BAD.search(l)) or re.search(r"\bFOUND\b", l): continue
+            if not (sv in ("emergency", "alert", "critical", "error", "warning") or BAD.search(l)) or re.search(r"\bFOUND\b", l) or ruis(src, l): continue
             k = re.sub(r"\d+", "#", l)[:110]; g[k][0] += 1; g[k][1] = l
         for norm, (n, smp) in sorted(g.items(), key=lambda kv: -kv[1][0])[:6]:
-            out.append(C.F(f"dl:{src}:{hashlib.md5(norm.encode()).hexdigest()[:10]}", "midden" if (n >= 20 or src.startswith(("cloudflared", "core/cloudflared"))) else "laag",
+            out.append(C.F(f"dl:{src}:{hashlib.md5(norm.encode()).hexdigest()[:10]}", "midden" if n >= 20 else "laag",
                            f"[{src}] {C.clip(norm, 80)}", f"{n}x. Voorbeeld: {C.clip(smp, 250)}", n))
     return out
 
