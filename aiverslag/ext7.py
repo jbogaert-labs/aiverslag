@@ -9,6 +9,7 @@
 # Laden:  onderaan collect.py (na ext6):  import ext7; ext7.install(sys.modules[__name__])
 #         onderaan app.py (na ext6):      import ext7; ext7.routes(app, guard)
 import os, re, sys, json, time, base64, datetime, ipaddress, threading, collections, secrets
+from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import concurrent.futures as cf
 import requests
 
@@ -71,7 +72,7 @@ def prefetch():
         p, b, pre = job; k = pre + p + json.dumps(b, sort_keys=True)
         if k in C._CACHE: return
         try:
-            r = requests.request("POST" if b is not None else "GET", C.BASE + p, json=b, auth=C.AUTH, verify=False, timeout=30)
+            r = requests.request("POST" if b is not None else "GET", C.BASE + p, json=b, auth=C.AUTH, verify=_tlsv.opn(), timeout=30)
             r.raise_for_status(); C._CACHE[k] = r.json()
         except Exception:
             if pre: C._CACHE[k] = None       # optionele endpoints: niet opnieuw proberen
@@ -453,9 +454,41 @@ def routes(app, guard):
 
     user, pw = E("WEB_USER", ""), E("WEB_PASS", "")
     if user and pw:
-        want = "Basic " + base64.b64encode(f"{user}:{pw}".encode()).decode()
+        want = ("Basic " + base64.b64encode(f"{user}:{pw}".encode()).decode()).encode()
+        fout = {}                                   # 1.8.4 (AV-10): mislukte logins per adres (tijdstippen, laatste 5 min)
+        fout_lock = threading.Lock()
+        MAX_FOUT = max(3, int(E("WEB_LOGIN_MAX_FOUT", 10) or 10))
+
+        def _adres(request):
+            # per bezoeker: via de Cloudflare-tunnel (verbinding van de server zelf) telt het Cloudflare-adres, anders deelt iedereen
+            # achter de tunnel één teller en kan één bezoeker de rest buitensluiten
+            try:
+                from kern import web as kw
+                ip = kw.klant_ip(request) or "?"
+                if kw._loopback(ip) or kw.is_proxy(ip):
+                    cf = (request.headers.get("cf-connecting-ip") or "").strip()[:64]
+                    if cf: ip = f"{ip}/{cf}"
+                return ip
+            except Exception:
+                return (request.client.host if request.client else "") or "?"
+
         @app.middleware("http")
         async def login(request, call_next):
-            if request.url.path in ("/api/ingest/zen", "/favicon.ico") or secrets.compare_digest(request.headers.get("authorization", ""), want):
+            if request.url.path in ("/api/ingest/zen", "/favicon.ico", "/.well-known/security.txt"):
                 return await call_next(request)
+            adres, nu = _adres(request), time.time()
+            with fout_lock:
+                lijst = [t for t in fout.get(adres, ()) if nu - t < 300]
+                if lijst: fout[adres] = lijst
+                else: fout.pop(adres, None)
+            if len(lijst) >= MAX_FOUT:
+                return Response("Te veel mislukte aanmeldingen; probeer het over enkele minuten opnieuw", status_code=429,
+                                headers={"Retry-After": "300"})
+            # bytes vergelijken: een kop met niet-ASCII-tekens gaf met str een uitzondering (500) in plaats van 401
+            if secrets.compare_digest(request.headers.get("authorization", "").encode("utf-8", "replace"), want):
+                return await call_next(request)
+            if request.headers.get("authorization"):
+                with fout_lock:
+                    if len(fout) > 5000: fout.clear()
+                    fout.setdefault(adres, []).append(nu)
             return Response("Login vereist", status_code=401, headers={"WWW-Authenticate": 'Basic realm="AI-verslag"'})

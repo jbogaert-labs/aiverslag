@@ -1,5 +1,6 @@
 # ext2: CrowdSec-blocklist via bouncer-key, audit, certificaten, uptime/CPU, verkeer, inventaris met diff
 import os, re, sys, json, time, ipaddress, hashlib, statistics, collections
+from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import requests
 
 E = os.environ.get
@@ -14,8 +15,8 @@ def qapi(path, body=None):
     if k in C._CACHE: return C._CACHE[k]
     res = None
     try:
-        if body is None: r = requests.get(C.BASE + path, auth=C.AUTH, verify=False, timeout=30)
-        else: r = requests.post(C.BASE + path, json=body, auth=C.AUTH, verify=False, timeout=60)
+        if body is None: r = requests.get(C.BASE + path, auth=C.AUTH, verify=_tlsv.opn(), timeout=30)
+        else: r = requests.post(C.BASE + path, json=body, auth=C.AUTH, verify=_tlsv.opn(), timeout=60)
         if r.status_code == 200: res = r.json()
     except Exception: res = None
     C._CACHE[k] = res

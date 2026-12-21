@@ -5,6 +5,60 @@ All notable changes to AI-verslag. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [1.8.4] — Inzicht 67.0
+
+Security release, following an independent review of 1.8.3. Update as soon as possible; see the upgrade notes at the end.
+
+### Security
+- **Root helpers no longer act on names inside the service account's folders.** The self-update and the daily TLS key backup
+  keep their state in a root-owned folder (`/var/log/aiverslag`), read the update request once through a descriptor that refuses
+  links and named pipes, and the installer no longer changes ownership of the update folder by name. The TLS key backup runs in a
+  systemd sandbox where the host supports it.
+- **The TLS key archive is no longer copied to `BACKUP_KOPIE`**, a folder the service account must be able to write. It stays in
+  the root-only `backups/tls` folder; copy it to a safe place yourself.
+- **Self-update only moves forward.** The root updater refuses any version that is not newer than the installed release, and the
+  installer compares the public release number as well (`--forceer` or `--terug` still go back on purpose).
+- **The visitor's address can no longer be forged with `X-Forwarded-For`.** uvicorn runs with `--no-proxy-headers` (also on
+  existing installations, through a systemd drop-in); the application follows `X-Forwarded-For` only through declared proxies
+  (`WEB_PROXY_IPS`).
+- **Forwarded traffic from an undeclared proxy counts as outside.** A reverse proxy on the LAN that is not in `WEB_PROXY_IPS` no
+  longer makes internet visitors look like home. The self-test lists such addresses.
+- **Without a web login, outside visitors need the paired app** (`WEB_WAN` now defaults to `app` when `WEB_USER`/`WEB_PASS` are
+  empty; it stays `lezen` with a login, and an explicit value is kept).
+- **Forward authentication can require a proxy secret** (`WEB_AUTHENTIK_GEHEIM`), and any `Cookie` header containing `av_app`
+  now disables the Authentik header. The proxy contract is documented in `docs/reverse-proxy.md`.
+- **Failed logins are rate-limited** (429 after 10 failures in 5 minutes per visitor, `WEB_LOGIN_MAX_FOUT`); credentials are
+  compared as bytes, so a non-ASCII header no longer causes a 500.
+- **Cross-site requests to `/api/` are refused** for every route, including the older read routes without their own check.
+- **New local CAs are name-constrained** (private addresses, the host name, `NAME` and `AIV_CA_DOMEINEN`), valid for 10 years
+  instead of 27; server certificates are valid for 825 days and renewed automatically by the TLS timer. The key folder is no
+  longer listable. Existing CAs are kept, so devices do not need to trust a new one.
+- **TLS verification of the OPNsense API is one setting for all parts** (`INZ_OPN_VERIFY`, now also for the older collectors), with
+  `PVE_VERIFY` and `ZBX_VERIFY` for Proxmox and Zabbix. A CA path that does not exist is now an error instead of silently no check.
+  The self-test warns while verification is off.
+- The QR-code library is served by the application itself; the CDN is removed from the Content Security Policy.
+- The pairing cookie lives 30 days (was 400) and is renewed on use.
+- The AI triage never clears an item whose evidence mentions a blocklist or inbound traffic, and the prompt states that text from
+  the network is data, not an instruction.
+- No `server: uvicorn` header, no exception class names in error responses (a reference to the crash report instead),
+  `GET /api/backup` has the same-origin check, the self-update log is `640`, `security.txt` is readable without a login, and the
+  ingest token is compared as bytes.
+
+### Changed
+- Release workflow: the tag is passed through the environment and published assets are never replaced (`--clobber` removed).
+  All GitHub Actions are pinned by commit SHA.
+- CI runs `pip-audit` on `requirements.txt` and a new set of security regression tests (`tests/`).
+
+### Fixed
+- `/api/push/test` returned 500 when no push key existed.
+
+### Upgrade notes
+- **Behind a reverse proxy** (Nginx Proxy Manager, Traefik, …) put the address of **every** proxy node in `WEB_PROXY_IPS`.
+  Otherwise all traffic through it counts as outside after this update. See the self-test line *Security › Web access*.
+- Using Authentik forward authentication? Set `WEB_AUTHENTIK_GEHEIM` and the matching proxy header (`docs/reverse-proxy.md`).
+- `INZ_OPN_VERIFY` pointing to a file that does not exist now makes the OPNsense calls fail; fix the path or set `0`.
+- `BACKUP_KOPIE` no longer receives `aiverslag-tls-*.tar.gz`: keep a copy of `/opt/aiverslag/backups/tls` yourself.
+
 ## [1.8.3] — Inzicht 67.0
 
 ### Fixed

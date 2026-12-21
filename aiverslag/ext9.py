@@ -9,6 +9,7 @@
 # Laden:  onderaan collect.py (na ext8):  import ext9; ext9.install(sys.modules[__name__])
 #         onderaan app.py (na ext8):      import ext9; ext9.routes(app, guard)
 import os, re, sys, json, time, statistics, collections, hashlib
+from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import requests
 
 E = os.environ.get
@@ -157,7 +158,7 @@ def routes(app, guard):
         wa = getattr(m, "WAUTH", ("", ""))
         if not all(wa): raise HTTPException(400, "Geen schrijf-key (OPN_WKEY/OPN_WSECRET) ingesteld.")
         try:
-            res = requests.post(f"{C.BASE}/api/crowdsec/decisions/del/{did}", json={}, auth=wa, verify=False, timeout=30)
+            res = requests.post(f"{C.BASE}/api/crowdsec/decisions/del/{did}", json={}, auth=wa, verify=_tlsv.opn(), timeout=30)
             txt = f"HTTP {res.status_code}: {res.text[:200]}"
         except Exception as ex: txt = f"FOUT: {ex!r}"[:200]
         ext6._BAN["v"] = None

@@ -26,7 +26,7 @@ controleert die, bewaart een kopie in `/root/aiverslag-installer/` en voert hem 
 
 Opties na `bash -s --`: `--stand` (tonen, niets veranderen), `--controle` (instellingen nakijken), `--terug` (laatste update
 ongedaan maken), `--forceer`, `--snel`, `--host=naam`, `--login` (een weblogin maken), `--yes` (geen vragen).
-Omgevingsvariabelen: `AIVERSLAG_VERSION=v1.8.0` (een vaste vrijgave), `AIV_TAAL`, `AIV_LOGIN`, `AIV_NGINX`, `AIV_OLLAMA`,
+Omgevingsvariabelen: `AIVERSLAG_VERSION=v1.8.4` (een vaste vrijgave), `AIV_TAAL`, `AIV_LOGIN`, `AIV_NGINX`, `AIV_OLLAMA`,
 `OLLAMA`, `OPN_URL`, `OPN_KEY`, `OPN_SECRET`, `NONINTERACTIVE=1`, `AIV_SKIP_CHECKS=1`. Bijvoorbeeld zonder vragen:
 
 ```bash
@@ -39,7 +39,7 @@ Elke vrijgave heeft een installer, `aiverslag_install.sh`, met de sha256 ernaast
 niets (geen oudere code, geen adressen uit iemands netwerk).
 
 ```bash
-V=v1.8.0                                                   # de vrijgave die je wilt, zie de pagina Releases
+V=v1.8.4                                                   # de vrijgave die je wilt, zie de pagina Releases
 curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh
 curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh.sha256
 sha256sum -c aiverslag_install.sh.sha256
@@ -135,6 +135,8 @@ nginx -t && systemctl reload nginx
 
 Staat er een reverse proxy voor die zelf al HSTS stuurt (bijvoorbeeld Nginx Proxy Manager), draai het dan met `AIV_HSTS=0`,
 zodat browsers de header niet dubbel krijgen.
+
+Achter een reverse proxy: lees ook [Reverse proxy en toegang van buitenaf](reverse-proxy.md) en zet de proxy in `WEB_PROXY_IPS`.
 
 `https_setup.sh` maakt een lokale CA en een servercertificaat. Installeer `https://<adres>/aiverslag-ca.crt` één keer op elk
 toestel om de browserwaarschuwing kwijt te raken (nodig voor pushmeldingen op telefoons).

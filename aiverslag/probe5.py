@@ -1,4 +1,5 @@
 import os, re, sys, json, requests, urllib3, concurrent.futures as cf
+from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 urllib3.disable_warnings()
 B = os.environ["OPN_URL"].rstrip("/"); A = (os.environ["OPN_KEY"], os.environ["OPN_SECRET"])
 ALLOW = {"get", "search", "status", "stats", "stat", "info", "show", "list", "overview", "query", "version", "health", "summary", "top", "dump", "sessions"}
@@ -18,7 +19,7 @@ def shape(j):
     return type(j).__name__
 def test(path):
     for m, b in (("GET", None), ("POST", ROWS)):
-        try: r = requests.request(m, B + path, json=b, auth=A, verify=False, timeout=20)
+        try: r = requests.request(m, B + path, json=b, auth=A, verify=_tlsv.opn(), timeout=20)
         except Exception as e: return path, "FOUT", str(e)[:50]
         if r.status_code != 200: return path, str(r.status_code), ""
         try: j = r.json()

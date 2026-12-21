@@ -41,7 +41,7 @@ if [ -d "$T/var/lib/aiverslag" ]; then   # ext40: gegevens los van de code
   id aiverslag >/dev/null 2>&1 && chown -R aiverslag:aiverslag /var/lib/aiverslag
 fi
 for f in etc/aiverslag.env etc/systemd/system etc/nginx/sites-available/aiverslag etc/ssl/aiverslag; do [ -e "$T/$f" ] && cp -a "$T/$f" "/$(dirname $f)/"; done
-[ -f /etc/ssl/aiverslag/server.key ] || echo "Let op: de TLS-sleutels zitten niet in deze back-up. Zet ze terug uit de aparte kopie (alleen root): tar xzf aiverslag-tls-<tijd>.tar.gz -C /  (in /opt/aiverslag/backups/tls/ of in BACKUP_KOPIE)"
+[ -f /etc/ssl/aiverslag/server.key ] || echo "Let op: de TLS-sleutels zitten niet in deze back-up. Zet ze terug uit de aparte kopie (alleen root): tar xzf aiverslag-tls-<tijd>.tar.gz -C /  (in /opt/aiverslag/backups/tls/)"
 [ -d /opt/aiverslag/venv ] || { python3 -m venv /opt/aiverslag/venv && /opt/aiverslag/venv/bin/pip install -q fastapi uvicorn requests pywebpush psutil dnspython; }
 systemctl daemon-reload; systemctl start aiverslag-web.service aiverslag-run.timer aiverslag-inzicht.timer; [ -f /etc/systemd/system/aiverslag-werker.timer ] && systemctl start aiverslag-werker.timer aiverslag-werker-nu.path; systemctl reload nginx 2>/dev/null || true
 rm -rf "$T"; echo "Hersteld. Controleer met de 🩺 Zelftest."
@@ -152,7 +152,8 @@ def routes(app, guard):
     def js(): return Response(BJS, media_type="application/javascript", headers={"Cache-Control": "no-cache"})
 
     @app.get("/api/backup")
-    def get():
+    def get(rq: Request):
+        guard(rq)                                 # 1.8.4 (AV-15): map, NAS-pad en scp-doel alleen voor deze webpagina
         c = collect.db()
         try:
             try: last = json.loads(collect.getmeta(c, "backup_laatste") or "{}")
@@ -184,10 +185,11 @@ def routes(app, guard):
                 finally: c.close()
             except Exception: ov = []
             tls = {}
-            try: tls = json.load(open(os.path.join(DATA, "tls-backup.json")))
-            except Exception: pass
+            for m in (E("AIV_STATUS_DIR") or "/var/log/aiverslag", DATA):     # 1.8.4: map van root; DATA = van vóór 1.8.4
+                try: tls = json.load(open(os.path.join(m, "tls-backup.json"))); break
+                except Exception: pass
             if ov and all(x.startswith("/etc/ssl/aiverslag/") for x in ov) and tls.get("ok") and time.time() - (tls.get("ts") or 0) < 8 * 86400:
-                txt += "; TLS-sleutels apart bewaard door root (" + (tls.get("bestand") or "geen HTTPS") + (", ook op BACKUP_KOPIE" if tls.get("kopie") == "ok" else "") + ")"
+                txt += "; TLS-sleutels apart bewaard door root (" + (tls.get("bestand") or "geen HTTPS") + ", alleen lokaal in backups/tls)"
                 ov = []
             if ov:
                 return "let op", txt + f"; {len(ov)} bestand(en) niet leesbaar voor de dienst: " + ", ".join(x.split(':')[0] for x in ov[:3]), \

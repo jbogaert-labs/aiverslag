@@ -9,6 +9,7 @@
 # Laden:  onderaan collect.py (na ext24): import ext25; ext25.install(sys.modules[__name__])
 #         onderaan app.py (na ext24):     import ext25; ext25.routes(app, guard)
 import os, re, sys, time, secrets, ipaddress, threading
+from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import requests
 
 E = os.environ.get
@@ -40,7 +41,7 @@ def opn(m, path, body=None, t=30):
     import collect
     a = wauth()
     if not a: raise RuntimeError("geen schrijf-key (OPN_WKEY/OPN_WSECRET in /etc/aiverslag.env)")
-    r = requests.request(m, collect.BASE + path, json=body if m != "GET" else None, auth=a, verify=False, timeout=t)
+    r = requests.request(m, collect.BASE + path, json=body if m != "GET" else None, auth=a, verify=_tlsv.opn(), timeout=t)
     try: j = r.json()
     except ValueError: j = {"raw": r.text[:200]}
     if r.status_code >= 400: raise RuntimeError(f"{path}: HTTP {r.status_code} {str(j)[:120]}")

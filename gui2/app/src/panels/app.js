@@ -12,7 +12,7 @@ let qrLib = null;
 const laadQr = () => qrLib || (qrLib = new Promise((ja, nee) => {
   if (window.QRCode) return ja(window.QRCode);
   const s = document.createElement('script');
-  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+  s.src = '/vendor/qrcode.min.js';   // 1.8.4: van deze server (geen CDN)
   s.onload = () => ja(window.QRCode); s.onerror = () => { qrLib = null; nee(new Error('QR-bibliotheek niet geladen: gebruik de link.')); };
   document.head.append(s);
 }));

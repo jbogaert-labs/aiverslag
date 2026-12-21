@@ -83,12 +83,8 @@ def download(timeout=60):
     key, secret, apart = sleutel()
     if not (url and key and secret):
         raise OpnFout("geen OPNsense-API ingesteld (OPN_URL / OPN_KEY / OPN_SECRET)")
-    v = E("INZ_OPN_VERIFY", "0")
-    verify = v if v not in ("0", "1") else v == "1"
-    if isinstance(verify, str):
-        import os
-        if not os.path.exists(verify):
-            verify = False
+    from kern import tls
+    verify = tls.opn()                                  # 1.8.4: een onbestaand CA-pad is een fout, niet stil geen controle
     grens = max_bytes()
     try:
         with requests.get(url + DOWNLOAD_PAD, auth=(key, secret), verify=verify, timeout=timeout, stream=True,

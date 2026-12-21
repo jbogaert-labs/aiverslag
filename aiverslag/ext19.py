@@ -6,6 +6,7 @@
 #  Resultaat als lijst met ok / let op / fout / niet ingesteld + wat je moet doen. 'Kopieer als tekst' om door te sturen.
 # Laden:  onderaan app.py (na ext18): import ext19; ext19.routes(app, guard)
 import os, re, json, time, shutil, datetime, subprocess, threading, concurrent.futures as cf
+from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import requests, urllib3
 
 urllib3.disable_warnings()
@@ -27,7 +28,7 @@ def sh(cmd, t=5):
 
 def opn(path, auth=None, t=8):
     import collect
-    return requests.get(collect.BASE + path, auth=auth or collect.AUTH, verify=False, timeout=t)
+    return requests.get(collect.BASE + path, auth=auth or collect.AUTH, verify=_tlsv.opn(), timeout=t)
 
 
 def rows(j):
@@ -323,15 +324,15 @@ def t_pve():
     url, tok = E("PVE_URL", "").rstrip("/"), E("PVE_TOKEN", "")
     if not (url and tok): return OFF, "Proxmox niet gekoppeld", ""
     h = {"Authorization": f"PVEAPIToken={tok}"}
-    try: v = requests.get(url + "/api2/json/version", headers=h, verify=False, timeout=8)
+    try: v = requests.get(url + "/api2/json/version", headers=h, verify=_tlsv.pve(), timeout=8)
     except requests.exceptions.Timeout: return ERR, f"{url} antwoordt niet binnen 8 s", "Is de Proxmox-host overbelast of klopt PVE_URL niet?"
     if v.status_code != 200: return ERR, f"Proxmox-API weigert (HTTP {v.status_code})", "PVE_TOKEN controleren."
-    res = requests.get(url + "/api2/json/cluster/resources", headers=h, verify=False, timeout=8).json().get("data") or []
+    res = requests.get(url + "/api2/json/cluster/resources", headers=h, verify=_tlsv.pve(), timeout=8).json().get("data") or []
     nodes = [r for r in res if r.get("type") == "node"]; vms = [r for r in res if r.get("type") in ("qemu", "lxc")]
     on = [n for n in nodes if n.get("status") == "online"]
     slow = []
     def slc(n):
-        try: return requests.get(f"{url}/api2/json/nodes/{n}/syslog?limit=1", headers=h, verify=False, timeout=6).status_code
+        try: return requests.get(f"{url}/api2/json/nodes/{n}/syslog?limit=1", headers=h, verify=_tlsv.pve(), timeout=6).status_code
         except requests.exceptions.Timeout: slow.append(n); return 0
         except Exception: return 0
     codes = [slc(n.get("node")) for n in on[:6]]
@@ -349,7 +350,7 @@ def t_pve():
 def t_zbx():
     url = E("ZBX_URL", "")
     if not url: return OFF, "Zabbix niet gekoppeld", ""
-    j = requests.post(url, json={"jsonrpc": "2.0", "method": "apiinfo.version", "params": {}, "id": 1}, verify=False, timeout=8).json()
+    j = requests.post(url, json={"jsonrpc": "2.0", "method": "apiinfo.version", "params": {}, "id": 1}, verify=_tlsv.zbx(), timeout=8).json()
     return (OK, f"Zabbix {j.get('result')}", "") if j.get("result") else (ERR, f"Zabbix antwoordt niet goed: {str(j)[:100]}", "")
 
 def t_syslog():
@@ -359,6 +360,41 @@ def t_syslog():
     if not fs: return OFF, f"geen syslog-bestanden in {d}", ""
     new = max(os.path.getmtime(f) for f in fs); stale = [os.path.basename(f) for f in fs if time.time() - os.path.getmtime(f) > 86400]
     return (WARN if time.time() - new > 3600 or stale else OK), f"{len(fs)} toestellen, laatste regel {ago(new)}" + (f"; >24 u stil: {', '.join(stale[:5])}" if stale else ""), ""
+
+# 1.8.4: webtoegang (AV-03/04/05/10) en de TLS-controle van de uitgaande API's (AV-08)
+def t_web_toegang():
+    from kern import web as kw
+    login = kw.login_aan()
+    modus = kw.wan_modus()
+    onbekend = sorted((kw._S.get("onbekende_proxy") or {}))
+    delen = [("met weblogin" if login else "zonder weblogin") + f", van buitenaf: {modus}"]
+    if onbekend:
+        delen.append("doorgestuurd door niet-aangegeven proxy: " + ", ".join(onbekend[:3]))
+    if not login and modus == "open":
+        return ERR, delen[0], "Zonder weblogin mag iedereen van buitenaf alles: zet WEB_USER/WEB_PASS of WEB_WAN=app."
+    if onbekend:
+        return WARN, "; ".join(delen), "Is dit je reverse proxy (NPM, Traefik)? Zet het adres in WEB_PROXY_IPS; anders telt al dat verkeer als buiten."
+    if (E("WEB_PASS") or "") and len(E("WEB_PASS") or "") < 12:
+        return WARN, delen[0] + "; WEB_PASS is korter dan 12 tekens", "Gebruik een lang willekeurig wachtwoord (de installer maakt er een van 24 tekens)."
+    if not login and modus == "lezen":
+        return WARN, delen[0], "Zonder weblogin kan iedereen van buitenaf het verslag lezen: zet WEB_USER/WEB_PASS of WEB_WAN=app."
+    if (E("WEB_PROXY_IPS") or "").strip() and not (E("WEB_AUTHENTIK_GEHEIM") or "") and (E("WEB_AUTHENTIK", "1") != "0"):
+        return WARN, delen[0] + "; Authentik-kop zonder proxygeheim", "Zet WEB_AUTHENTIK_GEHEIM en laat de proxy het meesturen (docs/reverse-proxy.md)."
+    return OK, delen[0], ""
+
+def t_api_tls():
+    from kern import tls
+    uit, slecht, geen = [], [], []
+    for bron, naam, waarde, ok, uitleg in tls.stand():
+        if bron == "Proxmox" and not E("PVE_URL"): continue
+        if bron == "Zabbix" and not E("ZBX_URL"): continue
+        if bron == "OPNsense" and not (E("OPN_KEY") and E("OPN_SECRET")): continue
+        uit.append(f"{bron}: {uitleg}")
+        if waarde != "0" and not ok: slecht.append(naam)
+        elif waarde == "0": geen.append(naam)
+    if slecht: return ERR, "; ".join(uit), "Het CA-bestand in " + ", ".join(slecht) + " bestaat niet: verbindingen falen."
+    if geen: return WARN, "; ".join(uit), "Zet " + ", ".join(geen) + " op het CA-bestand van dat toestel (of 1): dan kan niemand onderweg de API-sleutels lezen."
+    return (OK, "; ".join(uit), "") if uit else (OFF, "geen API's ingesteld", "")
 
 
 CHECKS = [("OPNsense", "API bereikbaar", t_opn), ("OPNsense", "API-rechten", t_rights), ("OPNsense", "Schrijf-key (Fix-knoppen)", t_wkey),
@@ -370,7 +406,8 @@ CHECKS = [("OPNsense", "API bereikbaar", t_opn), ("OPNsense", "API-rechten", t_r
           ("Analyse", "Diensten en timer", t_units), ("Analyse", "Laatste run", t_lastrun), ("Analyse", "Fouten per categorie", t_caterr),
           ("Opslag", "Schijfruimte", t_disk), ("Opslag", "Database", t_db),
           ("Meldingen", "Pushmeldingen", t_push), ("Meldingen", "HTTPS-certificaat", t_cert), ("Meldingen", "Andere kanalen", t_notify_ext),
-          ("Extra", "CrowdSec CTI", t_cti), ("Extra", "Proxmox", t_pve), ("Extra", "Zabbix", t_zbx), ("Extra", "Syslog van andere toestellen", t_syslog)]
+          ("Extra", "CrowdSec CTI", t_cti), ("Extra", "Proxmox", t_pve), ("Extra", "Zabbix", t_zbx), ("Extra", "Syslog van andere toestellen", t_syslog),
+          ("Beveiliging", "Webtoegang", t_web_toegang), ("Beveiliging", "TLS-controle API's", t_api_tls)]
 
 
 def run(ai=False):

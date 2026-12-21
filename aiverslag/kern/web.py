@@ -30,7 +30,7 @@ KOP_WAARDE = "aiverslag"
 ZONDER_KOP = {"/api/actie", "/api/meldbeleid/knop"}   # knoppen in een pushmelding (service worker) en in ntfy: een eenmalige code
 HOST_VRIJ = {"/api/ingest/zen"}             # Zenarmor-push van de firewall: eigen geheim (X-Token)
 LOG_NIET = ("/api/ingest/zen", "/api/inzicht/q/", "/api/app/ping")
-CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; "
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
        "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' data: blob:; worker-src 'self'; "
        "manifest-src 'self'; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'")
 _S = {"actief": False, "hosts": None, "hosts_ts": 0.0, "geweigerd": {}, "gelogd": {}, "log_fout": "", "schema": False,
@@ -227,13 +227,67 @@ def _loopback(ip):
 
 
 def bron_ip(r):
-    """Het adres van de bezoeker. X-Real-IP (gezet door nginx) telt alleen als het verzoek van de server zelf komt (nginx, de
-    Cloudflare-tunnel): wie de webdienst rechtstreeks bereikt, kan die kop zelf kiezen (ext48)."""
+    """Het adres dat met deze server verbond: X-Real-IP (gezet door de eigen nginx) telt alleen als het verzoek van de server zelf
+    komt (nginx, de Cloudflare-tunnel): wie de webdienst rechtstreeks bereikt, kan die kop zelf kiezen (ext48). uvicorn draait met
+    --no-proxy-headers, dus _client() is de echte verbinding en niet wat X-Forwarded-For beweert (1.8.4)."""
     cl = _client(r)
     ip = ""
     if not cl or _loopback(cl):
         ip = (r.headers.get("x-real-ip") or "").strip()
     return (ip or cl)[:64]
+
+
+def _ip(x):
+    try:
+        a = ipaddress.ip_address((x or "").strip().strip('"').strip("[]"))
+    except ValueError:
+        return None
+    return a.ipv4_mapped if getattr(a, "ipv4_mapped", None) else a
+
+
+def _keten(r):
+    """De adressen die proxy's vóór de eigen nginx in X-Forwarded-For (of Forwarded: for=) zetten, oudste eerst. Het laatste item
+    dat de eigen nginx zelf toevoegde ($proxy_add_x_forwarded_for = het adres van X-Real-IP) valt weg."""
+    h = r.headers
+    delen = [x.strip() for x in (h.get("x-forwarded-for") or "").split(",") if x.strip()]
+    if not delen:
+        for m in re.finditer(r'for="?\[?([0-9a-fA-F:.]+)', h.get("forwarded") or ""):
+            delen.append(m.group(1))
+    cl = _client(r)
+    if (not cl or _loopback(cl)) and delen and (h.get("x-real-ip") or "").strip() == delen[-1]:
+        delen = delen[:-1]
+    return delen[-20:]
+
+
+def is_proxy(ip):
+    """1.8.4: een aangegeven proxy (WEB_PROXY_IPS: bv. Nginx Proxy Manager of Traefik op het LAN)."""
+    return _in_netten(ip, "WEB_PROXY_IPS", "")
+
+
+def klant_ip(r):
+    """1.8.4 (AV-04): het adres van de bezoeker achter de aangegeven proxy's. Zolang het adres een aangegeven proxy is (WEB_PROXY_IPS),
+    telt het adres dat die proxy in X-Forwarded-For meegaf; wat een niet-aangegeven adres meestuurt, telt nooit."""
+    ip = bron_ip(r)
+    keten = _keten(r)
+    while keten and is_proxy(ip):
+        ip = keten.pop()
+    return ip[:64]
+
+
+def onbekende_proxy(r):
+    """1.8.4 (AV-04): het verzoek komt van een privé-adres dat geen aangegeven proxy is maar wel doorstuurkoppen meegeeft (een proxy
+    op het LAN die publiek verkeer doorgeeft). Geeft dat adres terug, anders ''. Zo'n verzoek telt als buiten."""
+    ip = bron_ip(r)
+    if not _keten(r) or not ip or _loopback(ip) or is_proxy(ip):
+        return ""
+    a = _ip(ip)
+    if a is None or a.is_loopback or not any(a in n for n in _LAN if n.version == a.version):
+        return ""
+    with _S["lock"]:
+        z = _S.setdefault("onbekende_proxy", {})
+        if len(z) < 50 or ip in z:
+            z[ip] = int(time.time())
+    return ip
 
 
 # ---------------------------------------------------------------- zone: van buitenaf (wan) of van het eigen netwerk (lan) — ext48
@@ -271,9 +325,15 @@ _LAN = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "1
                                                  "127.0.0.0/8", "fc00::/7", "fe80::/10", "::1/128"))   # privé, CGNAT, link-local, loopback
 
 
+def login_aan():
+    return bool((E("WEB_USER") or "").strip() and (E("WEB_PASS") or ""))
+
+
 def wan_modus():
-    m = (E("WEB_WAN") or "lezen").strip().lower()
-    return m if m in WAN_MODI else "lezen"
+    """1.8.4 (AV-03): zonder weblogin is de standaard 'app' (van buitenaf alleen met de gekoppelde app), met login 'lezen'."""
+    standaard = "lezen" if login_aan() else "app"
+    m = (E("WEB_WAN") or standaard).strip().lower()
+    return m if m in WAN_MODI else standaard
 
 
 def _netten(naam):
@@ -306,7 +366,9 @@ def _adres_wan(ip):
 def is_wan(r):
     """True als het verzoek van buitenaf komt (zie hierboven)."""
     h = r.headers
-    ip = bron_ip(r)
+    if onbekende_proxy(r):                                         # AV-04: doorgestuurd door een niet-aangegeven proxy = buiten
+        return True
+    ip = klant_ip(r)
     w = _adres_wan(ip)
     if w is None:
         w = not _loopback(ip) and ip != ""                         # onleesbaar adres: voorzichtig = buiten (leeg = intern, bv. tests)
@@ -327,7 +389,7 @@ def zeker_lan(r):
     try:
         if is_wan(r):
             return False
-        adres = (r.headers.get("cf-connecting-ip") or "").strip() or bron_ip(r)
+        adres = (r.headers.get("cf-connecting-ip") or "").strip() or klant_ip(r)
         a = ipaddress.ip_address((adres or "").strip().strip("[]"))
     except ValueError:
         return False
@@ -360,7 +422,10 @@ def app_token(r):
 #  standaard geen (ext64: vroeger een vast adres); het adres is bron_ip, dus X-Real-IP van de eigen nginx), (2) niet op de paden die NPM zonder Authentik
 #  doorlaat (app, actie, meldknop, apk/ca) en (3) niet samen met een app-sleutel of av_app-cookie: NPM laat die zonder Authentik
 #  door, dus wie zelf een cookie en de kop verzint, komt er zo niet in. Elk ander verzoek: de kop wordt genegeerd.
-AUTHENTIK_ZONDER = ("/api/app/", "/app/", "/api/actie", "/api/meldbeleid/knop", "/aiverslag.apk", "/ca.", "/ca/")
+#  1.8.4 (AV-05): met WEB_AUTHENTIK_GEHEIM moet de proxy ook een geheime kop (WEB_AUTHENTIK_GEHEIM_KOP, standaard
+#  X-Aiverslag-Proxy-Secret) meesturen, alleen in de locatie die Authentik controleerde: een bezoeker kent die waarde niet. Elk
+#  Cookie met 'av_app' erin (ook leeg) telt als app-cookie. Het NPM-voorbeeld staat in docs/reverse-proxy.md.
+AUTHENTIK_ZONDER = ("/api/app/", "/app/", "/aiverslag.apk", "/ca.", "/ca/")      # /api/actie en de meldknop: WAN_VRIJ (exact)
 
 
 def _in_netten(ip, naam, standaard=""):
@@ -397,14 +462,16 @@ def authentik_gebruiker(r):
     if pad.startswith(AUTHENTIK_ZONDER) or pad in WAN_VRIJ:
         return None
     a = r.headers.get("authorization") or ""
-    try:
-        cookie = r.cookies.get("av_app", "")
-    except Exception:
-        cookie = ""
-    if a.strip() or cookie:
+    if a.strip() or "av_app" in (r.headers.get("cookie") or ""):
         return None
-    if not _in_netten(bron_ip(r), "WEB_PROXY_IPS", ""):
+    if not is_proxy(bron_ip(r)):
         return None
+    geheim = E("WEB_AUTHENTIK_GEHEIM") or ""
+    if geheim:
+        import hmac
+        kop = (E("WEB_AUTHENTIK_GEHEIM_KOP") or "X-Aiverslag-Proxy-Secret").strip().lower()
+        if not hmac.compare_digest((r.headers.get(kop) or "").encode("utf-8", "replace"), geheim.encode("utf-8", "replace")):
+            return None
     return naam
 
 
@@ -525,7 +592,10 @@ def status():
             "schrijflog": aan("WEB_SCHRIJFLOG", True), "log_fout": _S["log_fout"], "geweigerd": dict(_S["geweigerd"]),
             "headers": sorted(headers()), "wan": {"modus": wan_modus(), "nooit": list(WAN_NOOIT), "zonder_app_niet": list(WAN_ZONDER_APP_NIET),
                                                   "lan_netten": [str(n) for n in _netten("WEB_LAN_NETTEN")],
-                                                  "wan_ips": [str(n) for n in _netten("WEB_WAN_IPS")]}}
+                                                  "wan_ips": [str(n) for n in _netten("WEB_WAN_IPS")],
+                                                  "proxy_ips": [str(n) for n in _netten("WEB_PROXY_IPS")],
+                                                  "onbekende_proxy": sorted(_S.get("onbekende_proxy", {})),
+                                                  "login": login_aan(), "authentik_geheim": bool(E("WEB_AUTHENTIK_GEHEIM"))}}
 
 
 KOP_JS = r"""/* AI-verslag (ext40): stuurt "X-Requested-With: aiverslag" mee met elke oproep naar deze server (bescherming tegen CSRF
@@ -629,6 +699,20 @@ def installeer(app, versie=None):
             except Exception:
                 pass
             return PlainTextResponse(tekst, status_code=421, headers=headers(request))
+        sfs = (request.headers.get("sec-fetch-site") or "").strip().lower()
+        if (sfs == "cross-site" and pad.startswith("/api/") and pad not in ZONDER_KOP and pad not in HOST_VRIJ
+                and pad not in WAN_VRIJ and request.method in ("GET", "HEAD")
+                and not (request.headers.get("authorization") or "").lower().startswith("bearer ")):   # app-sleutel: geen CSRF
+            # AV-19: de oudere leesroutes hebben geen guard(); een andere site mag een ingelogde browser ze ook niet laten opvragen
+            with _S["lock"]:
+                _S["geweigerd"]["verzoek van een andere site"] = _S["geweigerd"].get("verzoek van een andere site", 0) + 1
+            waarom = f"verzoek van een andere site (Sec-Fetch-Site: {sfs})"
+            try:
+                from . import taal
+                waarom = taal.voor(request, waarom)
+            except Exception:
+                pass
+            return JSONResponse({"detail": waarom}, status_code=403, headers=headers(request))
         ok, waarom = wan_besluit(request)
         if not ok:
             with _S["lock"]:

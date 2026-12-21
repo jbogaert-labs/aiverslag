@@ -60,6 +60,18 @@ KLEIN_FORCE = E("MODEL_KLEIN_FORCE", "") == "1"
 SKIP_STABIEL = E("ANALYSE_SKIP_STABIEL", "1") == "1"
 ORIGINS = {x.strip().rstrip("/") for x in E("APP_ORIGINS", "").split(",") if x.strip()}   # ext40: geen CORS met credentials voor localhost meer (de app gebruikt geen CORS)
 CA_FILE = E("CA_FILE", "/etc/ssl/aiverslag/ca.crt")
+COOKIE_DAGEN = 30                                 # 1.8.4 (AV-14): was 400; verlengd bij elk gebruik
+_QR = {}
+
+
+def _qr_js():
+    if "js" not in _QR:
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "vendor", "qrcode.min.js")
+        try:
+            with open(p, "rb") as f: _QR["js"] = f.read()
+        except OSError:
+            _QR["js"] = b"/* qrcode.min.js ontbreekt */"
+    return _QR["js"]
 RANK = {"laag": 0, "midden": 1, "hoog": 2}
 IP4 = re.compile(r"(?<![\d.])(\d{1,3}(?:\.\d{1,3}){3})(?:/(\d{1,2}))?(?!\d)(?!\.\w)")
 COMMON = {20, 21, 22, 25, 53, 80, 110, 123, 143, 443, 465, 587, 853, 993, 995, 3389, 8080, 8443}
@@ -761,10 +773,21 @@ def routes(app, guard):
             resp.headers["Vary"] = "Origin"
         return resp
 
+    def _app_cookie(resp, request, tok):
+        resp.set_cookie("av_app", tok, max_age=COOKIE_DAGEN * 86400, httponly=True, samesite="lax",
+                        secure=(request.headers.get("x-forwarded-proto") or request.url.scheme) == "https")
+
     @app.middleware("http")
     async def app_auth(request, call_next):
         path = request.url.path; origin = (request.headers.get("origin") or "").rstrip("/")
-        ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "?")
+        try:                                          # 1.8.4 (AV-20): X-Real-IP telt alleen van de eigen nginx (kern.web)
+            from kern import web as _kw
+            ip = _kw.klant_ip(request) or "?"
+        except Exception:
+            ip = (request.client.host if request.client else "") or "?"
+        if path == "/vendor/qrcode.min.js":           # 1.8.4 (AV-13): de QR-bibliotheek komt van deze server, niet van een CDN
+            return Response(_qr_js(), media_type="application/javascript; charset=utf-8",
+                            headers={"Cache-Control": "public, max-age=604800", "X-Content-Type-Options": "nosniff"})
         if request.method == "OPTIONS" and origin in ORIGINS:
             return cors(Response(status_code=204, headers={"Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
                                                            "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "600"}), origin)
@@ -791,8 +814,7 @@ def routes(app, guard):
                                 f"<h3>{_html.escape(vt('Koppelen mislukt'))}</h3><p>{_html.escape(vt(naam))}. "
                                 f"{_html.escape(vt('Maak in het AI-verslag via 📱 App een nieuwe code.'))}</p>", media_type="text/html", status_code=403)
             r = RedirectResponse("/", status_code=303)
-            r.set_cookie("av_app", tok, max_age=400 * 86400, httponly=True, samesite="lax",
-                         secure=(request.headers.get("x-forwarded-proto") or request.url.scheme) == "https")
+            _app_cookie(r, request, tok)
             return r
         auth = request.headers.get("authorization", "")
         bearer = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
@@ -808,6 +830,9 @@ def routes(app, guard):
             try: touch(tid, ip)
             except Exception: pass
         resp = await call_next(request)
+        if tid and not bearer and tok:                # 1.8.4 (AV-14): het cookie leeft 30 dagen en wordt bij gebruik verlengd
+            try: _app_cookie(resp, request, tok)
+            except Exception: pass
         return cors(resp, origin)
 
     @app.get("/api/app/info")
@@ -925,7 +950,7 @@ OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el(
     el('div',{class:'row',style:'margin:14px 0 0'},el('button',{class:'btn alt',textContent:'Sluiten',onclick:()=>OV.classList.remove('on')})))));
 OV.addEventListener('click',e=>{if(e.target===OV)OV.classList.remove('on');});
 let QRlib=null;
-function qrLoad(){if(QRlib)return QRlib;QRlib=new Promise((ok,no)=>{const s=el('script',{src:'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'});s.onload=()=>ok(window.QRCode);s.onerror=no;document.head.append(s);});return QRlib;}
+function qrLoad(){if(QRlib)return QRlib;QRlib=new Promise((ok,no)=>{const s=el('script',{src:'/vendor/qrcode.min.js'});s.onload=()=>ok(window.QRCode);s.onerror=no;document.head.append(s);});return QRlib;}
 async function load(){
   body.textContent='laden…';
   const j=await (await fetch('/api/app/tokens',{cache:'no-store'})).json();body.textContent='';

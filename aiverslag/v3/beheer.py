@@ -17,7 +17,6 @@
 #                        tenzij V3_BEHEER_ZELF=0.
 #  Alleen claims uit MAG kunnen zo stilgezet worden: echte dreigingen nooit.
 import ipaddress
-import os
 import re
 
 from v2 import kern
@@ -99,10 +98,8 @@ def _app():
 
 
 def _verify():
-    v = kern.E("INZ_OPN_VERIFY", "0") or "0"
-    if v in ("0", "1"):
-        return v == "1"
-    return v if os.path.exists(v) else False
+    from kern import tls
+    return tls.opn()                                    # 1.8.4: een onbestaand CA-pad is een fout, niet stil geen controle
 
 
 def alias_inhoud(naam, timeout=8):

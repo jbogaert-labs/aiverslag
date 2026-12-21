@@ -301,7 +301,7 @@ def triage_log():
 @app.post("/api/ingest/zen")
 async def ingest_zen(r: Request):
     tok = os.environ.get("ZEN_TOKEN", "")
-    if not tok or not secrets.compare_digest(r.headers.get("x-token", ""), tok): raise HTTPException(403)
+    if not tok or not secrets.compare_digest(r.headers.get("x-token", "").encode("utf-8", "replace"), tok.encode("utf-8", "replace")): raise HTTPException(403)
     raw = await r.body()
     if len(raw) > 800000: raise HTTPException(413)
     try: j = json.loads(raw)

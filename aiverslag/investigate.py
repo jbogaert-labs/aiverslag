@@ -1,4 +1,5 @@
 import os, re, sys, json, time, socket, statistics, datetime, ipaddress, collections
+from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import concurrent.futures as cf
 import requests
 from kern import aiwachter as _aiw                  # ext55: zonder AI geen onderzoek, jacht, verdieping of AI-samenvatting
@@ -499,7 +500,7 @@ def probe2(C):
     for m, p in tests:
         try:
             r = requests.request(m, C.BASE + p, json={"current": 1, "rowCount": 2, "searchPhrase": ""} if m == "POST" else None,
-                                 auth=C.AUTH, verify=False, timeout=30)
+                                 auth=C.AUTH, verify=_tlsv.opn(), timeout=30)
             print(r.status_code, m, p, "|", r.text[:250].replace("\n", " "))
         except Exception as e: print("FOUT", m, p, e)
 

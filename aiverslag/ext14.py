@@ -6,6 +6,7 @@
 #  Resultaat: categorie 'Andere diensten', items die de AI analyseert, tools proxmox/zabbix/syslog voor chat en jacht.
 # Laden:  onderaan collect.py (na ext13):  import ext14; ext14.install(sys.modules[__name__])
 import os, re, sys, json, time, glob, hashlib, collections
+from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import requests
 
 E = os.environ.get
@@ -25,7 +26,7 @@ Counter = collections.Counter
 # ---------- Proxmox ----------
 def pve(path):
     try:
-        r = requests.get(f"{PVE_URL}/api2/json{path}", headers={"Authorization": f"PVEAPIToken={PVE_TOKEN}"}, verify=False, timeout=20)
+        r = requests.get(f"{PVE_URL}/api2/json{path}", headers={"Authorization": f"PVEAPIToken={PVE_TOKEN}"}, verify=_tlsv.pve(), timeout=20)
         r.raise_for_status(); return r.json().get("data")
     except Exception as ex:
         C.ERRORS.append(f"proxmox {path}: {str(ex)[:60]}"); return None
@@ -87,9 +88,9 @@ def zbx(method, params):
     try:
         h = {"Content-Type": "application/json-rpc", "Authorization": f"Bearer {ZBX_TOKEN}"}
         body = {"jsonrpc": "2.0", "method": method, "params": params, "id": 1}
-        r = requests.post(ZBX_URL, json=body, headers=h, verify=False, timeout=20).json()
+        r = requests.post(ZBX_URL, json=body, headers=h, verify=_tlsv.zbx(), timeout=20).json()
         if "error" in r and "auth" not in body:
-            body["auth"] = ZBX_TOKEN; r = requests.post(ZBX_URL, json=body, headers={"Content-Type": "application/json-rpc"}, verify=False, timeout=20).json()
+            body["auth"] = ZBX_TOKEN; r = requests.post(ZBX_URL, json=body, headers={"Content-Type": "application/json-rpc"}, verify=_tlsv.zbx(), timeout=20).json()
         if "error" in r: raise RuntimeError(str(r["error"].get("data") or r["error"])[:80])
         return r.get("result")
     except Exception as ex:

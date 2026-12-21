@@ -190,6 +190,7 @@ if [ "$GEINSTALLEERD" = 0 ]; then
   HULP meldwachter "$SYSD" "$D" "$DATA_NIEUW" "$ENVF" nee >/dev/null || NIEUW_FOUT "writing the alert watcher units failed"
   HULP update "$SYSD" "$D" "$DATA_NIEUW" >/dev/null || NIEUW_FOUT "writing the self-update units failed"
   HULP tls-backup "$SYSD" "$D" "$DATA_NIEUW" "$ENVF" >/dev/null || NIEUW_FOUT "writing the TLS key backup units failed"
+  HULP web-koppen "$SYSD" >/dev/null || NIEUW_FOUT "writing the web service drop-in failed"
   "$PY" -m compileall -q "$D" >/dev/null 2>&1
   sc daemon-reload || NIEUW_FOUT "systemctl daemon-reload failed"
   if [ "${AIV_OLLAMA:-0}" = 1 ] && ! command -v ollama >/dev/null 2>&1; then
@@ -374,6 +375,11 @@ fi
 if [ "$(vnum "$OUD")" -gt "$(vnum "$VERSIE")" ] && [ "$FORCEER" = 0 ]; then
   rood ">>> Installed: Inzicht $OUD, this installer: $VERSIE (older). Use --forceer to go back anyway; nothing was changed."; exit 1
 fi
+# 1.8.4 (AV-07): ook de publieke versie mag niet terug (1.8.1 t.e.m. 1.8.3 delen Inzicht 67.0); terug kan alleen met --forceer of --terug
+OUDR=$(sed -n 's/^RELEASE = "\([0-9][0-9.]*\)".*/\1/p' "$D/kern/over.py" 2>/dev/null | head -1)
+if [ -n "$OUDR" ] && [ "$FORCEER" = 0 ] && [ "$(printf '%s\n%s\n' "$OUDR" "$RELEASE" | sort -V | tail -1)" != "$RELEASE" ]; then
+  rood ">>> Installed: AI-verslag $OUDR, this installer: $RELEASE (older). Use --forceer to go back anyway; nothing was changed."; exit 1
+fi
 echo ">>> AI-verslag $RELEASE (Inzicht $VERSIE): update in $D (now: Inzicht $OUD)"
 HULP bekend "$X/manifest.json" "$D" > "$TMP/bekend.json" 2>&1 || { cat "$TMP/bekend.json"; rood ">>> Check failed: nothing was changed."; exit 1; }
 "$PY" - "$TMP/bekend.json" "$FORCEER" <<'PY' || exit 1
@@ -478,6 +484,7 @@ TRAP=nee; case " $MWAAN " in *" aiverslag-trap.socket "*) TRAP=ja ;; esac
 HULP meldwachter "$SYSD" "$D" "$GEGEVENS" "$ENVF" "$TRAP" > "$TMP/mw.json" 2>&1 || { cat "$TMP/mw.json"; fout "writing the alert watcher units failed"; }
 HULP update "$SYSD" "$D" "$GEGEVENS" > "$TMP/upd.json" 2>&1 || { cat "$TMP/upd.json"; fout "writing the self-update units failed"; }
 HULP tls-backup "$SYSD" "$D" "$GEGEVENS" "$ENVF" > "$TMP/tls.json" 2>&1 || { cat "$TMP/tls.json"; fout "writing the TLS key backup units failed"; }
+HULP web-koppen "$SYSD" > "$TMP/webk.json" 2>&1 || { cat "$TMP/webk.json"; fout "writing the web service drop-in failed"; }
 sc daemon-reload >/dev/null 2>&1 || fout "systemctl daemon-reload failed"
 
 # ------------------------------------------------------------------ 5. tests

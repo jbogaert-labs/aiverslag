@@ -1,6 +1,5 @@
 # v2/opn.py — kleine OPNsense-API-client voor Inzicht (states, NDP, interfaces …).
 #  Leest met dezelfde sleutel als v1 (OPN_URL / OPN_KEY / OPN_SECRET uit /etc/aiverslag.env); schrijven en firmware: zie maak().
-import os
 import requests
 
 from . import kern
@@ -85,10 +84,8 @@ def maak(soort="lezen"):
     key, secret, _ = sleutel(soort)
     if not (url and key and secret):
         return None
-    v = kern.E("INZ_OPN_VERIFY", "0")
-    verify = v if v not in ("0", "1") else v == "1"
-    if isinstance(verify, str) and not os.path.exists(verify):
-        verify = False
+    from kern import tls
+    verify = tls.opn()                                  # 1.8.4: een onbestaand CA-pad is een fout, niet stil geen controle
     return OPN(url, key, secret, verify=verify, timeout=kern.EI("INZ_API_TIMEOUT", 30))
 
 

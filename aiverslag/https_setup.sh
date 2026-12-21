@@ -1,5 +1,5 @@
 #!/bin/bash
-# HTTPS voor het AI-verslag: eigen CA + servercertificaat (9999 dagen) + nginx als reverse proxy naar uvicorn (127.0.0.1:8088).
+# HTTPS voor het AI-verslag: eigen CA (10 jaar, beperkt tot eigen namen) + servercertificaat (825 dagen) + nginx als reverse proxy naar uvicorn (127.0.0.1:8088).
 # Daarna: ca.crt 1x installeren op elk toestel (Windows/Android) -> https://IP werkt zonder waarschuwing en pushmeldingen kunnen.
 # Opnieuw draaien mag: de CA blijft behouden, het servercertificaat wordt vernieuwd (bv. na IP- of naamwijziging).
 set -e
@@ -15,12 +15,21 @@ D=/etc/ssl/aiverslag
 apt-get install -y nginx openssl >/dev/null
 mkdir -p $D && cd $D
 
-# 1. eigen CA (eenmalig)
+chmod 711 $D                                     # alleen root ziet de lijst; ca.crt en server.crt blijven leesbaar
+
+# 1. eigen CA (eenmalig). 1.8.4 (AV-09): de CA mag alleen certificaten maken voor privé-adressen, de eigen hostnaam, NAME en
+#    AIV_CA_DOMEINEN (komma-gescheiden, bv. verslag.example.org): een gestolen sleutel kan zo geen andere websites nabootsen.
+#    Een CA van vóór 1.8.4 blijft (anders moet je hem op elk toestel opnieuw installeren).
 if [ ! -f ca.key ]; then
-  openssl req -x509 -newkey rsa:4096 -sha256 -days 9999 -nodes -keyout ca.key -out ca.crt \
+  NC="permitted;IP:10.0.0.0/255.0.0.0,permitted;IP:172.16.0.0/255.240.0.0,permitted;IP:192.168.0.0/255.255.0.0"
+  NC="$NC,permitted;IP:100.64.0.0/255.192.0.0,permitted;IP:127.0.0.0/255.0.0.0,permitted;DNS:localhost,permitted;DNS:$(hostname)"
+  for n in $NAME ${AIV_CA_DOMEINEN//,/ }; do [ -n "$n" ] && NC="$NC,permitted;DNS:$n"; done
+  case "$IP" in 10.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*|192.168.*|100.*|127.*) ;; *) [ -n "$IP" ] && NC="$NC,permitted;IP:$IP/255.255.255.255" ;; esac
+  openssl req -x509 -newkey rsa:4096 -sha256 -days 3650 -nodes -keyout ca.key -out ca.crt \
     -subj "/O=AI-verslag/CN=AI-verslag lokale CA" \
-    -addext "basicConstraints=critical,CA:TRUE,pathlen:0" -addext "keyUsage=critical,keyCertSign,cRLSign"
-  echo ">>> nieuwe CA gemaakt"
+    -addext "basicConstraints=critical,CA:TRUE,pathlen:0" -addext "keyUsage=critical,keyCertSign,cRLSign" \
+    -addext "nameConstraints=critical,$NC"
+  echo ">>> nieuwe CA gemaakt (alleen geldig voor: privé-adressen, localhost, $(hostname)${NAME:+, $NAME}${AIV_CA_DOMEINEN:+, $AIV_CA_DOMEINEN})"
 fi
 
 # 2. servercertificaat, ondertekend door de CA
@@ -31,7 +40,8 @@ keyUsage=critical,digitalSignature,keyEncipherment
 extendedKeyUsage=serverAuth
 subjectAltName=IP:$IP,${NAME:+DNS:$NAME,}DNS:$(hostname),DNS:localhost,IP:127.0.0.1
 EOF
-openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 9999 -sha256 -extfile server.ext 2>/dev/null
+# 825 dagen (de grens van Apple voor eigen CA's); aiverslag-tls-backup.timer maakt een nieuw zodra het binnen 30 dagen verloopt
+openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 825 -sha256 -extfile server.ext 2>/dev/null
 cat server.crt ca.crt > fullchain.crt
 chmod 600 ca.key server.key; chmod 644 ca.crt server.crt fullchain.crt
 cp ca.crt /root/aiverslag-ca.crt
