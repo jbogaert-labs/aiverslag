@@ -1520,6 +1520,13 @@ def tls_backup(sysd, d="/opt/aiverslag", data=None, env="/etc/aiverslag.env"):
         web = open(os.path.join(sysd, "aiverslag-web.service.d", DROPIN), **ENC).read()
     except OSError:
         web = ""
+    # de statusmap van root moet bestaan vóór de unit start: met ProtectSystem=strict is /var alleen-lezen en slaat systemd een
+    # ontbrekend ReadWritePaths-pad ('-') stil over (1.8.4 faalde zo); zelfupdate.sh gebruikt dezelfde map
+    if os.geteuid() == 0:
+        try:
+            os.makedirs("/var/log/aiverslag", mode=0o755, exist_ok=True)
+        except OSError:
+            pass
     if "ProtectSystem=strict" in web:
         service += ("ProtectSystem=strict\nPrivateTmp=yes\n"
                     f"ReadWritePaths=-{os.path.join(d, 'backups')} -/var/log/aiverslag -/etc/ssl/aiverslag\n")

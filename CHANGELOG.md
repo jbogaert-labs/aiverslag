@@ -5,6 +5,12 @@ All notable changes to AI-verslag. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [1.8.5] — Inzicht 67.0
+
+### Fixed
+- The daily TLS key backup failed after updating to 1.8.4: its sandbox makes `/var` read-only, so the new status folder
+  `/var/log/aiverslag` could not be created. The installer now creates it.
+
 ## [1.8.4] — Inzicht 67.0
 
 Security release, following an independent review of 1.8.3. Update as soon as possible; see the upgrade notes at the end.
