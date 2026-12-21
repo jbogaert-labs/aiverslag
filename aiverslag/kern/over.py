@@ -18,12 +18,13 @@ import urllib.request, urllib.error
 from kern import E, OPSLAG
 
 VERSIE = "67.0"
-RELEASE = "1.8.3"                     # publieke semver (CHANGELOG.md); Inzicht-nummers (64.0) blijven de interne fasen
+RELEASE = "1.8.4"                     # publieke semver (CHANGELOG.md); Inzicht-nummers (64.0) blijven de interne fasen
 LICENTIE = "AGPL-3.0-or-later"
 REPO_STANDAARD = "jbogaert-labs/aiverslag"
 BMC_STANDAARD = "https://buymeacoffee.com/jbogaertlabs"     # AIV_BMC_URL overschrijft
 SPONSOR_URL = "https://github.com/sponsors/Jonasz1996"      # 💖 GitHub Sponsors (vast)
-LIVELOG = "/var/log/aiverslag/zelfupdate.log"   # zelfupdate.sh schrijft hier live mee (root, 644); de webdienst leest alleen
+STATUSMAP = os.environ.get("AIV_STATUS_DIR") or "/var/log/aiverslag"   # 1.8.4: map van root; de webdienst leest alleen
+LIVELOG = os.path.join(STATUSMAP, "zelfupdate.log")   # zelfupdate.sh schrijft hier live mee (root:<dienstgroep> 640)
 CF_MERKTEKEN = "/etc/aiverslag.clusterforge"
 _SEMVER = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$")
 
@@ -40,6 +41,16 @@ def _lees(naam):
             return json.load(f)
     except (OSError, ValueError):
         return None
+
+
+def update_status():
+    """1.8.4 (AV-01): de stand van de zelfupdate staat in een map van root (zelfupdate.sh schrijft niets meer in update/). Een oude
+    update/status.json (van vóór 1.8.4) telt alleen als er nog geen nieuwe is."""
+    try:
+        with open(os.path.join(STATUSMAP, "zelfupdate-status.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return _lees("status.json")
 
 
 def _schrijf(naam, data):
@@ -204,7 +215,7 @@ def info():
             "cf_merkteken": CF_MERKTEKEN, "livelog": os.path.exists(LIVELOG),
             "cf_stappen": CF_STAPPEN, "cf_stappen_en": CF_STAPPEN_EN,      # ext66: altijd (🔄 Updates toont ze ook zonder merkteken)
             "auto": (E("AIV_UPDATE_AUTO") or "0").strip() in ("1", "ja", "true"), "telemetrie": False,
-            "controle": c, "update": _lees("status.json"), "aanvraag": _lees("aanvraag.json")}
+            "controle": c, "update": update_status(), "aanvraag": _lees("aanvraag.json")}
 
 
 def vraag_update(door="web"):
@@ -218,7 +229,7 @@ def vraag_update(door="web"):
         raise ValueError(f"je hebt al de nieuwste versie ({RELEASE})")
     if not c.get("installer"):
         raise ValueError("deze vrijgave heeft geen installer (aiverslag_install.sh + .sha256)")
-    st = _lees("status.json") or {}
+    st = update_status() or {}
     if st.get("bezig") and time.time() - int(st.get("ts") or 0) < 3 * 3600:
         raise ValueError("er loopt al een update")
     a = {"ts": int(time.time()), "versie": c["laatste"], "repo": repo(), "door": str(door)[:60]}

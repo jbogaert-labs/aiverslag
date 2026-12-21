@@ -11,6 +11,7 @@
 # Laden:  onderaan collect.py (na ext23): import ext24; ext24.install(sys.modules[__name__])
 #         onderaan app.py (na ext23):     import ext24; ext24.routes(app, guard)
 import os, re, sys, json, time, glob, hashlib, difflib
+from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import requests
 
 E = os.environ.get
@@ -76,7 +77,7 @@ def mask(t):
 
 def raw(path):
     import collect
-    return requests.get(collect.BASE + path, auth=collect.AUTH, verify=False, timeout=40)
+    return requests.get(collect.BASE + path, auth=collect.AUTH, verify=_tlsv.opn(), timeout=40)
 
 
 # ---------- bron 1: configuratiegeschiedenis van OPNsense ----------

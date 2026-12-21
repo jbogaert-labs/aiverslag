@@ -26,7 +26,7 @@ copy in `/root/aiverslag-installer/` and runs it. Running the same command again
 
 Options after `bash -s --`: `--stand` (show, change nothing), `--controle` (check the settings), `--terug` (undo the last
 update), `--forceer`, `--snel`, `--host=name`, `--login` (create a web login), `--yes` (no questions). Environment
-variables: `AIVERSLAG_VERSION=v1.8.0` (a fixed release), `AIV_TAAL`, `AIV_LOGIN`, `AIV_NGINX`, `AIV_OLLAMA`, `OLLAMA`,
+variables: `AIVERSLAG_VERSION=v1.8.4` (a fixed release), `AIV_TAAL`, `AIV_LOGIN`, `AIV_NGINX`, `AIV_OLLAMA`, `OLLAMA`,
 `OPN_URL`, `OPN_KEY`, `OPN_SECRET`, `NONINTERACTIVE=1`, `AIV_SKIP_CHECKS=1`. For example, unattended:
 
 ```bash
@@ -39,7 +39,7 @@ Every release has an installer, `aiverslag_install.sh`, with its sha256 next to 
 nothing else (no older code, no addresses of anyone's network).
 
 ```bash
-V=v1.8.0                                                   # the release you want, see the Releases page
+V=v1.8.4                                                   # the release you want, see the Releases page
 curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh
 curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh.sha256
 sha256sum -c aiverslag_install.sh.sha256
@@ -132,6 +132,8 @@ nginx -t && systemctl reload nginx
 
 Behind a reverse proxy that already sends HSTS (for example Nginx Proxy Manager), run it with `AIV_HSTS=0` so browsers do not get
 the header twice.
+
+Behind a reverse proxy, also read [Reverse proxy and outside access](reverse-proxy.md): list the proxy in `WEB_PROXY_IPS`.
 
 `https_setup.sh` creates a local CA and a server certificate. Install `https://<address>/aiverslag-ca.crt` once on each device
 to get rid of the browser warning (needed for push notifications on phones).

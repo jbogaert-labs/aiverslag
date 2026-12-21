@@ -1,4 +1,5 @@
 import re, ipaddress, json, os, shlex, requests
+from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 ALIAS = os.environ.get("BLOCK_ALIAS", "AI_Blocklist")
 DENY = {"pf", "routing", "webgui", "configd", "login", "openssh", "sysctl"}
 
@@ -37,5 +38,5 @@ def describe(fix, base):
 
 def execute(fix, base, auth):
     m, path, body = plan(fix)
-    r = requests.request(m, base + path, json=body, auth=auth, verify=False, timeout=30)
+    r = requests.request(m, base + path, json=body, auth=auth, verify=_tlsv.opn(), timeout=30)
     return f"HTTP {r.status_code}: {r.text[:400]}"

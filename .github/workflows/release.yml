@@ -12,12 +12,15 @@ jobs:
   installer:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.release.tag_name }}
       - name: Build aiverslag_install.sh
         run: python3 release/bouw_installer.py --uit dist
+      # The tag goes through the environment (never straight into the shell line), and existing assets are never replaced:
+      # a published installer stays exactly as it was.
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" dist/aiverslag_install.sh dist/aiverslag_install.sh.sha256 --clobber
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/aiverslag_install.sh dist/aiverslag_install.sh.sha256

@@ -1,6 +1,6 @@
 # AI-verslag — all settings (/etc/aiverslag.env)
 
-*Made with `python -m kern.instellingen --lijst --taal en` (Inzicht 67.0). 637 settings. Source: `aiverslag/kern/instellingen_lijst.py`. Secret = the value never appears in the web interface or an export. Nederlands: [instellingen.md](instellingen.md).*
+*Made with `python -m kern.instellingen --lijst --taal en` (Inzicht 67.0). 643 settings. Source: `aiverslag/kern/instellingen_lijst.py`. Secret = the value never appears in the web interface or an export. Nederlands: [instellingen.md](instellingen.md).*
 
 
 ## OPNsense: API, keys, aliases and logs
@@ -29,7 +29,7 @@
 | `LOG_MODULES` | list | `<LOG_MODULES_EXTRA>` | OPNsense log modules (core) checked every run for errors and warnings. Only used when LOG_MODULES_EXTRA is empty. |
 | `LOG_MODULES_EXTRA` | list | `system,audit,configd,lighttpd,crowdsec` | Same as LOG_MODULES, but takes precedence. Only system, audit, resolver, filter, routing, dhcpd, ntpd, configd, lighttpd, portalauth, pkg, dnsmasq, kea and crowdsec count. |
 | `LOG_CANDIDATES` | list | `squid/access,squid/cache,clamav/clamd,clamav/freshclam,ci…` | Log sources of plugins (module/name, e.g. squid/access) tested daily; for those that return data, every run reads the new lines (Squid, ClamAV, C-ICAP, VPN, Monit …). |
-| `INZ_OPN_VERIFY` | text | `0` | TLS verification of the OPNsense API for Inzicht and the newer parts (v3–V5): 0 = none, 1 = system CAs, or the path to a CA file. A non-existent path or another value (e.g. true) = silently no verification. |
+| `INZ_OPN_VERIFY` | text | `0` | TLS verification of the OPNsense API for all parts: 0 = none, 1 = system CAs, or the path to a CA file (e.g. the firewall's certificate). A path that does not exist gives an error (1.8.4). |
 | `INZ_API_TIMEOUT` | number (s) | `30` | Timeout per OPNsense API call of Inzicht and the newer parts (v3–V5); the pf state table gets at least 60 s. The hourly analysis has its own fixed timeouts. |
 | `V3_DNS_MIN` | number (min) | `10` | Every how many minutes Inzicht fetches the Unbound DNS query log (Status › DNS Overview). The task runs every 10 min, so the value is rounded up to a multiple of 10. |
 | `V3_DNS_LIMIET` | number (queries) | `3000` | Number of DNS queries per requested page; with V3_DNS_PAGINAS the maximum per round. If more comes in, the source status reports that the reading was cut off. |
@@ -351,8 +351,10 @@
 | `MALTRAIL_HASH` | text · secret | `<sha256 of MALTRAIL_PASSWORD, otherwise from OPNsense>` | SHA-256 hash of the Maltrail password, as in the Maltrail configuration. Empty = calculated from MALTRAIL_PASSWORD, otherwise read from the plugin configuration in OPNsense. |
 | `PVE_URL` | url | `—` | Address of the Proxmox API, e.g. https://192.168.1.5:8006. With PVE_TOKEN, nodes, VMs, failed tasks and failed logins appear in the category Other services. |
 | `PVE_TOKEN` | text · secret | `—` | Proxmox API token as user@realm!tokenname=secret, with read rights (Sys.Audit, Sys.Syslog, VM.Audit, Datastore.Audit). |
+| `PVE_VERIFY` | text | `0` | TLS verification of the Proxmox API: 0 = none, 1 = system CAs, or the path to a CA file (e.g. a copy of /etc/pve/pve-root-ca.pem). A path that does not exist gives an error (1.8.4). |
 | `ZBX_URL` | url | `—` | Address of the Zabbix API (…/zabbix/api_jsonrpc.php). With ZBX_TOKEN the open Zabbix problems (severity warning or higher) enter the analysis. |
 | `ZBX_TOKEN` | text · secret | `—` | API token of a read-only Zabbix user; without a token Zabbix stays out of the analysis. |
+| `ZBX_VERIFY` | text | `0` | TLS verification of the Zabbix API: 0 = none, 1 = system CAs, or the path to a CA file. A path that does not exist gives an error (1.8.4). |
 | `SYSLOG_DIR` | path | `/var/log/remote` | Directory in which rsyslog writes a .log file per device; every run reads the new lines for errors and failed logins. No files = off. |
 | `SYSLOG_MAX_BYTES` | number (B) | `20000000` | Read at most this many bytes per syslog file per run; if more was added, only the newest part is read. *(empty = error at startup; invalid = error at startup)* |
 | `SYSLOG_NOISE` | regex | `systemd-resolved\|NetworkManager.*dhcp\|avahi\|cron\[\|CR…` | Regular expression (case-insensitive) for syslog lines that are ignored as noise. |
@@ -403,14 +405,17 @@
 | `WEB_HOSTS` | list | `—` | Extra host names for the web service; *.domain is allowed, * = no host check. localhost, the own host name, nginx names, WEB_URL and IP addresses are always allowed; another name gets 421. |
 | `WEB_USER` | text · secret | `—` | User name for an HTTP login (Basic) on the whole web service, only together with WEB_PASS. Service worker, manifest, alert buttons, paired app and Zenarmor push keep working. |
 | `WEB_PASS` | text · secret | `—` | Password for WEB_USER; empty = no login. |
+| `WEB_LOGIN_MAX_FOUT` | number | `10` | After this many failed logins within 5 minutes that address gets 429 until it slows down (minimum 3; 1.8.4). |
 | `WEB_CSRF_KOP` | on/off | `1` | Requires the header X-Requested-With: aiverslag on every write action (protection against CSRF without login). 0 = do not require; the same-origin check stays. |
 | `WEB_CSP` | text | `<built-in CSP>` | Own Content-Security-Policy for all answers of the web service. Empty = the built-in strict policy, 0 = no CSP header. |
-| `WEB_WAN` | choice | `lezen` | What a visitor from outside (Cloudflare tunnel or public address) may do. lezen = read, write only with the paired app · app = everything only with the app · open = everyone everything (as before ext48). At home and via VPN nothing changes. Choices: lezen, app, open. |
+| `WEB_WAN` | choice | `lezen` | What a visitor from outside (Cloudflare, a public address or through an undeclared proxy) may do. lezen = read, write only with the app · app = everything only with the app · open = everything. Default lezen with a web login, app without (1.8.4). Choices: lezen, app, open. |
 | `WEB_LAN_NETTEN` | list | `—` | Extra networks (CIDR) that count as your own network for WEB_WAN, e.g. a public IPv6 prefix of your LAN. Private addresses, 100.64.0.0/10 (VPN) and the server itself always count as own network. |
 | `WEB_WAN_IPS` | list | `—` | Addresses or networks (CIDR) that always count as outside for WEB_WAN, e.g. a proxy on the LAN that passes public traffic without a Cloudflare header. |
 | `WEB_AUTHENTIK` | on/off | `1` | From outside also in after Authentik: the header of WEB_AUTHENTIK_KOP counts as access (like the app), but only from an address in WEB_PROXY_IPS and not on paths NPM lets through without Authentik or together with an app key. 0 = off (ext61). |
 | `WEB_AUTHENTIK_KOP` | text | `X-authentik-username` | The header in which NPM (forward auth) passes the Authentik user (ext61). |
-| `WEB_PROXY_IPS` | list | `—` | Addresses or networks (CIDR) of the reverse proxy (NPM, nginx cluster) whose Authentik header is trusted. Seen as X-Real-IP of the own nginx. Empty = none (ext61). |
+| `WEB_AUTHENTIK_GEHEIM` | text · secret | `—` | Long random value the proxy sends only after the Authentik check (header WEB_AUTHENTIK_GEHEIM_KOP). Set = the Authentik header only counts with this secret. See docs/reverse-proxy.md (1.8.4). |
+| `WEB_AUTHENTIK_GEHEIM_KOP` | text | `X-Aiverslag-Proxy-Secret` | The header in which the proxy sends WEB_AUTHENTIK_GEHEIM (1.8.4). |
+| `WEB_PROXY_IPS` | list | `—` | Addresses (CIDR) of your reverse proxies (NPM, Traefik). Their X-Forwarded-For counts as the visitor's address and their Authentik header is trusted. Forwarded traffic from another private address counts as outside (1.8.4). |
 | `WEB_SCHRIJFLOG` | on/off | `1` | Logs every write action (POST, PUT, DELETE …) with source IP, origin and user agent in the write log (verslag2.db). 0 = do not log. |
 | `GUI` | choice | `v2` | Which interface is on /: v2 (the new one, default) or klassiek (the previous one). The other stays reachable on /v2 or /klassiek. The switch at the top right (⇄ V1 / ⇄ GUI V2) remembers a choice per browser that takes precedence. Choices: v2, klassiek. |
 | `SSE_INTERVAL_S` | decimal (s) | `2` | How often the live stream of the web interface (/api/events) looks for changes; limited to 0.5–30, an invalid value = 2. |
@@ -717,6 +722,7 @@
 | `AIV_UPDATE_REPO` | text | `jbogaert-labs/aiverslag` | GitHub repo (owner/name) where ℹ️ About & updates looks for new releases and downloads the installer of a release (aiverslag_install.sh + .sha256). |
 | `AIV_TAAL` | choice | `nl` | Language of notifications (ntfy, Telegram, webhook, e-mail, webpush) and of what the AI writes: nl or en. You choose the screen language per browser in ℹ️ About & updates. A new installation sets en (nl with a Dutch system language). Choices: nl, en. |
 | `AIV_SECURITY_CONTACT` | text | `—` | Contact in /.well-known/security.txt (mailto:… or https://…). Empty = report privately via the GitHub repo of AIV_UPDATE_REPO. |
+| `AIV_STATUS_DIR` | path · internal | `/var/log/aiverslag` | Root-owned folder with the state of the self-update and the TLS backup (the web service only reads). Only for tests (1.8.4). |
 | `AIV_UPDATE_AUTO` | on/off | `0` | 1 = the worker checks GitHub once a day for a newer release (only check, never install itself). Off by default: only check when you press the button. *(only 1 = on)* |
 | `AIV_BMC_URL` | url | `—` | Link to Buy Me a Coffee (https://buymeacoffee.com/<name>) in ℹ️ About & updates. Empty = the built-in link (or no button). |
 | `AIV_BEHEERD_DOOR` | text | `—` | clusterforge = this installation is updated by ClusterForge: self-update is then off and ℹ️ About shows the steps in ClusterForge. The file /etc/aiverslag.clusterforge does that too. |

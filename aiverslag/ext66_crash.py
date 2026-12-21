@@ -71,7 +71,8 @@ def routes(app, guard):
 
         async def onopgevangen(request: Request, ex: Exception):
             crash.noteer("web", ex, plek=f"{request.method} {request.url.path}")
-            return JSONResponse({"fout": f"interne fout: {type(ex).__name__}"}, status_code=500)
+            # 1.8.4 (AV-15): niets van de uitzondering naar de bezoeker; de details staan in ⚙️ Systeem › Crashrapporten
+            return JSONResponse({"fout": "interne fout (zie Crashrapporten)"}, status_code=500)
         app.add_exception_handler(Exception, onopgevangen)
     except Exception as ex:
         log("exception-handler niet geïnstalleerd:", repr(ex))

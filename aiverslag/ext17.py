@@ -114,7 +114,8 @@ def send(payload, only=None):
     """Stuurt naar alle toestellen (of 1). Geeft (aantal ok, foutmelding)."""
     try: from pywebpush import webpush, WebPushException
     except ImportError: return 0, "pywebpush ontbreekt: venv/bin/pip install pywebpush"
-    keys()
+    try: keys()
+    except Exception as ex: return 0, f"geen pushsleutel (VAPID): {type(ex).__name__}"
     c = db(); ok, err = 0, ""
     try:
         rows = c.execute("SELECT * FROM push_subs" + (" WHERE id=?" if only else ""), (only,) if only else ()).fetchall()

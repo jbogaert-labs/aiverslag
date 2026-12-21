@@ -1,4 +1,5 @@
 import os, sys, re, json, time, sqlite3, hashlib, ipaddress, collections, datetime
+from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import requests, urllib3
 import fixes, llm
 from kern import db as _kdb, cache as _kcache, hooks as _hooks, run as _krun     # ext40 (kern/)
@@ -78,8 +79,8 @@ def setmeta(c, k, v):
 
 def api(path, body=None):
     try:
-        if body is None: r = requests.get(BASE + path, auth=AUTH, verify=False, timeout=30)
-        else: r = requests.post(BASE + path, json=body, auth=AUTH, verify=False, timeout=60)
+        if body is None: r = requests.get(BASE + path, auth=AUTH, verify=_tlsv.opn(), timeout=30)
+        else: r = requests.post(BASE + path, json=body, auth=AUTH, verify=_tlsv.opn(), timeout=60)
         r.raise_for_status(); return r.json()
     except Exception as e:
         ERRORS.append(f"{path}: {str(e)[:80]}"); print("API-fout", path, e, file=sys.stderr); return None
@@ -790,7 +791,7 @@ def probe():
     for m, p in PROBES:
         try:
             r = requests.request(m, BASE + p, json={"current": 1, "rowCount": 3, "searchPhrase": ""} if m == "POST" else None,
-                                 auth=AUTH, verify=False, timeout=30)
+                                 auth=AUTH, verify=_tlsv.opn(), timeout=30)
             try: j = r.json(); keys = list(j)[:8] if isinstance(j, dict) else f"lijst van {len(j)}"
             except Exception: keys = "geen JSON"
             print(r.status_code, m, p, keys)

@@ -24,8 +24,8 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.13"
       - run: pip install ruff==0.16.9
@@ -58,12 +58,17 @@ jobs:
         run: |
           if [ -n "$RELEASE_EIGEN" ]; then printf '%s\n' "$RELEASE_EIGEN" > .release-eigen; fi
           python3 release/publiek.py --scan
+      # Known vulnerabilities in the pinned packages (PyPI advisory database)
+      - name: pip-audit
+        run: |
+          pip install pip-audit==2.10.1
+          pip-audit -r requirements.txt --progress-spinner off
 
   gui:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
       - name: build GUI V2
@@ -96,14 +101,18 @@ jobs:
       WEB_HOSTS: 127.0.0.1
       AIV_TIJDENS_INSTALLATIE: "1"
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ matrix.python }}
           cache: pip
       - name: compile
         run: python -m compileall -q aiverslag release gui2
       - run: pip install -r requirements.txt
+      - name: security regression tests
+        run: |
+          pip install pytest==9.2.0
+          python -m pytest tests -q
       - name: web login (WEB_USER/WEB_PASS)
         if: matrix.login == '1'
         run: |
@@ -113,7 +122,7 @@ jobs:
         working-directory: aiverslag
         run: |
           mkdir -p "$AIV_DATA"
-          nohup python -m uvicorn app:app --host 127.0.0.1 --port 8088 > "$AIV_DATA/uvicorn.log" 2>&1 &
+          nohup python -m uvicorn app:app --host 127.0.0.1 --port 8088 --no-proxy-headers --no-server-header > "$AIV_DATA/uvicorn.log" 2>&1 &
           for i in $(seq 60); do curl -sf -o /dev/null ${WEB_USER:+-u "$WEB_USER:$WEB_PASS"} http://127.0.0.1:8088/ && exit 0; sleep 1; done
           cat "$AIV_DATA/uvicorn.log"; exit 1
       - name: rooktest

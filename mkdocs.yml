@@ -43,6 +43,7 @@ plugins:
             Home: Start
             Installation: Installatie
             Settings: Instellingen
+            Reverse proxy: Reverse proxy
 
 markdown_extensions:
   - admonition
@@ -57,6 +58,7 @@ nav:
   - Home: index.md
   - Installation: install.md
   - Settings: settings.md
+  - Reverse proxy: reverse-proxy.md
 
 extra:
   generator: false

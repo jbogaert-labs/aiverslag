@@ -9,6 +9,7 @@
 # Laden:  onderaan collect.py (na ext5):  import ext6; ext6.install(sys.modules[__name__])
 #         onderaan app.py:                import ext6; ext6.routes(app, guard)
 import os, re, sys, json, time, math, base64, hashlib, datetime, ipaddress, collections, ssl, tempfile
+from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import requests
 
 E = os.environ.get
@@ -47,7 +48,7 @@ def qapi(path, body=None, cache=True):
     k = "q:" + path + json.dumps(body, sort_keys=True)
     if cache and k in C._CACHE: return C._CACHE[k]
     try:
-        r = requests.request("POST" if body is not None else "GET", C.BASE + path, json=body, auth=C.AUTH, verify=False, timeout=30)
+        r = requests.request("POST" if body is not None else "GET", C.BASE + path, json=body, auth=C.AUTH, verify=_tlsv.opn(), timeout=30)
         r.raise_for_status(); res = r.json()
     except Exception: res = None
     if cache: C._CACHE[k] = res

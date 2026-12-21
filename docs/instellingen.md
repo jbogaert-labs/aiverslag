@@ -1,6 +1,6 @@
 # AI-verslag — alle instellingen (/etc/aiverslag.env)
 
-*Gemaakt met `python -m kern.instellingen --lijst` (Inzicht 67.0). 637 instellingen. Bron: `aiverslag/kern/instellingen_lijst.py`. Geheim = de waarde komt nooit in de webinterface of een export. English: [settings.md](settings.md).*
+*Gemaakt met `python -m kern.instellingen --lijst` (Inzicht 67.0). 643 instellingen. Bron: `aiverslag/kern/instellingen_lijst.py`. Geheim = de waarde komt nooit in de webinterface of een export. English: [settings.md](settings.md).*
 
 
 ## OPNsense: API, sleutels, aliassen en logs
@@ -29,7 +29,7 @@
 | `LOG_MODULES` | lijst | `<LOG_MODULES_EXTRA>` | OPNsense-logmodules (core) die elke run nagekeken worden op fouten en waarschuwingen. Wordt alleen gebruikt als LOG_MODULES_EXTRA leeg is. |
 | `LOG_MODULES_EXTRA` | lijst | `system,audit,configd,lighttpd,crowdsec` | Zelfde als LOG_MODULES, maar gaat voor. Alleen system, audit, resolver, filter, routing, dhcpd, ntpd, configd, lighttpd, portalauth, pkg, dnsmasq, kea en crowdsec tellen. |
 | `LOG_CANDIDATES` | lijst | `squid/access,squid/cache,clamav/clamd,clamav/freshclam,ci…` | Logbronnen van plugins (module/naam, bv. squid/access) die dagelijks getest worden; van wie data geeft, leest elke run de nieuwe regels (Squid, ClamAV, C-ICAP, VPN, Monit …). |
-| `INZ_OPN_VERIFY` | tekst | `0` | TLS-controle van de OPNsense-API voor Inzicht en de nieuwere onderdelen (v3–V5): 0 = geen, 1 = systeem-CA's, of het pad naar een CA-bestand. Een onbestaand pad of andere waarde (bv. true) = stil geen controle. |
+| `INZ_OPN_VERIFY` | tekst | `0` | TLS-controle van de OPNsense-API voor alle onderdelen: 0 = geen, 1 = systeem-CA's, of het pad naar een CA-bestand (bv. het certificaat van de firewall). Een onbestaand pad geeft een fout (1.8.4). |
 | `INZ_API_TIMEOUT` | getal (s) | `30` | Time-out per OPNsense-API-oproep van Inzicht en de nieuwere onderdelen (v3–V5); de pf-statetabel krijgt minstens 60 s. De uurlijkse analyse heeft eigen vaste time-outs. |
 | `V3_DNS_MIN` | getal (min) | `10` | Om de hoeveel minuten Inzicht de DNS-querylog van Unbound (Status › DNS Overview) ophaalt. De taak loopt om de 10 min, dus de waarde wordt naar boven afgerond op een veelvoud van 10. |
 | `V3_DNS_LIMIET` | getal (queries) | `3000` | Aantal DNS-queries per opgevraagde pagina; met V3_DNS_PAGINAS het maximum per ronde. Komt er meer binnen, dan meldt de bronstatus dat de lezing afgekapt is. |
@@ -351,8 +351,10 @@
 | `MALTRAIL_HASH` | tekst · geheim | `<sha256 van MALTRAIL_PASSWORD, anders uit OPNsense>` | SHA-256-hash van het Maltrail-wachtwoord, zoals in de Maltrail-configuratie. Leeg = berekend uit MALTRAIL_PASSWORD, anders gelezen uit de pluginconfiguratie in OPNsense. |
 | `PVE_URL` | url | `—` | Adres van de Proxmox-API, bv. https://192.168.1.5:8006. Met PVE_TOKEN komen nodes, VM's, mislukte taken en mislukte logins in de categorie Andere diensten. |
 | `PVE_TOKEN` | tekst · geheim | `—` | Proxmox-API-token als gebruiker@realm!tokennaam=geheim, met leesrechten (Sys.Audit, Sys.Syslog, VM.Audit, Datastore.Audit). |
+| `PVE_VERIFY` | tekst | `0` | TLS-controle van de Proxmox-API: 0 = geen, 1 = systeem-CA's, of het pad naar een CA-bestand (bv. /etc/pve/pve-root-ca.pem gekopieerd). Een onbestaand pad geeft een fout (1.8.4). |
 | `ZBX_URL` | url | `—` | Adres van de Zabbix-API (…/zabbix/api_jsonrpc.php). Met ZBX_TOKEN komen de open Zabbix-problemen (ernst waarschuwing of hoger) in de analyse. |
 | `ZBX_TOKEN` | tekst · geheim | `—` | API-token van een alleen-lezen Zabbix-gebruiker; zonder token blijft Zabbix uit de analyse. |
+| `ZBX_VERIFY` | tekst | `0` | TLS-controle van de Zabbix-API: 0 = geen, 1 = systeem-CA's, of het pad naar een CA-bestand. Een onbestaand pad geeft een fout (1.8.4). |
 | `SYSLOG_DIR` | pad | `/var/log/remote` | Map waarin rsyslog per toestel een .log-bestand schrijft; elke run leest de nieuwe regels op fouten en mislukte logins. Geen bestanden = uit. |
 | `SYSLOG_MAX_BYTES` | getal (B) | `20000000` | Hoogstens zoveel bytes per syslog-bestand per run lezen; kwam er meer bij, dan wordt alleen het nieuwste deel gelezen. *(leeg = fout bij het opstarten; ongeldig = fout bij het opstarten)* |
 | `SYSLOG_NOISE` | regex | `systemd-resolved\|NetworkManager.*dhcp\|avahi\|cron\[\|CR…` | Reguliere expressie (hoofdletterongevoelig) voor syslog-regels die als ruis genegeerd worden. |
@@ -403,14 +405,17 @@
 | `WEB_HOSTS` | lijst | `—` | Extra hostnamen voor de webdienst; *.domein mag, * = geen hostcontrole. localhost, de eigen hostnaam, nginx-namen, WEB_URL en IP-adressen mogen altijd; een andere naam krijgt 421. |
 | `WEB_USER` | tekst · geheim | `—` | Gebruikersnaam voor een HTTP-login (Basic) op de hele webdienst, alleen samen met WEB_PASS. Service worker, manifest, meldingsknoppen, gekoppelde app en Zenarmor-push blijven werken. |
 | `WEB_PASS` | tekst · geheim | `—` | Wachtwoord bij WEB_USER; leeg = geen login. |
+| `WEB_LOGIN_MAX_FOUT` | getal | `10` | Na zoveel mislukte aanmeldingen in 5 minuten krijgt dat adres 429 tot het rustiger wordt (minimum 3; 1.8.4). |
 | `WEB_CSRF_KOP` | aan | `1` | Eist bij elke schrijfactie de kop X-Requested-With: aiverslag (bescherming tegen CSRF zonder login). 0 = niet eisen; de same-origin-controle blijft. |
 | `WEB_CSP` | tekst | `<ingebouwde CSP>` | Eigen Content-Security-Policy voor alle antwoorden van de webdienst. Leeg = de ingebouwde strikte policy, 0 = geen CSP-kop. |
-| `WEB_WAN` | keuze | `lezen` | Wat een bezoeker van buitenaf (Cloudflare-tunnel of publiek adres) mag. lezen = lezen, schrijven alleen met de gekoppelde app · app = alles alleen met de app · open = iedereen alles (zoals vóór ext48). Thuis en via VPN verandert niets. Keuzes: lezen, app, open. |
+| `WEB_WAN` | keuze | `lezen` | Wat een bezoeker van buitenaf (Cloudflare, publiek adres of via een niet-aangegeven proxy) mag. lezen = lezen, schrijven alleen met de app · app = alles alleen met de app · open = alles. Standaard lezen met weblogin, app zonder (1.8.4). Keuzes: lezen, app, open. |
 | `WEB_LAN_NETTEN` | lijst | `—` | Extra netten (CIDR) die als eigen netwerk tellen voor WEB_WAN, bv. een publiek IPv6-prefix van je LAN. Privé-adressen, 100.64.0.0/10 (VPN) en de server zelf tellen altijd als eigen netwerk. |
 | `WEB_WAN_IPS` | lijst | `—` | Adressen of netten (CIDR) die altijd als buiten tellen voor WEB_WAN, bv. een proxy op het LAN die publiek verkeer doorgeeft zonder Cloudflare-kop. |
 | `WEB_AUTHENTIK` | aan | `1` | Van buitenaf ook binnen na Authentik: de kop van WEB_AUTHENTIK_KOP telt als toegang (zoals de app), maar alleen van een adres in WEB_PROXY_IPS en niet op paden die NPM zonder Authentik doorlaat of samen met een app-sleutel. 0 = uit (ext61). |
 | `WEB_AUTHENTIK_KOP` | tekst | `X-authentik-username` | De kop waarin NPM (forward-auth) de Authentik-gebruiker meegeeft (ext61). |
-| `WEB_PROXY_IPS` | lijst | `—` | Adressen of netten (CIDR) van de reverse proxy (NPM, nginx-cluster) waarvan de Authentik-kop vertrouwd wordt. Gezien als X-Real-IP van de eigen nginx. Leeg = geen (ext61). |
+| `WEB_AUTHENTIK_GEHEIM` | tekst · geheim | `—` | Lange willekeurige waarde die de proxy alleen na de Authentik-controle meestuurt (kop WEB_AUTHENTIK_GEHEIM_KOP). Gezet = de Authentik-kop telt alleen met dit geheim. Zie docs/reverse-proxy.md (1.8.4). |
+| `WEB_AUTHENTIK_GEHEIM_KOP` | tekst | `X-Aiverslag-Proxy-Secret` | De kop waarin de proxy WEB_AUTHENTIK_GEHEIM meestuurt (1.8.4). |
+| `WEB_PROXY_IPS` | lijst | `—` | Adressen (CIDR) van je reverse proxy's (NPM, Traefik). Hun X-Forwarded-For telt als adres van de bezoeker en hun Authentik-kop wordt vertrouwd. Doorgestuurd verkeer van een ander privé-adres telt als buiten (1.8.4). |
 | `WEB_SCHRIJFLOG` | aan | `1` | Logt elke schrijfactie (POST, PUT, DELETE …) met bron-IP, herkomst en user-agent in de schrijflog (verslag2.db). 0 = niet loggen. |
 | `GUI` | keuze | `v2` | Welke interface op / staat: v2 (de nieuwe, standaard) of klassiek (de vorige). De andere blijft bereikbaar op /v2 of /klassiek. De schakelaar rechtsboven (⇄ V1 / ⇄ GUI V2) onthoudt per browser een eigen keuze die hiervoor gaat. Keuzes: v2, klassiek. |
 | `SSE_INTERVAL_S` | kommagetal (s) | `2` | Hoe vaak de live-stroom van de webinterface (/api/events) naar wijzigingen kijkt; begrensd tot 0.5–30, een ongeldige waarde = 2. |
@@ -717,6 +722,7 @@
 | `AIV_UPDATE_REPO` | tekst | `jbogaert-labs/aiverslag` | GitHub-repo (eigenaar/naam) waar ℹ️ Over & updates naar nieuwe vrijgaven kijkt en de installer van een vrijgave downloadt (aiverslag_install.sh + .sha256). |
 | `AIV_TAAL` | keuze | `nl` | Taal van meldingen (ntfy, Telegram, webhook, e-mail, webpush) en van wat de AI schrijft: nl of en. De schermtaal kies je per browser in ℹ️ Over & updates. Een nieuwe installatie zet en (nl bij een Nederlandse systeemtaal). Keuzes: nl, en. |
 | `AIV_SECURITY_CONTACT` | tekst | `—` | Contact in /.well-known/security.txt (mailto:… of https://…). Leeg = privé melden via de GitHub-repo van AIV_UPDATE_REPO. |
+| `AIV_STATUS_DIR` | pad · intern | `/var/log/aiverslag` | Map van root met de stand van de zelfupdate en van de TLS-back-up (de webdienst leest alleen). Alleen voor tests (1.8.4). |
 | `AIV_UPDATE_AUTO` | aan | `0` | 1 = de werker kijkt één keer per dag bij GitHub of er een nieuwere vrijgave is (alleen kijken, nooit zelf installeren). Standaard uit: alleen controleren als je op de knop drukt. *(alleen 1 = aan)* |
 | `AIV_BMC_URL` | url | `—` | Link naar Buy Me a Coffee (https://buymeacoffee.com/<naam>) in ℹ️ Over & updates. Leeg = de ingebouwde link (of geen knop). |
 | `AIV_BEHEERD_DOOR` | tekst | `—` | clusterforge = deze installatie wordt door ClusterForge bijgewerkt: zelf bijwerken staat dan uit en ℹ️ Over toont de stappen in ClusterForge. Ook het bestand /etc/aiverslag.clusterforge doet dat. |

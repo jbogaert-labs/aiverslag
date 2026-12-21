@@ -9,6 +9,7 @@
 # Laden:  onderaan collect.py (na ext17): import ext20; ext20.install(sys.modules[__name__])
 #         onderaan app.py (na ext19):     import ext20; ext20.routes(app, guard)
 import re, sys, time
+from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 
 C = None
 IPRE = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\d)(?!\.\w)")
@@ -106,7 +107,7 @@ def pve_fix():
         k = (m.group(1) + "/" + m.group(2)) if m else path.split("?")[0]
         if BAD.get(k, 0) > time.time(): return None
         try:
-            r = requests.get(f"{ext14.PVE_URL}/api2/json{path}", headers={"Authorization": f"PVEAPIToken={ext14.PVE_TOKEN}"}, verify=False, timeout=8)
+            r = requests.get(f"{ext14.PVE_URL}/api2/json{path}", headers={"Authorization": f"PVEAPIToken={ext14.PVE_TOKEN}"}, verify=_tlsv.pve(), timeout=8)
             if r.status_code == 403:
                 BAD[k] = time.time() + 86400; C.ERRORS.append(f"proxmox: token mist rechten voor {k} (1x per dag gemeld)"); return None
             r.raise_for_status(); return r.json().get("data")

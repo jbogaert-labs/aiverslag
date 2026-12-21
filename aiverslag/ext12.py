@@ -12,6 +12,7 @@
 #  - parallel ophalen (ext7) haalt nu precies de calls op die ext2/ext3 doen (zelfde parameters = cache-treffers)
 # Laden:  onderaan collect.py (na ext11):  import ext12; ext12.install(sys.modules[__name__])
 import os, re, sys, json, time, traceback, collections
+from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import requests
 
 E = os.environ.get
@@ -177,7 +178,7 @@ def install(mod):
             p, b = job; k = "q:" + p + json.dumps(b, sort_keys=True)
             if k in C._CACHE: return
             try:
-                r = requests.request("POST" if b is not None else "GET", C.BASE + p, json=b, auth=C.AUTH, verify=False, timeout=30)
+                r = requests.request("POST" if b is not None else "GET", C.BASE + p, json=b, auth=C.AUTH, verify=_tlsv.opn(), timeout=30)
                 C._CACHE[k] = r.json() if r.status_code == 200 else None
             except Exception: C._CACHE[k] = None
         with cf.ThreadPoolExecutor(ext7.PREFETCH_N) as ex: list(ex.map(one, extra))

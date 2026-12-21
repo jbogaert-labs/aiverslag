@@ -1457,17 +1457,24 @@ def update(sysd, d="/opt/aiverslag", data=None):
         _schrijf_atomair(p, inhoud)
         os.chmod(p, 0o644)
         gemaakt.append(p)
+    fout = ""
     try:
         os.makedirs(um, exist_ok=True)
-        g = _dienstgebruiker(sysd)
-        if g and os.geteuid() == 0:
-            import pwd
-            pw = pwd.getpwnam(g)
-            os.chown(um, pw.pw_uid, pw.pw_gid)
-        os.chmod(um, 0o750)
-    except (OSError, KeyError):
-        pass
-    return _uit({"ok": True, "gemaakt": gemaakt, "map": um})
+        # 1.8.4 (AV-01): nooit op naam chown/chmod in een map van de dienstgebruiker (een symlink zou root een andere map laten
+        # overdragen): via een descriptor die een link weigert
+        fd = os.open(um, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            g = _dienstgebruiker(sysd)
+            if g and os.geteuid() == 0:
+                import pwd
+                pw = pwd.getpwnam(g)
+                os.fchown(fd, pw.pw_uid, pw.pw_gid)
+            os.fchmod(fd, 0o750)
+        finally:
+            os.close(fd)
+    except (OSError, KeyError) as ex:
+        fout = f"{um}: {type(ex).__name__} (geen gewone map? niets gewijzigd)"
+    return _uit({"ok": True, "gemaakt": gemaakt, "map": um} | ({"waarschuwing": fout} if fout else {}))
 
 
 def update_weg(sysd):
@@ -1478,6 +1485,22 @@ def update_weg(sysd):
             os.remove(p)
             weg.append(p)
     return _uit({"ok": True, "weg": weg})
+
+
+WEB_KOPPEN = "aiverslag-proxy.conf"
+
+
+def web_koppen(sysd):
+    """1.8.4 (AV-02, AV-15): uvicorn herschrijft het adres van de bezoeker niet meer uit X-Forwarded-For (kern/web.py leest X-Real-IP
+    van de eigen nginx en de keten van de aangegeven proxy's zelf) en stuurt geen 'server: uvicorn' meer. Als drop-in, zodat ook
+    bestaande installaties het krijgen zonder hun ExecStart te herschrijven (uvicorn leest UVICORN_* uit de omgeving)."""
+    d = os.path.join(sysd, "aiverslag-web.service.d")
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, WEB_KOPPEN)
+    _schrijf_atomair(p, "# AI-verslag 1.8.4: geen X-Forwarded-For-herschrijving door uvicorn, geen server-kop\n[Service]\n"
+                        "Environment=UVICORN_PROXY_HEADERS=false UVICORN_SERVER_HEADER=false\n")
+    os.chmod(p, 0o644)
+    return _uit({"ok": True, "gemaakt": [p]})
 
 
 TLS_UNITS = ("aiverslag-tls-backup.service", "aiverslag-tls-backup.timer")
@@ -1491,6 +1514,15 @@ def tls_backup(sysd, d="/opt/aiverslag", data=None, env="/etc/aiverslag.env"):
                "Description=AI-verslag: kopie van de TLS-sleutels (root)\n\n"
                f"[Service]\nType=oneshot\nEnvironment=AIV_DIR={_systemd_pad(d)} AIV_DATA={_systemd_pad(data)} AIV_ENV={_systemd_pad(env)}\n"
                f"ExecStart=/bin/bash {_systemd_pad(os.path.join(d, 'tls_backup.sh'))}\nTimeoutStartSec=300\n")
+    # 1.8.4 (AV-01): alleen schrijven in zijn eigen mappen; de datamap van de dienst is voor dit script alleen-lezen. Alleen als deze
+    # host ProtectSystem=strict ondersteunt (de installer zette het dan ook in de drop-in van de webdienst)
+    try:
+        web = open(os.path.join(sysd, "aiverslag-web.service.d", DROPIN), **ENC).read()
+    except OSError:
+        web = ""
+    if "ProtectSystem=strict" in web:
+        service += ("ProtectSystem=strict\nPrivateTmp=yes\n"
+                    f"ReadWritePaths=-{os.path.join(d, 'backups')} -/var/log/aiverslag -/etc/ssl/aiverslag\n")
     timer = ("[Unit]\nDescription=AI-verslag: dagelijks de TLS-sleutels bewaren\n\n[Timer]\nOnCalendar=*-*-* 02:40\nPersistent=true\n"
              "RandomizedDelaySec=600\n\n[Install]\nWantedBy=timers.target\n")
     gemaakt = []
@@ -1591,7 +1623,8 @@ def main(argv=None):
              "vreemd": vreemd, "vreemd-zet": vreemd_zet, "vreemd-terug": vreemd_terug, "meldwachter": meldwachter,
              "meldwachter-weg": meldwachter_weg, "trapproef": trapproef, "mb-opruimen": mb_opruimen, "meldwachter-hart": meldwachter_hart,
              "meldwachter-uit": meldwachter_uit, "update": update, "update-weg": update_weg,
-             "env-ext64": env_ext64, "bekend": bekend, "tls-backup": tls_backup, "tls-backup-weg": tls_backup_weg}[cmd]
+             "env-ext64": env_ext64, "bekend": bekend, "tls-backup": tls_backup, "tls-backup-weg": tls_backup_weg,
+             "web-koppen": web_koppen}[cmd]
     except KeyError:
         return _uit({"ok": False, "fout": f"onbekend commando {cmd}"}, 2)
     try:
