@@ -40,7 +40,7 @@ Security release, following an independent review of 1.8.3. Update as soon as po
 - The pairing cookie lives 30 days (was 400) and is renewed on use.
 - The AI triage never clears an item whose evidence mentions a blocklist or inbound traffic, and the prompt states that text from
   the network is data, not an instruction.
-- No `server: uvicorn` header, no exception class names in error responses (a reference to the crash report instead),
+- No `server: uvicorn` header, no exception details in error responses (they stay in the crash reports),
   `GET /api/backup` has the same-origin check, the self-update log is `640`, `security.txt` is readable without a login, and the
   ingest token is compared as bytes.
 

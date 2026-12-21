@@ -6303,7 +6303,8 @@
 "Zabbix: geen certificaatcontrole": "Zabbix: no certificate verification",
 "Zabbix: CA's van het systeem": "Zabbix: system CAs",
 "Zabbix: CA-bestand": "Zabbix: CA file",
-"Zabbix: CA-bestand bestaat niet": "Zabbix: CA file does not exist"
+"Zabbix: CA-bestand bestaat niet": "Zabbix: CA file does not exist",
+"interne fout (zie Crashrapporten)": "internal error (see Crash reports)"
 },
 "patronen": {
 "'{0}' laat {1} → {2} toe": "'{0}' allows {1} → {2}",
@@ -8316,7 +8317,6 @@
 "vanaf {0}": "from {0}",
 "niet opnieuw binnen {0} min": "not again within {0} min",
 "Dagelijks automatisch controleren: {0} (AIV_UPDATE_AUTO).": "Check automatically every day: {0} (AIV_UPDATE_AUTO).",
-"interne fout (kenmerk {0})": "internal error (reference {0})",
 "geen pushsleutel (VAPID): {0}": "no push key (VAPID): {0}",
 "v{0} is niet nieuwer dan de geïnstalleerde versie {1}: geweigerd": "v{0} is not newer than the installed version {1}: refused",
 "Het CA-bestand in {0} bestaat niet: verbindingen falen.": "The CA file in {0} does not exist: connections fail.",

@@ -70,9 +70,9 @@ def routes(app, guard):
         from fastapi.responses import JSONResponse
 
         async def onopgevangen(request: Request, ex: Exception):
-            ref = crash.noteer("web", ex, plek=f"{request.method} {request.url.path}")
-            # 1.8.4 (AV-15): geen naam van de uitzondering naar de bezoeker; het kenmerk vind je in ⚙️ Systeem › Crashrapporten
-            return JSONResponse({"fout": "interne fout" + (f" (kenmerk {ref})" if ref else "")}, status_code=500)
+            crash.noteer("web", ex, plek=f"{request.method} {request.url.path}")
+            # 1.8.4 (AV-15): niets van de uitzondering naar de bezoeker; de details staan in ⚙️ Systeem › Crashrapporten
+            return JSONResponse({"fout": "interne fout (zie Crashrapporten)"}, status_code=500)
         app.add_exception_handler(Exception, onopgevangen)
     except Exception as ex:
         log("exception-handler niet geïnstalleerd:", repr(ex))
