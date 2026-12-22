@@ -1,9 +1,13 @@
 # Changelog
 
-All notable changes to AI-verslag. Versions follow [Semantic Versioning](https://semver.org/); releases up to 1.8.5 also
+All notable changes to LabSentry. Versions follow [Semantic Versioning](https://semver.org/); releases up to 1.8.5 also
 list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
+
+## [1.10.0]
+
+Your own look, and a round of fixes for detection, notifications and settings.
 
 ### Added
 - **Your own look**, in Settings › Appearance: an accent colour from the palette or any other colour, a background image and a logo, for
