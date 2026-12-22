@@ -18,6 +18,7 @@
 #   AIV_OLLAMA=1        also install Ollama (https://ollama.com/install.sh) and pull MODEL from the env file
 #   AIV_NGINX=0         no nginx/HTTPS (the web service listens on 127.0.0.1:8088 only)
 #   AIV_HOST=name      (or --host=name) the DNS name you will open it with: added to WEB_HOSTS and to the HTTPS certificate
+#   AIV_LOGIN=1         update: also create a web login when there is none
 #   AIV_LOGIN=0         no web login on a new install (default: user admin with a random password in /root/aiverslag-login.txt)
 #   AIV_GEEN_APT=1      do not run apt-get (you installed python3-venv, nginx, openssl, curl, sqlite3 yourself)
 # Update: stops the timers and waits for a running analysis, makes a backup in /opt/aiverslag/backups/update-<time>/, replaces the
@@ -166,6 +167,17 @@ ENVCONTROLE() { ( cd "$TMP" && AIV_ENV="$ENVF" AIV_DIR="$D" PYTHONPATH="$X/code"
 metenv() { ( cd "$D" && set -a && { [ -f "$ENVF" ] && . "$ENVF"; true; } && set +a && "$@" ); }
 json() { "${HPY:-$PY}" -c 'import json, sys; v = json.loads(open(sys.argv[1]).read().strip().splitlines()[-1]); print(eval(sys.argv[2], {"v": v}))' "$@"; }
 
+# web login: user admin with a random password, in the settings and in a file only root can read
+maak_login() {
+  local ww
+  ww=$("$PY" -c 'import secrets, string; print("".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(24)))')
+  [ "${#ww}" -ge 20 ] || return 1
+  ( umask 077; printf 'AI-verslag web login\nuser: admin\npassword: %s\nChange it: WEB_USER / WEB_PASS in %s, then systemctl restart aiverslag-web\n' "$ww" "$ENVF" > "$LOGINF" ) \
+    && chmod 600 "$LOGINF" && printf '\n# login for the web interface (installer)\nWEB_USER=admin\nWEB_PASS=%s\n' "$ww" >> "$ENVF"
+}
+# shellcheck disable=SC2016 # expanded by the inner shell, after the settings are read
+heeft_login() { [ "$(metenv bash -c 'echo "${WEB_USER:+u}${WEB_PASS:+p}"' 2>/dev/null)" = up ]; }
+
 if [ "$CONTROLE" = 1 ]; then
   [ -x "$PY" ] || HPY=python3
   echo ">>> Checking $ENVF against the settings of Inzicht $VERSIE (nothing is changed)"
@@ -226,12 +238,7 @@ if [ "$GEINSTALLEERD" = 0 ]; then
       printf 'WEB_HOSTS=%s\n' "$HOSTNAAM" >> "$ENVF" || NIEUW_FOUT "writing $ENVF failed"
     fi
     if [ "${AIV_LOGIN:-1}" != 0 ]; then                       # first admin: a random password in a root-only file, never "first visitor"
-      WW=$("$PY" -c 'import secrets, string; print("".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(24)))')
-      [ "${#WW}" -ge 20 ] || NIEUW_FOUT "generating the admin password failed"
-      printf '# login for the web interface (installer)\nWEB_USER=admin\nWEB_PASS=%s\n' "$WW" >> "$ENVF" || NIEUW_FOUT "writing $ENVF failed"
-      ( umask 077; printf 'AI-verslag web login\nuser: admin\npassword: %s\nChange it: WEB_USER / WEB_PASS in %s, then systemctl restart aiverslag-web\n' "$WW" "$ENVF" > "$LOGINF" ) \
-        || NIEUW_FOUT "writing $LOGINF failed"
-      chmod 600 "$LOGINF"; unset WW
+      maak_login || NIEUW_FOUT "creating the web login failed"
       echo "    web login: user admin, password in $LOGINF (root only)"
     fi
   elif ! grep -q '^AIV_DATA=' "$ENVF"; then
@@ -630,4 +637,14 @@ mw_aan "$MWSTART" || geel "    the alert watcher did not start (journalctl -u ai
 sc enable aiverslag-meldwachter.service >/dev/null 2>&1
 MWAAN=""
 groen ">>> Done: AI-verslag $RELEASE (Inzicht $OUD → $VERSIE). Backup: $BK (undo: bash $NAAM --terug)"
+if ! heeft_login; then
+  if [ "${AIV_LOGIN:-}" = 1 ]; then
+    if maak_login && sc restart aiverslag-web.service; then echo "    web login created: user admin, password in $LOGINF (root only)"
+    else rood "    creating the web login failed: set WEB_USER and WEB_PASS in $ENVF, then: systemctl restart aiverslag-web"; fi
+  else
+    geel "    Warning: there is no web login. Everyone on your network who can reach this server can open AI-verslag."
+    geel "    Add one: AIV_LOGIN=1 bash $NAAM   (user admin, random password in $LOGINF),"
+    geel "    or set WEB_USER and WEB_PASS in $ENVF, then: systemctl restart aiverslag-web"
+  fi
+fi
 exit 0

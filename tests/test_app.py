@@ -96,6 +96,20 @@ def test_vaste_bestanden_ingepakt():
     assert len(uit) < os.path.getsize(groot) / 2
 
 
+# --------------------------------------------------------------------------- no web login
+def test_zelftest_waarschuwt_zonder_weblogin(monkeypatch):
+    import ext19
+    from kern import web
+    monkeypatch.setattr(web, "_S", {})                    # no proxies seen by other tests
+    for k in ("WEB_USER", "WEB_PASS", "WEB_WAN", "WEB_PROXY_IPS"):
+        monkeypatch.delenv(k, raising=False)
+    status, _, tip = ext19.t_web_toegang()
+    assert status == ext19.WARN and "WEB_USER" in tip
+    monkeypatch.setenv("WEB_USER", "admin")
+    monkeypatch.setenv("WEB_PASS", "x" * 24)
+    assert ext19.t_web_toegang()[0] == ext19.OK
+
+
 # --------------------------------------------------------------------------- uninstall
 def _verwijder(tmp_path, *opties, app="aiverslag"):
     d, data, env, sysd = tmp_path / app, tmp_path / "data-aiverslag", tmp_path / "aiverslag.env", tmp_path / "systemd"

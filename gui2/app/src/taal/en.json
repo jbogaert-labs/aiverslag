@@ -6748,7 +6748,11 @@
 "Opslag": "Storage",
 "opslag": "storage",
 "patroon:": "pattern:",
-"Geheugen": "Memory"
+"Geheugen": "Memory",
+"Geen weblogin.": "No web login.",
+"Niet meer tonen": "Do not show again",
+"Iedereen op je netwerk die deze server bereikt, kan AI-verslag openen: zet WEB_USER en WEB_PASS in /etc/aiverslag.env en herstart aiverslag-web.": "Everyone on your network who can reach this server can open AI-verslag: set WEB_USER and WEB_PASS in /etc/aiverslag.env and restart aiverslag-web.",
+"→ Iedereen op je netwerk die deze server bereikt, kan AI-verslag openen: zet WEB_USER en WEB_PASS in /etc/aiverslag.env en herstart aiverslag-web.": "→ Everyone on your network who can reach this server can open AI-verslag: set WEB_USER and WEB_PASS in /etc/aiverslag.env and restart aiverslag-web."
 },
 "patronen": {
 "'{0}' laat {1} → {2} toe": "'{0}' allows {1} → {2}",

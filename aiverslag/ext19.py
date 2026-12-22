@@ -422,6 +422,8 @@ def t_web_toegang():
         return WARN, delen[0], "Zonder weblogin kan iedereen van buitenaf het verslag lezen: zet WEB_USER/WEB_PASS of WEB_WAN=app."
     if (E("WEB_PROXY_IPS") or "").strip() and not (E("WEB_AUTHENTIK_GEHEIM") or "") and (E("WEB_AUTHENTIK", "1") != "0"):
         return WARN, delen[0] + "; Authentik-kop zonder proxygeheim", "Zet WEB_AUTHENTIK_GEHEIM en laat de proxy het meesturen (docs/reverse-proxy.md)."
+    if not login:
+        return WARN, delen[0], "Iedereen op je netwerk die deze server bereikt, kan AI-verslag openen: zet WEB_USER en WEB_PASS in /etc/aiverslag.env en herstart aiverslag-web."
     return OK, delen[0], ""
 
 def t_api_tls():

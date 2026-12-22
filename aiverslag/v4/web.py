@@ -9,6 +9,7 @@ import os, sys, json, time, threading, subprocess
 
 from v2 import kern, web as w2, score, risico, topo as topomod, geo, feeds as v2feeds
 from v3 import bewijs
+from kern import web as kweb
 from . import intel, bronnen, detect, ai
 
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -169,7 +170,7 @@ def _start():
     per_claim = {}
     for d in dets:
         per_claim[d["claim"]] = per_claim.get(d["claim"], 0) + 1
-    return {"ts": kern.nu(), "versie": kern.APPVERSIE, "niveau": niveau(sc, inc, dets, blok, bronfout, leeg), "leeg": leeg,
+    return {"ts": kern.nu(), "versie": kern.APPVERSIE, "niveau": niveau(sc, inc, dets, blok, bronfout, leeg), "leeg": leeg, "weblogin": kweb.login_aan(),
             "score": {k: sc.get(k) for k in ("score", "gisteren", "dag")} | {"reeks": [x[1] for x in (sc.get("reeks") or [])][-14:]},
             "incidenten": [{"id": i["id"], "titel": i["titel"], "prio": i["prio"], "ernst": i["ernst"], "vertrouwen": i["vertrouwen"],
                             "fasen": i["fasen"], "laatst": i["laatst"]} for i in inc[:5]], "incidenten_n": len(inc),

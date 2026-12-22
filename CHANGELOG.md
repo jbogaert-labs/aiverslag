@@ -18,6 +18,8 @@ security review of 1.8.5. Behind a reverse proxy? Read the upgrade notes at the 
 - The self-test has two new states: *not applicable* (for example CrowdSec, Zenarmor or a GPU you do not have) and *not yet run*.
 - Self-test line *Security › Own CA*: reports a local CA that was created before 1.8.4 and is not limited to your own names.
 - The self-test warns when backups are copied elsewhere without encryption (`BACKUP_WACHTWOORD`).
+- **Warning when there is no web login.** Installations from before 1.8.4 could be left without one. The update, the overview and the
+  self-test now say so. `--login` with the one-line installer (or `AIV_LOGIN=1`) also creates a login while updating.
 - The page a visitor gets when access from outside is refused now says which proxy setting is missing (`WEB_PROXY_IPS`).
 
 ### Changed

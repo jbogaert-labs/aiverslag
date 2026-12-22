@@ -4,6 +4,7 @@
 import { h } from '../core/dom.js';
 import { get, vergeet } from '../core/api.js';
 import { store } from '../core/store.js';
+import { lees, zet } from '../core/prefs.js';
 import { link } from '../core/router.js';
 import { tijd, rel, getal, kort, duur, dagTijd } from '../core/fmt.js';
 import { card, hd, kpi, badge, prio, graad, dot, tag, empty, fout, callout } from '../ui/kaart.js';
@@ -46,6 +47,10 @@ export default async function soc(params, ctx) {
     ? [h('b', 'Nog niet gekoppeld.'), ' ', h('span', 'AI-verslag kreeg nog geen gegevens. Zet de API-sleutel van OPNsense in /etc/aiverslag.env en herstart aiverslag-web; de zelftest toont wat er ontbreekt.')]
     : [h('b', 'Nog geen gegevens.'), ' ', h('span', 'De eerste meting komt binnen 10 minuten. Duurt het langer, dan toont de zelftest wat er ontbreekt.')],
   h('.row', { style: { marginTop: '8px' } }, h('a.btn.alt', { href: '#zelftest' }, '🩺 Zelftest')));
+  // installaties van vóór 1.8.4 konden zonder login blijven staan: melden tot er een login is of tot je het op dit toestel wegklikt
+  const loginVak = s.weblogin !== false || lees('geen_login_ok') ? null : callout('mid', { style: { marginBottom: '14px' } },
+    h('b', 'Geen weblogin.'), ' ', h('span', 'Iedereen op je netwerk die deze server bereikt, kan AI-verslag openen: zet WEB_USER en WEB_PASS in /etc/aiverslag.env en herstart aiverslag-web.'),
+    h('.row', { style: { marginTop: '8px' } }, h('button.btn.alt', { type: 'button', onclick: () => { zet('geen_login_ok', true); loginVak.remove(); } }, 'Niet meer tonen')));
   const nivTekst = h('.niveau-groot'), redenen = h('ul', { style: { margin: '4px 0 0', paddingLeft: '16px', fontSize: '12px' } });
   const nivKaart = h('section.card', { style: { marginBottom: '14px' }, 'aria-label': 'dreigingsniveau' }, h('.body', { style: { display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap' } },
     h('.gauge', gauge(leeg ? null : s.score?.score ?? 0, { lab: 'netwerkscore', w: 150 }),
@@ -203,7 +208,7 @@ export default async function soc(params, ctx) {
 
   return h('div',
     hd('SOC-overzicht', 'Wat nu telt: dreigingsniveau, open incidenten en wat de next-gen firewall de laatste 24 uur zag. Alles telt live mee.'),
-    runVak, leegVak, nivKaart, kpis,
+    runVak, loginVak, leegVak, nivKaart, kpis,
     h('.grid', nuKaart, incKaart, ngfwKaart, briefKaart, riscoKaart, bronKaart, evKaart, veranderKaart, minKaart, vooruitKaart, oorzKaart),
     voet);
 }

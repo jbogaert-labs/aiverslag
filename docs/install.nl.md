@@ -54,6 +54,9 @@ Een nieuwe installatie beschermt de webinterface met een login: gebruiker `admin
 `/root/aiverslag-login.txt` (alleen leesbaar voor root). Wijzigen: `WEB_USER` / `WEB_PASS` in `/etc/aiverslag.env`, daarna
 `systemctl restart aiverslag-web`.
 
+Is er nog geen login, bijvoorbeeld op een installatie van vóór 1.8.4? Het bijwerken meldt dat. `AIV_LOGIN=1` (installatie met één
+regel: `--login`) maakt er een tijdens het bijwerken.
+
 Opties als omgevingsvariabelen: `AIV_OLLAMA=1` installeert ook Ollama en haalt `MODEL` binnen; `AIV_NGINX=0` slaat nginx/HTTPS
 over; `AIV_GEEN_APT=1` slaat `apt-get` over als je de pakketten zelf installeerde; `AIV_TAAL=nl` zet de servertaal op
 Nederlands; `AIV_LOGIN=0` slaat de weblogin over; `--host=aiverslag.example.org` (of `AIV_HOST=`) laat die DNS-naam toe (`WEB_HOSTS`) en zet hem in het certificaat. Op een geïnstalleerde server **werkt** hetzelfde bestand **bij**: het maakt een back-up in

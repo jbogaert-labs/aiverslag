@@ -53,6 +53,9 @@ sudo bash aiverslag_install.sh --controle                  # checks the settings
 A new install protects the web interface with a login: user `admin` and a random password in `/root/aiverslag-login.txt`
 (readable by root only). Change it with `WEB_USER` / `WEB_PASS` in `/etc/aiverslag.env`, then `systemctl restart aiverslag-web`.
 
+Is there no login yet, for example on an installation from before 1.8.4? The update says so. `AIV_LOGIN=1` (one-line installer: `--login`)
+creates one while updating.
+
 Options as environment variables: `AIV_OLLAMA=1` also installs Ollama and pulls `MODEL`; `AIV_NGINX=0` skips nginx/HTTPS;
 `AIV_GEEN_APT=1` skips `apt-get` when you installed the packages yourself; `AIV_TAAL=nl` sets the server language to Dutch; `AIV_LOGIN=0` skips the web login; `--host=aiverslag.example.org` (or `AIV_HOST=`) allows that DNS name (`WEB_HOSTS`) and puts it in the certificate. On an installed server the same file **updates**:
 it makes a backup in `/opt/aiverslag/backups/update-<time>/`, runs the self-test and the smoke test and rolls back on any error.

@@ -20,7 +20,7 @@
 #   --forceer            update even if files of the application were changed locally
 #   --snel               update without the slow tests
 #   --host=name          the DNS name you will open it with (WEB_HOSTS and the certificate)
-#   --login              new install: create a web login (user admin, random password in /root/aiverslag-login.txt)
+#   --login              create a web login when there is none (user admin, random password in /root/aiverslag-login.txt)
 #   --uninstall          remove AI-verslag and all its data (asks first; add --keep-data to keep data and settings)
 #   --yes                answer every question with its default (same as NONINTERACTIVE=1)
 #
@@ -311,6 +311,8 @@ main() {
     # The answers go through a file only root and you can read, not through the command line (visible to every local user).
     (umask 077; printf 'OPN_URL=%s\nOPN_KEY=%s\nOPN_SECRET=%s\nOLLAMA=%s\n' "$opn_url" "$opn_key" "$opn_secret" "$ollama_url" >"$tmpdir/answers")
     envs=("AIV_TAAL=$taal" "AIV_LOGIN=$login" "AIV_NGINX=$nginx" "AIV_OLLAMA=$ollama_local" "AIV_ANTWOORDEN=$tmpdir/answers")
+  elif [ "$info_only" = 0 ] && [ "$login" = 1 ]; then
+    envs=("AIV_LOGIN=1")                 # an update adds the login when there is none
   fi
   say "Running the installer${pass[*]:+ (${pass[*]})}"
   # The installer is not piped: its own Ctrl+C handling and the detached update keep working.

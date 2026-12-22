@@ -2,7 +2,7 @@
 // Elke toegang in try/catch: privévenster of geblokkeerde opslag mag de GUI niet breken.
 const P = 'gui2.';
 const STANDAARD = { taal: 'auto', thema: 'donker', effecten: 'aan', dichtheid: 'compact', feed: true, dicht: {}, recent: [], start: 'soc',
-  popup: true, geluid_aan: true, geluidSoort: 'sirene', volume: 0.7, p_heard: 0, p_later: 0, t_filter: 'alle', t_sort: 'score' };
+  popup: true, geluid_aan: true, geluidSoort: 'sirene', volume: 0.7, p_heard: 0, p_later: 0, geen_login_ok: false, t_filter: 'alle', t_sort: 'score' };
 
 export function lees(k) {
   try {
