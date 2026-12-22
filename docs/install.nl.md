@@ -51,8 +51,8 @@ sudo bash aiverslag_install.sh --controle                  # controleert de inst
 ```
 
 Een nieuwe installatie beschermt de webinterface met een login: gebruiker `admin` en een willekeurig wachtwoord in
-`/root/aiverslag-login.txt` (alleen leesbaar voor root). Wijzigen: `WEB_USER` / `WEB_PASS` in `/etc/aiverslag.env`, daarna
-`systemctl restart aiverslag-web`.
+`/root/aiverslag-login.txt` (alleen leesbaar voor root). Kies zelf een naam en wachtwoord met `sudo bash /opt/aiverslag/weblogin.sh`: dat
+vraagt ze in de terminal en herstart de webdienst. Gekoppelde telefoons blijven gekoppeld.
 
 Is er nog geen login, bijvoorbeeld op een installatie van vóór 1.8.4? Het bijwerken meldt dat. `AIV_LOGIN=1` (installatie met één
 regel: `--login`) maakt er een tijdens het bijwerken.

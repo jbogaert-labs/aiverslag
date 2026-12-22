@@ -51,7 +51,8 @@ sudo bash aiverslag_install.sh --controle                  # checks the settings
 ```
 
 A new install protects the web interface with a login: user `admin` and a random password in `/root/aiverslag-login.txt`
-(readable by root only). Change it with `WEB_USER` / `WEB_PASS` in `/etc/aiverslag.env`, then `systemctl restart aiverslag-web`.
+(readable by root only). Choose your own name and password with `sudo bash /opt/aiverslag/weblogin.sh`; it asks for them in the
+terminal and restarts the web service. Paired phones stay paired.
 
 Is there no login yet, for example on an installation from before 1.8.4? The update says so. `AIV_LOGIN=1` (one-line installer: `--login`)
 creates one while updating.

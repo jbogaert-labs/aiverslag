@@ -79,6 +79,9 @@ location / {
 }
 ```
 
+With the secret set, a visitor who passed Authentik does not have to sign in a second time when LabSentry has a web login too. Without
+it the web login still appears, and from outside the visitor is refused afterwards: set the secret when you use both.
+
 The application also ignores the Authentik header when the request carries an app key, or any `Cookie` header that contains
 `av_app` (also an empty one), and on the paths in the first location above.
 

@@ -5,6 +5,19 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.9.1]
+
+Makes the web login work together with Authentik and with a monitor on the server itself.
+
+### Added
+- **Choose your own web login.** `sudo bash /opt/aiverslag/weblogin.sh` asks for a user name and password in the terminal and turns the
+  login on. Paired phones stay paired.
+
+### Fixed
+- **No second login after Authentik.** With `WEB_AUTHENTIK_GEHEIM` set, a visitor who passed Authentik does not get the web login on top
+  of it. From outside, that combination was refused before.
+- A monitor on the server can read `/api/inzicht/ping` (version and state, no data) when a web login is set.
+
 ## [1.9.0]
 
 AI-verslag is now called **LabSentry**. Nothing changes in how you install, update or configure it.
