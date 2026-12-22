@@ -87,9 +87,14 @@ def _laad():
         pat.sort(key=lambda p: -p[4])                         # het meest bepaalde patroon eerst ('laatste ronde {0} ok' voor 'laatste ronde {0}')
         stukken = sorted((k for k in exact if len(k) <= 120 and (len(k) >= 5 or " " in k) and re.search(r"[^\W\d_]{3}", k)),
                          key=len, reverse=True)
+        stuk_en = {}                                          # 'Bewaard' → 'Saved' midden in een zin ('4 bewaard') is 'saved', zoals vertaal.js
+        for k in stukken:
+            e, klein = exact[k], k.lower()
+            if k == klein or klein not in stuk_en:
+                stuk_en[klein] = e[0].lower() + e[1:] if k[0] != klein[0] and re.match(r"[A-Z][a-z ]", e) else e
         _CAT.update(pad=pad, mtime=mt, exact=exact, pat=pat,
                     stuk=re.compile(r"(?<![\w])(" + "|".join(map(_esc, stukken)) + r")(?![\w])", re.I) if stukken else None,
-                    stuk_en={k.lower(): exact[k] for k in stukken}, al_en=set(exact.values()))
+                    stuk_en=stuk_en, al_en=set(exact.values()))
     return _CAT
 
 

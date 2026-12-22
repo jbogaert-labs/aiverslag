@@ -1,15 +1,15 @@
 # LabSentry — all settings (/etc/aiverslag.env)
 
-*Made with `python -m kern.instellingen --lijst --taal en` (Inzicht 67.0). 643 settings. Source: `aiverslag/kern/instellingen_lijst.py`. Secret = the value never appears in the web interface or an export. Nederlands: [instellingen.md](instellingen.md).*
+*Made with `python -m kern.instellingen --lijst --taal en` (Inzicht 67.0). 644 settings. Source: `aiverslag/kern/instellingen_lijst.py`. Secret = the value never appears in the web interface or an export. Nederlands: [instellingen.md](instellingen.md).*
 
 
 ## OPNsense: API, keys, aliases and logs
 
 | Setting | Type | Default | Explanation |
 |---|---|---|---|
-| `OPN_URL` | url | `—` | Address of the OPNsense API, e.g. https://192.168.1.1 (optionally with a port). Required: without this key the hourly analysis and the web service do not start. *(required)* |
-| `OPN_KEY` | text · secret | `—` | Key half of the OPNsense API key for reading (dashboards, logs, diagnostics). Required. Inzicht falls back on it for writing and for firmware when there is no separate key. *(required)* |
-| `OPN_SECRET` | text · secret | `—` | Secret half of OPN_KEY. Required, like OPN_KEY. *(required)* |
+| `OPN_URL` | url | `—` | Address of the OPNsense API, e.g. https://192.168.1.1 (optionally with a port). Needed: without this address there is no firewall to analyse. |
+| `OPN_KEY` | text · secret | `—` | Key half of the OPNsense API key for reading (dashboards, logs, diagnostics). Required. Inzicht falls back on it for writing and for firmware when there is no separate key. |
+| `OPN_SECRET` | text · secret | `—` | Secret half of OPN_KEY. Required, like OPN_KEY. |
 | `OPN_KEY_RW` | text · secret | `<OPN_KEY>` | Key of a separate API user that may write: Inzicht buttons (aliases, rules, CrowdSec, Maltrail) and the v1 buttons when OPN_WKEY is missing. Empty = the read key. |
 | `OPN_SECRET_RW` | text · secret | `<OPN_SECRET>` | Secret half of OPN_KEY_RW; only used together with OPN_KEY_RW. |
 | `OPN_WKEY` | text · secret | `<OPN_KEY_RW>` | Write key for the v1 buttons: Fix (block IP, start service), quarantine, trap and CrowdSec unban. Without OPN_WKEY/OPN_WSECRET, v1 uses OPN_KEY_RW/OPN_SECRET_RW. |
@@ -102,8 +102,9 @@
 | `RUN_RESERVE_S` | number (s) | `120` | Time kept free before the ceiling (RUN_MAX_MIN) and the target for the summary, the memory and the tasks after the run (ext50). |
 | `RUN_GROEI_MAX` | decimal | `2` | How far the work factor may grow above 1 after short runs (ext50): hunt leads, follow-up, exploration, the number of investigations and their time budget up to this many times the configured value. 1 = never more than configured; at most 3. |
 | `ADAPT` | on/off | `1` | Work factor (ext50; formerly only a brake): after a run shorter than 0.85× RUN_TARGET_MIN the AI work (hunting, exploration, investigation) grows up to RUN_GROEI_MAX, after a run longer than 1.15× it shrinks (to 25%). Only 1 = on; otherwise the configured values apply. *(only 1 = on)* |
+| `RUN_INHAAL_U` | number (h) | `24` | How many hours of firewall log the first analysis after a standstill (server off, failed analyses) still catches up on. If the standstill was longer, the self-test says how many hours were not assessed. At least 3. |
 | `RUN_VERVAL_MIN` | number (min) | `60` | After this many minutes a leftover 'analysis running' marker (after a crash) no longer counts, so the buttons and the worker do not keep waiting. |
-| `FIRST_WINDOW_H` | number (h) | `1` | How many hours the very first analysis looks back. After that every run looks back to the previous successful run, with a maximum of 3 hours. *(empty = error at startup; invalid = error at startup)* |
+| `FIRST_WINDOW_H` | number (h) | `1` | How many hours the very first analysis looks back. After that every run looks back to the previous successful run, with a maximum of RUN_INHAAL_U hours. *(empty = error at startup; invalid = error at startup)* |
 | `PREFETCH_THREADS` | number (connections) | `6` | Number of parallel connections with which the run fetches all OPNsense data at once at the start. Higher = faster, but heavier for the firewall. At least 1. *(empty = error at startup; invalid = error at startup)* |
 | `ANALYSE_BATCH` | number (items) | `10` | Number of findings per AI call in the category analysis (at most 25 per category). Higher = fewer calls, but longer prompts. *(empty = error at startup; invalid = error at startup)* |
 | `ANALYSE_EXISTING` | number (items) | `5` | How many existing open items of the category (most important first, at most 20) the AI gets per call to reassess if needed. 0 = none. |

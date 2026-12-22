@@ -5,6 +5,42 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.9.2]
+
+A reliability release: what happens when an installation, a backup, a notification or an analysis is interrupted.
+
+### Added
+- `RUN_INHAAL_U` (default 24): how many hours of firewall log the first analysis catches up on after a standstill. It was always 3 hours.
+  If the standstill was longer, the self-test says how many hours were not assessed.
+- `AIV_NIEUWE_CA=1` for `https_setup.sh`: creates a new local CA and keeps the old one.
+
+### Changed
+- After a successful update the installer keeps the 5 newest update backups, 3 rollback snapshots and downloaded installers, and 10 logs.
+  The nightly backups are not touched.
+- An update needs 1 GB of free disk space instead of the space for a new installation.
+- `--host` during an update says that it only applies to a new installation.
+
+### Fixed
+- **HTTPS after a name change.** `https_setup.sh` made a certificate that browsers rejected when the name or the host name was not covered
+  by the existing CA. A new name is now refused with an explanation, and a changed host name is left out of the certificate.
+- **A failed notification is sent again.** It used to count as delivered, so a repeat was dropped as a duplicate. Every channel is tried
+  separately: a broken ntfy server no longer stops Telegram or the webhook.
+- **An installation that stopped halfway can be completed** by running the installer again.
+- **A failed update also restores the Python packages**, not only the code.
+- **Backup copies to another folder** (`BACKUP_KOPIE`) failed because the service was not allowed to write there. The installer now
+  gives access to that folder, and the self-test reports a failed copy.
+- A backup is built next to the other backups instead of in `/tmp`, and only gets its name when it is complete.
+- `herstel.sh` on an empty server explains that LabSentry must be installed first, instead of stopping halfway.
+- `BACKUP_HOUDEN=0` kept every backup; it now keeps the newest one.
+- The notice about a new version disappears right after the update.
+- Addresses in `V4_ARP_VIP` are also ignored when the firewall itself reports the address change.
+- Location data, forecasts and maintenance that failed are retried in the next round instead of the next day.
+- "Clear all" is refused while an analysis is running, because that analysis would write its old results back.
+- The web service starts without OPNsense settings, and the inspector says which package to install when `ssh-keygen` is missing.
+- A required field inside a collapsed section opens when a form cannot be sent.
+- **English interface:** more than 300 texts that stayed Dutch are translated, among them labels, self-test details and findings.
+- Alerts and SNMP traps keep coming in while an update waits for a running analysis. The self-update may take three hours.
+
 ## [1.9.1]
 
 Makes the web login work together with Authentik and with a monitor on the server itself, and stops several false critical incidents.

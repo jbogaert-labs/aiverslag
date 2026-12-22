@@ -46,6 +46,7 @@ REC_CPUS=4
 MIN_RAM_MB=2048
 REC_RAM_MB=4096
 MIN_DISK_MB=10240
+MIN_UPDATE_MB=1024
 REC_DISK_MB=20480
 
 DOCS_URL="https://docs.jbogaert.be/aiverslag/"
@@ -187,6 +188,16 @@ check_requirements() {
   fi
 }
 
+# An update only needs room for its own backup and the new files, not for a new installation.
+check_update_space() {
+  local mb
+  mb=$(free_mb "$APP_DIR")
+  if [ "$mb" -lt "$MIN_UPDATE_MB" ] && [ "${AIV_SKIP_CHECKS:-0}" != 1 ]; then
+    die "an update needs $MIN_UPDATE_MB MB free disk space in $APP_DIR (found $mb MB). Set AIV_SKIP_CHECKS=1 to update anyway."
+  fi
+  say "Update of the existing installation ($mb MB free)"
+}
+
 # Is TCP port $1 taken by something other than nginx?
 port_taken_by_other() {
   local line
@@ -232,8 +243,10 @@ main() {
 
   printf '\n  LabSentry installer v2\n  %s\n\n' "$DOCS_URL"
   check_system
-  as_root test -e "$ENVF" || new_install=1
-  [ "$info_only" = 1 ] || check_requirements
+  if ! as_root test -e "$ENVF" || as_root test -e "$APP_DIR/.installatie-bezig"; then new_install=1; fi
+  if [ "$info_only" = 0 ]; then
+    if [ "$new_install" = 0 ] && as_root test -f "$APP_DIR/app.py"; then check_update_space; else check_requirements; fi
+  fi
 
   if [ "$new_install" = 1 ] && [ "$info_only" = 0 ]; then
     say "New installation"

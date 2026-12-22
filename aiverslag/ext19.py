@@ -270,7 +270,7 @@ def t_lastrun():
     import collect
     c = collect.db()
     try:
-        last = float(collect.getmeta(c, "last_ok") or 0)
+        last = float(collect.getmeta(c, "last_ok") or 0); gat = collect.getmeta(c, "log_gat")
         try:
             from kern import run as krun; running = krun.bezig(collect.getmeta(c, "running"))    # ext40: tijdstip met verval
         except ImportError: running = collect.getmeta(c, "running") == "1"
@@ -285,8 +285,15 @@ def t_lastrun():
     txt = f"laatste geslaagde analyse {ago(last)}" + (f", duurde {dur / 60:.1f} min" if dur else "") + (" · er loopt nu een analyse" if running else "")
     from kern import runtijd                                  # ext50: waarschuwen boven het plafond (RUN_MAX_MIN), niet 1,5x het doel
     if dur and dur > (runtijd.max_s() or runtijd.doel_s() * 1.5) + 60 and st == OK: st = WARN; txt += " (langer dan het plafond RUN_MAX_MIN)"
+    try: gat = json.loads(gat or "{}")
+    except ValueError: gat = {}
+    gemist = ""
+    if time.time() - (gat.get("ts") or 0) < 86400:
+        st = WARN if st == OK else st
+        gemist = f". Na een stilstand is {max(1, round((gat['tot'] - gat['van']) / 3600))} uur firewall-log niet beoordeeld (RUN_INHAAL_U)."
     slow = tij.get("traagst") or []
     if slow: txt += ". Traagst: " + ", ".join(f"{k} {v}s" for k, v in slow)
+    txt += gemist
     return st, txt, ("" if st == OK else "journalctl -u aiverslag-run.service --since -3h | grep -E 'fasetijden|Traceback|Error'")
 
 def t_caterr():
@@ -338,7 +345,7 @@ def t_cert():
     crt = x509.load_pem_x509_certificate(open(p, "rb").read())
     end = getattr(crt, "not_valid_after_utc", None) or crt.not_valid_after.replace(tzinfo=datetime.timezone.utc)
     days = (end - datetime.datetime.now(datetime.timezone.utc)).days
-    return (OK if days > 30 else WARN if days > 0 else ERR), f"servercertificaat geldig tot {end:%d/%m/%Y} ({days} dagen)", ("bash /root/https_setup.sh opnieuw draaien" if days <= 30 else "")
+    return (OK if days > 30 else WARN if days > 0 else ERR), f"servercertificaat geldig tot {end:%d/%m/%Y} ({days} dagen)", ("sudo systemctl start aiverslag-tls-backup.service (vernieuwt het certificaat met dezelfde CA en dezelfde namen)" if days <= 30 else "")
 
 def t_notify_ext():
     ch = [n for n, ok in (("ntfy", E("NTFY_URL")), ("Telegram", E("TG_TOKEN") and E("TG_CHAT")), ("webhook", E("WEBHOOK_URL"))) if ok]

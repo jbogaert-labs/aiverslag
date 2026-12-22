@@ -147,6 +147,11 @@ toestel om de browserwaarschuwing kwijt te raken (nodig voor pushmeldingen op te
 biedt het certificaat ook aan, op `http://<adres>/aiverslag-ca.crt`. Een installatie van vóór deze doorverwijzing krijgt ze door
 `https_setup.sh` opnieuw te draaien; de CA blijft dezelfde.
 
+De CA mag alleen privé-adressen ondertekenen en de namen waarmee ze gemaakt is (plus `AIV_CA_DOMEINEN=example.org`, op dat moment
+meegegeven). Voor een andere naam draai je het script met `NAME=<nieuwe naam> AIV_NIEUWE_CA=1`: het bewaart de oude CA in
+`/etc/ssl/aiverslag/oud-<tijd>/` en maakt een nieuwe, en je installeert de nieuwe `ca.crt` één keer op elk toestel. Zonder
+`AIV_NIEUWE_CA=1` stopt het zonder iets te wijzigen.
+
 ## 7. Eerste run
 
 Open `https://<adres>/`; de *Zelftest* (🩺) toont wat werkt en wat nog ontbreekt. Start een eerste analyse met

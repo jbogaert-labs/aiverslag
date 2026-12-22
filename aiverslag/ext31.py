@@ -7,12 +7,12 @@
 #  - knop '💾 Back-up' (lijst, nu maken) + controle in de zelftest
 # Laden:  onderaan collect.py (na ext30): import ext31; ext31.install(sys.modules[__name__])
 #         onderaan app.py (na ext30):     import ext31; ext31.routes(app, guard)
-import os, sys, json, time, glob, shutil, sqlite3, tarfile, tempfile, subprocess, threading
+import os, sys, json, time, glob, shutil, errno, sqlite3, tarfile, tempfile, subprocess, threading
 
 E = os.environ.get
 C = None
 DIR = E("BACKUP_DIR", "/opt/aiverslag/backups")
-KEEP = int(E("BACKUP_HOUDEN", 14))
+KEEP = max(1, int(E("BACKUP_HOUDEN", 14)))       # 0 zou alles bewaren: minstens de laatste blijft, de rest gaat weg
 UUR = int(E("BACKUP_UUR", 3))
 PASS = E("BACKUP_WACHTWOORD", "")
 COPY = E("BACKUP_KOPIE", "")
@@ -47,7 +47,10 @@ def lijst():
 def maak():
     with _LOCK:
         os.makedirs(DIR, mode=0o700, exist_ok=True)
-        stamp = time.strftime("%Y%m%d-%H%M"); tmp = tempfile.mkdtemp(prefix="aiv-bk-")
+        stamp = time.strftime("%Y%m%d-%H%M")
+        for oud in glob.glob(os.path.join(DIR, ".bezig-*")):          # van een afgebroken back-up
+            shutil.rmtree(oud, ignore_errors=True)
+        tmp = tempfile.mkdtemp(prefix=".bezig-", dir=DIR)              # niet in /tmp: dat is vaak werkgeheugen (tmpfs)
         try:
             dbcopy = os.path.join(tmp, "verslag2.db")
             src = sqlite3.connect(DB, timeout=60); dst = sqlite3.connect(dbcopy)
@@ -55,7 +58,7 @@ def maak():
             src.close(); dst.close()
             shutil.copyfile(HERSTEL_PAD, os.path.join(tmp, "herstel.sh"))
             with open(os.path.join(tmp, "pakketten.txt"), "w") as f: f.write(_pakketten())
-            arc = os.path.join(DIR, f"aiverslag-{stamp}.tar.gz")
+            klaar = os.path.join(DIR, f"aiverslag-{stamp}.tar.gz"); arc = os.path.join(tmp, "archief.tar.gz")
             overgeslagen = []
             with tarfile.open(arc, "w:gz") as t:
                 def voeg(p, arcname=None):
@@ -64,7 +67,7 @@ def maak():
                 gezien = set()
                 for top in dict.fromkeys((APP, DATA)):          # ext40: code én gegevens (AIV_DATA)
                     for root, dirs, files in os.walk(top):
-                        dirs[:] = [d for d in dirs if not any(s.strip("/") == d for s in ("venv", "backups", "feeds", "__pycache__", "backup", "pcap"))]
+                        dirs[:] = [d for d in dirs if not d.startswith(".bezig-") and not any(s.strip("/") == d for s in ("venv", "backups", "feeds", "__pycache__", "backup", "pcap"))]
                         for fn in files:
                             p = os.path.join(root, fn)
                             if p in gezien or os.path.abspath(p) == os.path.abspath(DB) or fn.startswith("verslag2.db") or ".bak" in fn \
@@ -93,17 +96,25 @@ def maak():
                 enc = arc + ".enc"
                 subprocess.run(["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-iter", "200000", "-salt", "-in", arc, "-out", enc, "-pass", "env:AIV_BK_PASS"],
                                check=True, env={**os.environ, "AIV_BK_PASS": PASS}, capture_output=True)
-                os.remove(arc); arc = enc; os.chmod(arc, 0o600)
+                os.remove(arc); arc = enc; klaar += ".enc"; os.chmod(arc, 0o600)
+            os.replace(arc, klaar); arc = klaar       # pas nu telt hij als back-up
             shutil.copy(os.path.join(tmp, "herstel.sh"), os.path.join(DIR, "herstel.sh"))
         finally: shutil.rmtree(tmp, ignore_errors=True)
         for old in sorted(glob.glob(os.path.join(DIR, "aiverslag-*.tar.gz*")))[:-KEEP]: os.remove(old)
         res = {"bestand": arc, "grootte": os.path.getsize(arc), "kopie": "", "scp": "", "overgeslagen": overgeslagen[:20]}
         if COPY:
             try:
-                os.makedirs(COPY, exist_ok=True); shutil.copy2(arc, COPY); shutil.copy2(os.path.join(DIR, "herstel.sh"), COPY)
+                os.makedirs(COPY, exist_ok=True)
+                deel = os.path.join(COPY, ".deel-" + os.path.basename(arc))
+                try: shutil.copy2(arc, deel); os.replace(deel, os.path.join(COPY, os.path.basename(arc)))
+                finally:
+                    if os.path.exists(deel): os.remove(deel)
+                shutil.copy2(os.path.join(DIR, "herstel.sh"), COPY)
                 for old in sorted(glob.glob(os.path.join(COPY, "aiverslag-*.tar.gz*")))[:-KEEP]: os.remove(old)
                 res["kopie"] = "ok"
-            except Exception as ex: res["kopie"] = f"mislukt: {ex}"[:150]
+            except OSError as ex:
+                res["kopie"] = f"mislukt: {ex}"[:150]
+                if ex.errno == errno.EROFS: res["kopie_schrijfpad"] = True     # de sandbox van de dienst laat deze map (nog) niet toe
         if SCP:
             try:
                 r = subprocess.run(["scp", "-q", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", arc, os.path.join(DIR, "herstel.sh"), SCP], capture_output=True, text=True, timeout=600)
@@ -175,11 +186,20 @@ def routes(app, guard):
             age = time.time() - L[0]["ts"]
             txt = f"laatste {time.strftime('%d/%m %H:%M', time.localtime(L[0]['ts']))} ({L[0]['grootte'] / 1e6:.1f} MB{', versleuteld' if L[0]['versleuteld'] else ''}), {len(L)} bewaard"
             txt += "; alleen lokaal (zelfde schijf!)" if not (COPY or SCP) else ""
+            last = {}
             try:                                      # ext40: wat de dienstgebruiker niet kon lezen (bv. de TLS-sleutels)
                 c = collect.db()
-                try: ov = (json.loads(collect.getmeta(c, "backup_laatste") or "{}") or {}).get("overgeslagen") or []
+                try: last = json.loads(collect.getmeta(c, "backup_laatste") or "{}") or {}; ov = last.get("overgeslagen") or []
                 finally: c.close()
             except Exception: ov = []
+            if last.get("fout"):
+                return "fout", txt + f". De laatste poging is mislukt: {last['fout']}", "journalctl -u aiverslag-run.service --since -26h | grep back-up"
+            stuk = [f"{n}: {last[k]}" for k, n in (("kopie", "kopie"), ("scp", "scp")) if str(last.get(k) or "").startswith("mislukt")]
+            if stuk:
+                return "fout", txt + ". De kopie naar een andere plek is mislukt (" + "; ".join(stuk) + ").", \
+                    (f"De dienst mag niet schrijven in {COPY}. Draai: sudo {APP}/venv/bin/python -m kern.installatie schrijfpaden (in {APP}) en daarna: "
+                     "sudo systemctl restart aiverslag-web" if last.get("kopie_schrijfpad") else
+                     "Kijk na of de map of de server bereikbaar is en of de dienst er mag schrijven; daarna 💾 Back-up → Nu maken.")
             tls = {}
             for m in (E("AIV_STATUS_DIR") or "/var/log/aiverslag", DATA):     # 1.8.4: map van root; DATA = van vóór 1.8.4
                 try: tls = json.load(open(os.path.join(m, "tls-backup.json"))); break

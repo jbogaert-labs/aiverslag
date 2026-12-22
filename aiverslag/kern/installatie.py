@@ -34,6 +34,7 @@
 # controle telt app.py ook als gekend zonder de vreemde haakregels (besluiten ext57 §19).
 # mb-opruimen, meldwachter-hart en meldwachter-uit draaien als de dienstgebruiker met dit bestand op stdin (python - mb-opruimen …): ze gebruiken alleen de
 # standaardbibliotheek en niets uit kern/.
+#   python -m kern.installatie schrijfpaden [<systemd-map> <env>]                 BACKUP_KOPIE beschrijfbaar voor de diensten
 # Elk commando print één regel JSON; exitcode 0 = gelukt.
 import os
 import re
@@ -1450,7 +1451,7 @@ def update(sysd, d="/opt/aiverslag", data=None):
     service = ("# ext64: zelf bijwerken (root): installer van de GitHub-vrijgave downloaden, sha256 controleren en uitvoeren\n[Unit]\n"
                "Description=LabSentry: zelf bijwerken naar een nieuwe vrijgave\nAfter=network-online.target\nWants=network-online.target\n\n"
                f"[Service]\nType=oneshot\nEnvironment=AIV_DIR={_systemd_pad(d)} AIV_DATA={_systemd_pad(data)}\n"
-               f"ExecStart=/bin/bash {_systemd_pad(os.path.join(d, 'zelfupdate.sh'))}\nTimeoutStartSec=5400\n")
+               f"ExecStart=/bin/bash {_systemd_pad(os.path.join(d, 'zelfupdate.sh'))}\nTimeoutStartSec=10800\n")
     gemaakt = []
     for naam, inhoud in zip(UPDATE_UNITS, (path, service)):
         p = os.path.join(sysd, naam)
@@ -1617,6 +1618,40 @@ def _groep_bestaat(g):
         return False
 
 
+SCHRIJF_CONF = "aiverslag-schrijfpaden.conf"
+
+
+def schrijfpaden(sysd="/etc/systemd/system", env="/etc/aiverslag.env"):
+    """De map van BACKUP_KOPIE beschrijfbaar in de sandbox van de webdienst (Nu maken) en de analyse (nachtelijke back-up). Een eigen
+    drop-in: hij volgt bij elke update de instellingen. Zonder kopiemap of zonder ProtectSystem is hij niet nodig en gaat hij weg."""
+    kopie = env_lezen(env).get("BACKUP_KOPIE") or ""
+    if kopie:
+        try:
+            kopie = os.path.normpath(_eenheid()._rw_pad(kopie))
+            if kopie.count("/") < 2 or kopie.split("/")[1] in ("etc", "usr", "boot", "root", "bin", "sbin", "lib", "proc", "sys", "dev"):
+                raise ValueError(f"BACKUP_KOPIE={kopie}: geen map die de dienst mag krijgen")
+        except ValueError as ex:
+            return _uit({"ok": True, "overgeslagen": str(ex)[:200]})
+    uit = []
+    for unit in ("aiverslag-web.service", "aiverslag-run.service"):
+        d = os.path.join(sysd, unit + ".d")
+        p = os.path.join(d, SCHRIJF_CONF)
+        try:
+            streng = "ProtectSystem=" in open(os.path.join(d, DROPIN), **ENC).read()
+        except OSError:
+            streng = False
+        if kopie and streng:
+            # '-': is de NAS niet aangekoppeld, dan start de dienst toch
+            _schrijf_atomair(p, f"# LabSentry: BACKUP_KOPIE uit {env}\n[Service]\nReadWritePaths={_systemd_pad('-' + kopie)}\n")
+            os.chmod(p, 0o644)
+            uit.append(p)
+        elif os.path.exists(p):
+            os.remove(p)
+    if sysd == "/etc/systemd/system" and os.geteuid() == 0 and shutil.which("systemctl"):
+        subprocess.run(["systemctl", "daemon-reload"], check=False, timeout=60)
+    return _uit({"ok": True, "gemaakt": uit})
+
+
 def main(argv=None):
     a = list(sys.argv[1:] if argv is None else argv)
     if not a:
@@ -1631,7 +1666,7 @@ def main(argv=None):
              "meldwachter-weg": meldwachter_weg, "trapproef": trapproef, "mb-opruimen": mb_opruimen, "meldwachter-hart": meldwachter_hart,
              "meldwachter-uit": meldwachter_uit, "update": update, "update-weg": update_weg,
              "env-ext64": env_ext64, "bekend": bekend, "tls-backup": tls_backup, "tls-backup-weg": tls_backup_weg,
-             "web-koppen": web_koppen}[cmd]
+             "web-koppen": web_koppen, "schrijfpaden": schrijfpaden}[cmd]
     except KeyError:
         return _uit({"ok": False, "fout": f"onbekend commando {cmd}"}, 2)
     try:

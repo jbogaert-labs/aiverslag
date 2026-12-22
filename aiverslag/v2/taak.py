@@ -56,6 +56,12 @@ def _stap(log, naam, fn, *a, **k):
         return None
 
 
+def gelukt(log, naam):
+    """Is de stap echt gedaan? Een mislukte of overgeslagen stap komt de volgende ronde opnieuw aan de beurt."""
+    x = log.get(naam) or {}
+    return bool(x.get("ok")) and not x.get("overgeslagen")
+
+
 def _aan_de_beurt(c, k, sec):
     return kern.nu() - (kern.mget(c, "stap_" + k) or 0) >= sec
 
@@ -159,7 +165,8 @@ def _draai(args, log, T0):
         t = _stap(log, "topologie", topomod.laad, c, c1, client) or topomod.Topo({})
         if args.geo or args.alles or _aan_de_beurt(c, "geo", 6 * 3600):
             _stap(log, "geo", geo.bijwerken, force=args.geo)
-            _gedaan(c, "geo")
+            if gelukt(log, "geo"):
+                _gedaan(c, "geo")
         vorige = c.execute("SELECT MAX(ts) FROM steekproef").fetchone()[0] or 0
         te_vroeg = not args.alles and kern.nu() - vorige < (stroom.interval_min() - 1) * 60
         if client is not None and not args.zonder_meting and te_vroeg:
@@ -185,14 +192,16 @@ def _draai(args, log, T0):
             v3taak.stappen_analyse(c, c1, t, client, log, args, _stap, _aan_de_beurt, _gedaan)
         if args.alles or _aan_de_beurt(c, "trend", 55 * 60):
             _stap(log, "vooruitblik", trend.bereken, c)
-            _gedaan(c, "trend")
+            if gelukt(log, "vooruitblik"):
+                _gedaan(c, "trend")
         _stap(log, "score", score.bereken, c, c1, t)
         _stap(log, "dagoverzicht", digest.bewaar_ochtend, c, c1)
         if v4taak is not None:
             _stap(log, "v4-na", v4taak.stappen_na, c, c1, t, client, log, args, _stap, _aan_de_beurt, _gedaan)
         if args.alles or (kern.uur() >= 3 and _aan_de_beurt(c, "onderhoud", 20 * 3600)):
             _stap(log, "onderhoud", onderhoud, c)
-            _gedaan(c, "onderhoud")
+            if gelukt(log, "onderhoud"):
+                _gedaan(c, "onderhoud")
         log["totaal_s"] = round(time.time() - T0, 2)
         laatst = {"ts": kern.nu(), "stappen": log, "versie": kern.APPVERSIE}
         if over_deadline():

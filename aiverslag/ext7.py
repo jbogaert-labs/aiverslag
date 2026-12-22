@@ -97,21 +97,25 @@ def notify(title, text, prio=4, bron="verslag", filter=True):
         from kern import taal
         title, text = taal.uit(title), taal.uit(text)
     except Exception: pass
-    try:
-        u = E("NTFY_URL", "")
-        if u:
+    def kanaal(naam, stuur):                    # elk kanaal apart: een kanaal dat faalt, houdt de andere niet tegen
+        try: return bool(stuur().ok)
+        except Exception as ex:                 # nooit de URL loggen: daar kan een token in zitten
+            print(f"melding-fout: {naam}: {type(ex).__name__}", file=sys.stderr); return False
+    u = E("NTFY_URL", "")
+    if u:
+        def ntfy():
             base, topic = u.rstrip("/").rsplit("/", 1)
             body = {"topic": topic, "title": title, "message": text[:3800], "priority": prio, "tags": ["rotating_light"] if prio >= 4 else ["memo"]}
             if WEB_URL: body["click"] = WEB_URL
             h = {"Authorization": "Bearer " + E("NTFY_TOKEN")} if E("NTFY_TOKEN") else {}
-            ok |= requests.post(base, json=body, headers=h, timeout=15).ok
-        if E("TG_TOKEN") and E("TG_CHAT"):
-            ok |= requests.post(f"https://api.telegram.org/bot{E('TG_TOKEN')}/sendMessage",
-                                json={"chat_id": E("TG_CHAT"), "text": f"{title}\n\n{text}"[:4000]}, timeout=15).ok
-        if E("WEBHOOK_URL"):
-            ok |= requests.post(E("WEBHOOK_URL"), json={"content": f"**{title}**\n{text}"[:1900], "text": f"{title}\n{text}",
-                                                       "title": title, "message": text}, timeout=15).ok
-    except Exception as ex: print("melding-fout:", repr(ex), file=sys.stderr)
+            return requests.post(base, json=body, headers=h, timeout=15)
+        ok |= kanaal("ntfy", ntfy)
+    if E("TG_TOKEN") and E("TG_CHAT"):
+        ok |= kanaal("telegram", lambda: requests.post(f"https://api.telegram.org/bot{E('TG_TOKEN')}/sendMessage",
+                                                       json={"chat_id": E("TG_CHAT"), "text": f"{title}\n\n{text}"[:4000]}, timeout=15))
+    if E("WEBHOOK_URL"):
+        ok |= kanaal("webhook", lambda: requests.post(E("WEBHOOK_URL"), json={"content": f"**{title}**\n{text}"[:1900], "text": f"{title}\n{text}",
+                                                                              "title": title, "message": text}, timeout=15))
     if mf_id:
         try:
             from kern import meldfilter as MF; MF.resultaat(mf_id, ok)
