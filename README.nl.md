@@ -12,16 +12,12 @@
 <p align="center">
   <a href="https://github.com/jbogaert-labs/aiverslag/releases"><img src="https://img.shields.io/github/v/release/jbogaert-labs/aiverslag?include_prereleases" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/jbogaert-labs/aiverslag" alt="Licentie"></a>
-  <!-- Geactiveerd na de beveiligingstestronde:
-  <a href="https://scorecard.dev/viewer/?uri=github.com/jbogaert-labs/aiverslag"><img src="https://api.scorecard.dev/projects/github.com/jbogaert-labs/aiverslag/badge" alt="OpenSSF Scorecard"></a>
-  <a href="https://github.com/jbogaert-labs/aiverslag/actions/workflows/codeql.yml"><img src="https://github.com/jbogaert-labs/aiverslag/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
-  <a href="https://www.bestpractices.dev/projects/PROJECT_ID"><img src="https://www.bestpractices.dev/projects/PROJECT_ID/badge" alt="OpenSSF Best Practices"></a>
-  -->
+  <a href="https://github.com/jbogaert-labs/aiverslag/actions/workflows/codeql.yml"><img src="https://github.com/jbogaert-labs/aiverslag/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL"></a>
 </p>
 
 <p align="center">
   <a href="docs/install.nl.md"><b>📖 Documentatie</b></a> ·
-  <a href="https://github.com/orgs/jbogaert-labs/discussions">💬 Vragen & ideeën</a> ·
+  <a href="https://github.com/jbogaert-labs/aiverslag/issues">💬 Vragen & ideeën</a> ·
   <a href="https://github.com/sponsors/Jonasz1996">💖 Sponsor</a> ·
   <a href="https://buymeacoffee.com/jbogaertlabs">☕ Trakteer me op een koffie</a>
 </p>
