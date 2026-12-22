@@ -5,7 +5,7 @@ import os, re, sys, json, math, time, fcntl, sqlite3, ipaddress, contextlib
 from collections import Counter
 
 APPVERSIE = "67.0"                     # ext42–ext44: export/bijsturing, AI-analist, inspecteur · ext45 switch/AP · ext46 Android · ext47 afronding · ext48 toegang van buitenaf, AI-pijplijn · ext49 onderhoud en bewaking · ext50 verdieping · ext51 lessen uit de export · ext52 naspeeltests en consolidatie · ext53 bewaking (WhatsUp Gold fase 1) · ext54 prestaties (fase 2) · ext55 ontdekking, rollen en kaart (fase 3), AI-wachter · ext56 configuratiebeheer (fase 4) · ext57 IP-analyse (aanmeldingen en verbindingen) · ext58 minder vals alarm (beheertoestellen, HA-VIP's, verhaalcontrole) · ext59 meldingsbeleid en passieve monitors · ext60 derde nazicht (claims, CDN-lijsten, kortere AI-stappen, schijfwachter) · ext61 toegang na Authentik, vlotte herstart · ext62 rustige meldingen (meldfilter) · ext63 minder troep (tegelijk plat, al lang plat, geleerde ruis) · ext64 klaar voor publiek (Over & updates, EN/NL) · ext66 🔄 Updates en 🐞 Crashrapporten · ext67 schakelaar V1/V2
-SCHEMAVERSIE = 4
+SCHEMAVERSIE = 5
 
 BASE = os.environ.get("AIV_DIR", "/opt/aiverslag")
 ENVBESTAND = os.environ.get("AIV_ENV", "/etc/aiverslag.env")
@@ -219,6 +219,8 @@ CREATE TABLE IF NOT EXISTS contact(dev TEXT, ip TEXT, poort INTEGER, proto TEXT,
   up INTEGER DEFAULT 0, down INTEGER DEFAULT 0, land TEXT, asn INTEGER, app TEXT, PRIMARY KEY(dev, ip, poort, proto, richting)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS contact_ip ON contact(ip);
 CREATE INDEX IF NOT EXISTS contact_laatst ON contact(laatst);
+CREATE TABLE IF NOT EXISTS contact_uur(dev TEXT, dag TEXT, uur INTEGER, ip TEXT, poort INTEGER, up INTEGER DEFAULT 0, land TEXT, asn INTEGER,
+  PRIMARY KEY(dev, dag, uur, ip)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS app_dag(dag TEXT, dev TEXT, app TEXT, flows INTEGER DEFAULT 0, bytes INTEGER DEFAULT 0, PRIMARY KEY(dag, dev, app)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS app_eerst(dev TEXT, app TEXT, eerst INTEGER, laatst INTEGER, PRIMARY KEY(dev, app)) WITHOUT ROWID;
 -- v3: detecties, oordelen, conflicten, oorzaken, verbanden, incidenten

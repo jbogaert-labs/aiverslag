@@ -7,7 +7,7 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
 
 ## [1.9.1]
 
-Makes the web login work together with Authentik and with a monitor on the server itself.
+Makes the web login work together with Authentik and with a monitor on the server itself, and stops several false critical incidents.
 
 ### Added
 - **Choose your own web login.** `sudo bash /opt/aiverslag/weblogin.sh` asks for a user name and password in the terminal and turns the
@@ -17,6 +17,12 @@ Makes the web login work together with Authentik and with a monitor on the serve
 - **No second login after Authentik.** With `WEB_AUTHENTIK_GEHEIM` set, a visitor who passed Authentik does not get the web login on top
   of it. From outside, that combination was refused before.
 - A monitor on the server can read `/api/inzicht/ping` (version and state, no data) when a web login is set.
+- **No incident on the word of the AI alone.** When the AI text mentions malware, command-and-control or exfiltration, an item only gets
+  that label if the measurements or a detection support it. Antivirus finds and other hard detections are judged as before.
+- A contact with a reputation list (Spamhaus, Emerging Threats) of more than a week ago no longer counts as evidence, for example an old
+  BitTorrent peer. Contacts with known command-and-control addresses still count for 30 days.
+- **An upload peak names where that hour's data went**, with the amount, instead of the largest destination of the past weeks. If the
+  destination was not measured, the message says so. A peak to your own servers is not reported.
 
 ## [1.9.0]
 

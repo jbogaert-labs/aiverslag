@@ -221,6 +221,17 @@ def basis_ernst(sev_item, vorig):
     return sev_item, False
 
 
+def _verzamel(item, claim, feiten, bron, ent):
+    B = item_bewijs(item, claim, feiten, bron)
+    for ip in ent["intern"][:3]:
+        B += bron.toestel(ip, claim)
+    for ip in ent["extern"][:4]:
+        B += bron.extern(ip, claim)
+    for d in ent["domeinen"][:3]:
+        B += bron.domein(d, claim)
+    return B
+
+
 def beoordeel(item, bron, feiten="", oorzaak=None, vorig=None):
     titel, uitleg = item.get("titel") or "", item.get("uitleg") or ""
     claim0 = claim_van(item)
@@ -235,13 +246,11 @@ def beoordeel(item, bron, feiten="", oorzaak=None, vorig=None):
     ent = bewijs.entiteiten(item.get("key") or "", titel, feiten or uitleg)
     if claim == "c2" and claim0 != "c2" and (k.startswith(("lat:", "risk:")) or (not ent["extern"] and not ent["domeinen"])):
         claim = claim0                         # ext60: C2 zonder bestemming buiten het netwerk is geen C2 (lat:-items, 23/11)
-    B = item_bewijs(item, claim, feiten, bron)
-    for ip in ent["intern"][:3]:
-        B += bron.toestel(ip, claim)
-    for ip in ent["extern"][:4]:
-        B += bron.extern(ip, claim)
-    for d in ent["domeinen"][:3]:
-        B += bron.domein(d, claim)
+    B = _verzamel(item, claim, feiten, bron, ent)
+    los = claim != claim0 and not bewijs.gestaafd(claim, B)
+    if los and claim0 != "ruis":               # alleen de AI zegt het: dan blijft de claim van het item zelf staan. Een item zonder eigen
+        claim = claim0                         # claim blijft getoetst (en wordt zo verlaagd); incident.signalen() slaat het over
+        B = _verzamel(item, claim, feiten, bron, ent)
     B += bron.kennis(f"{titel}\n{uitleg}", claim)
     B += onderzoek_bewijs(item)
     n = _normaal(item, bron)
@@ -262,7 +271,9 @@ def beoordeel(item, bron, feiten="", oorzaak=None, vorig=None):
     if (item.get("key") or "").startswith("ov:") and sev == sev_ai:
         schrijf = False
     extra = ""
-    if claim != claim0:
+    if los:
+        extra = f"De AI-tekst spreekt van {bewijs.CLAIMS[ai_claim][0]}; daar is geen eigen bewijs voor."
+    elif claim != claim0:
         extra = f"De AI-tekst spreekt van {bewijs.CLAIMS[claim][0]}; dat werd getoetst."
     o = {"key": item.get("key"), "cat": item.get("cat"), "titel": titel, "claim": claim, "claim_item": claim0, "ai_claim": ai_claim,
          "polariteit": polariteit, "ernst": e, "vertrouwen": v, "prio": bewijs.prio(e, v), "graad": g, "sev_ai": sev_ai, "sev_nieuw": sev,

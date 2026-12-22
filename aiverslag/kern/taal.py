@@ -116,6 +116,8 @@ def vt(tekst, diep=0):
     if kern_ in c["al_en"]:
         return tekst
     en = c["exact"].get(kern_)
+    if en is None and diep == 0 and kern_.startswith("🎯 Ernst"):      # de oordeelregel: altijd zin per zin, anders slikt het patroon
+        en = _opgesplitst(kern_, diep, c)                             # van de eerste zin de volgende zinnen in
     if en is None and diep < 3:
         for rx, pen, volg, stuk, letters, staart, naam in c["pat"]:
             if stuk and stuk not in kern_:

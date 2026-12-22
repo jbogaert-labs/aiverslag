@@ -8,6 +8,7 @@ from collections import defaultdict
 from v2 import kern, geo, feeds
 from . import appid
 
+UUR_MIN = 1_000_000          # vanaf zoveel upload in één meting onthouden we de bestemming per uur (contact_uur, voor uploadpieken)
 GEWOON_HOOG = {1194, 1935, 3074, 3478, 3479, 3480, 3481, 4070, 4500, 5222, 5223, 5228, 8080, 8443, 8883, 9000, 51820}
 
 
@@ -16,9 +17,15 @@ def verwerk(c, ts, flows, p2p, topo=None, app_namen=None):
     zidx = appid.zen_index(c)
     agg = {}
     apps = defaultdict(lambda: [0, 0])
+    per_uur = {}
     for (proto, dev, dport, eip, eport), (_, _, _, _, _, inkomend, up, down, wanpoort) in flows.items():
         if ":" in dev:
             continue
+        if up:                                    # ook P2P-peers en inkomende sessies: dev_uur.up telt die mee
+            x = per_uur.setdefault((dev, eip), [0, 0, 0])
+            x[0] += up
+            if up > x[1]:
+                x[1], x[2] = up, int((wanpoort or dport or 0) if inkomend else (eport or 0))
         hoog = proto in ("tcp", "udp") and (eport or 0) >= 1024 and (dport or 0) >= 1024 and eport not in GEWOON_HOOG
         if dev in p2p and hoog and not feeds.zoek(eip):
             apps[(dev, "BitTorrent/P2P")][0] += 1
@@ -35,6 +42,13 @@ def verwerk(c, ts, flows, p2p, topo=None, app_namen=None):
             a[1] += down or 0
     n_nieuw = 0
     vandaag = kern.dag(ts)
+    for (dev, ip), (up, _, poort) in per_uur.items():
+        if up < UUR_MIN:
+            continue
+        a = geo.asn(ip)
+        c.execute("""INSERT INTO contact_uur(dev, dag, uur, ip, poort, up, land, asn) VALUES(?,?,?,?,?,?,?,?)
+                     ON CONFLICT(dev, dag, uur, ip) DO UPDATE SET up=up+excluded.up""",
+                  (dev, vandaag, kern.uur(ts), ip, poort, int(up), geo.land(ip) or "", a[0] if a else None))
     for (dev, ip, poort, proto, richting), (up, down) in agg.items():
         z = zidx.get((dev, ip)) or zidx.get((None, ip))
         app = appid.classificeer(ip, poort, proto, z) if richting == "uit" else f"Inkomend · {appid.poort_app(poort, proto) or proto + '/' + str(poort)}"
