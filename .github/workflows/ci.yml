@@ -140,6 +140,9 @@ jobs:
   screens:
     runs-on: ubuntu-latest
     env:
+      OPN_URL: https://127.0.0.1:9
+      OPN_KEY: ci
+      OPN_SECRET: ci
       AIV_DIR: ${{ github.workspace }}/ci-data
       AIV_DATA: ${{ github.workspace }}/ci-data
       DB: ${{ github.workspace }}/ci-data/verslag2.db
