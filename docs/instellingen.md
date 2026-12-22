@@ -407,7 +407,7 @@
 | `WEB_PASS` | tekst · geheim | `—` | Wachtwoord bij WEB_USER; leeg = geen login. |
 | `WEB_LOGIN_MAX_FOUT` | getal | `10` | Na zoveel mislukte aanmeldingen in 5 minuten krijgt dat adres 429 tot het rustiger wordt (minimum 3; 1.8.4). |
 | `WEB_CSRF_KOP` | aan | `1` | Eist bij elke schrijfactie de kop X-Requested-With: aiverslag (bescherming tegen CSRF zonder login). 0 = niet eisen; de same-origin-controle blijft. |
-| `WEB_CSP` | tekst | `<ingebouwde CSP>` | Eigen Content-Security-Policy voor alle antwoorden van de webdienst. Leeg = de ingebouwde strikte policy, 0 = geen CSP-kop. |
+| `WEB_CSP` | tekst | `<ingebouwde CSP>` | Eigen Content-Security-Policy voor alle antwoorden van de webdienst. Leeg = de ingebouwde strikte policy (alleen de klassieke interface mag inline scripts), 0 = geen CSP-kop. |
 | `WEB_WAN` | keuze | `lezen` | Wat een bezoeker van buitenaf (Cloudflare, publiek adres of via een niet-aangegeven proxy) mag. lezen = lezen, schrijven alleen met de app · app = alles alleen met de app · open = alles. Standaard lezen met weblogin, app zonder (1.8.4). Keuzes: lezen, app, open. |
 | `WEB_LAN_NETTEN` | lijst | `—` | Extra netten (CIDR) die als eigen netwerk tellen voor WEB_WAN, bv. een publiek IPv6-prefix van je LAN. Privé-adressen, 100.64.0.0/10 (VPN) en de server zelf tellen altijd als eigen netwerk. |
 | `WEB_WAN_IPS` | lijst | `—` | Adressen of netten (CIDR) die altijd als buiten tellen voor WEB_WAN, bv. een proxy op het LAN die publiek verkeer doorgeeft zonder Cloudflare-kop. |
@@ -415,7 +415,7 @@
 | `WEB_AUTHENTIK_KOP` | tekst | `X-authentik-username` | De kop waarin NPM (forward-auth) de Authentik-gebruiker meegeeft (ext61). |
 | `WEB_AUTHENTIK_GEHEIM` | tekst · geheim | `—` | Lange willekeurige waarde die de proxy alleen na de Authentik-controle meestuurt (kop WEB_AUTHENTIK_GEHEIM_KOP). Gezet = de Authentik-kop telt alleen met dit geheim. Zie docs/reverse-proxy.md (1.8.4). |
 | `WEB_AUTHENTIK_GEHEIM_KOP` | tekst | `X-Aiverslag-Proxy-Secret` | De kop waarin de proxy WEB_AUTHENTIK_GEHEIM meestuurt (1.8.4). |
-| `WEB_PROXY_IPS` | lijst | `—` | Adressen (CIDR) van je reverse proxy's (NPM, Traefik). Hun X-Forwarded-For telt als adres van de bezoeker en hun Authentik-kop wordt vertrouwd. Doorgestuurd verkeer van een ander privé-adres telt als buiten (1.8.4). |
+| `WEB_PROXY_IPS` | lijst | `—` | Adressen van je reverse proxy's (NPM, Traefik), geen heel netwerk. Hun X-Forwarded-For telt als adres van de bezoeker en hun Authentik-kop wordt vertrouwd. Ander doorgestuurd verkeer, of zonder adres van de bezoeker, telt als buiten. |
 | `WEB_SCHRIJFLOG` | aan | `1` | Logt elke schrijfactie (POST, PUT, DELETE …) met bron-IP, herkomst en user-agent in de schrijflog (verslag2.db). 0 = niet loggen. |
 | `GUI` | keuze | `v2` | Welke interface op / staat: v2 (de nieuwe, standaard) of klassiek (de vorige). De andere blijft bereikbaar op /v2 of /klassiek. De schakelaar rechtsboven (⇄ V1 / ⇄ GUI V2) onthoudt per browser een eigen keuze die hiervoor gaat. Keuzes: v2, klassiek. |
 | `SSE_INTERVAL_S` | kommagetal (s) | `2` | Hoe vaak de live-stroom van de webinterface (/api/events) naar wijzigingen kijkt; begrensd tot 0.5–30, een ongeldige waarde = 2. |

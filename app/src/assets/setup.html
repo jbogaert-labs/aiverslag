@@ -78,7 +78,7 @@ ol{margin:0;padding-left:18px;color:var(--muted);font-size:13px}li{margin:3px 0}
   </div>
   <div class="card"><h2>3 · Koppelen</h2>
     <label for="code">Koppelcode of koppellink (uit 📱 App, 15 min geldig)</label>
-    <input id="code" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="code of https://…/app/login?code=…">
+    <input id="code" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="code of https://…/app/login#code=…">
     <div class="row"><button class="p" id="pair">Koppelen</button></div>
     <div class="msg" id="pairMsg"></div>
   </div>
@@ -96,7 +96,7 @@ const Q=new URLSearchParams(location.search);
 let verwacht=(Q.get('ca')||'').toUpperCase();
 let caOnzeker=false;
 
-function codeUit(v){v=(v||'').trim();const m=v.match(/[?&]code=([^&#\s]+)/);return m?decodeURIComponent(m[1]):v;}
+function codeUit(v){v=(v||'').trim();const m=v.match(/[?&#]code=([^&#\s]+)/);return m?decodeURIComponent(m[1]):v;}
 function serverUit(v){const m=(v||'').match(/^(https?:\/\/[^/?#\s]+)/i);return m?m[1]:'';}
 
 async function showCa(r){

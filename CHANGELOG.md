@@ -5,6 +5,32 @@ All notable changes to AI-verslag. Versions follow [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [1.8.6] — Inzicht 67.0
+
+Security hardening after a follow-up review of 1.8.5. Behind a reverse proxy? Read the upgrade notes at the end.
+
+### Security
+- **Stricter detection of outside visitors behind a reverse proxy.** When it is not certain who the visitor is, the request counts as
+  outside. The self-test (*Security › Web access*) names the proxy that needs attention.
+- The Content-Security-Policy no longer allows inline scripts, except on the classic interface.
+- The one-time pairing code is no longer part of the address the browser requests, so it does not end up in access logs. A link
+  preview no longer uses up the code.
+- Python packages are installed with checksums (`requirements.txt` lists the sha256 of every file).
+- `herstel.sh` is now a root-owned file in `/opt/aiverslag`. It shows the checksum of the backup, asks for confirmation (`--ja`
+  skips the question), can restore the data only (`--gegevens`) and reinstalls the exact package versions of the backup.
+
+### Added
+- Self-test line *Security › Own CA*: reports a local CA that was created before 1.8.4 and is not limited to your own names.
+- The self-test warns when backups are copied elsewhere without encryption (`BACKUP_WACHTWOORD`).
+
+### Changed
+- The plain-HTTP example vhost and the reverse proxy guide pass on the visitor's address in every location.
+
+### Upgrade notes
+- Every proxy in `WEB_PROXY_IPS` must send `X-Forwarded-For`, in every nginx `location` that sets headers itself; see
+  [docs/reverse-proxy.md](docs/reverse-proxy.md). List only proxies there, not a network that also holds ordinary devices.
+- Scripts that call `herstel.sh` without a terminal must add `--ja`.
+
 ## [1.8.5] — Inzicht 67.0
 
 ### Fixed

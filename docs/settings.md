@@ -407,7 +407,7 @@
 | `WEB_PASS` | text · secret | `—` | Password for WEB_USER; empty = no login. |
 | `WEB_LOGIN_MAX_FOUT` | number | `10` | After this many failed logins within 5 minutes that address gets 429 until it slows down (minimum 3; 1.8.4). |
 | `WEB_CSRF_KOP` | on/off | `1` | Requires the header X-Requested-With: aiverslag on every write action (protection against CSRF without login). 0 = do not require; the same-origin check stays. |
-| `WEB_CSP` | text | `<built-in CSP>` | Own Content-Security-Policy for all answers of the web service. Empty = the built-in strict policy, 0 = no CSP header. |
+| `WEB_CSP` | text | `<built-in CSP>` | Own Content-Security-Policy for all answers of the web service. Empty = the built-in strict policy (only the classic interface may use inline scripts), 0 = no CSP header. |
 | `WEB_WAN` | choice | `lezen` | What a visitor from outside (Cloudflare, a public address or through an undeclared proxy) may do. lezen = read, write only with the app · app = everything only with the app · open = everything. Default lezen with a web login, app without (1.8.4). Choices: lezen, app, open. |
 | `WEB_LAN_NETTEN` | list | `—` | Extra networks (CIDR) that count as your own network for WEB_WAN, e.g. a public IPv6 prefix of your LAN. Private addresses, 100.64.0.0/10 (VPN) and the server itself always count as own network. |
 | `WEB_WAN_IPS` | list | `—` | Addresses or networks (CIDR) that always count as outside for WEB_WAN, e.g. a proxy on the LAN that passes public traffic without a Cloudflare header. |
@@ -415,7 +415,7 @@
 | `WEB_AUTHENTIK_KOP` | text | `X-authentik-username` | The header in which NPM (forward auth) passes the Authentik user (ext61). |
 | `WEB_AUTHENTIK_GEHEIM` | text · secret | `—` | Long random value the proxy sends only after the Authentik check (header WEB_AUTHENTIK_GEHEIM_KOP). Set = the Authentik header only counts with this secret. See docs/reverse-proxy.md (1.8.4). |
 | `WEB_AUTHENTIK_GEHEIM_KOP` | text | `X-Aiverslag-Proxy-Secret` | The header in which the proxy sends WEB_AUTHENTIK_GEHEIM (1.8.4). |
-| `WEB_PROXY_IPS` | list | `—` | Addresses (CIDR) of your reverse proxies (NPM, Traefik). Their X-Forwarded-For counts as the visitor's address and their Authentik header is trusted. Forwarded traffic from another private address counts as outside (1.8.4). |
+| `WEB_PROXY_IPS` | list | `—` | Addresses of your reverse proxies (NPM, Traefik), not a whole network. Their X-Forwarded-For counts as the visitor's address and their Authentik header is trusted. Other forwarded traffic, or without the visitor's address, counts as outside. |
 | `WEB_SCHRIJFLOG` | on/off | `1` | Logs every write action (POST, PUT, DELETE …) with source IP, origin and user agent in the write log (verslag2.db). 0 = do not log. |
 | `GUI` | choice | `v2` | Which interface is on /: v2 (the new one, default) or klassiek (the previous one). The other stays reachable on /v2 or /klassiek. The switch at the top right (⇄ V1 / ⇄ GUI V2) remembers a choice per browser that takes precedence. Choices: v2, klassiek. |
 | `SSE_INTERVAL_S` | decimal (s) | `2` | How often the live stream of the web interface (/api/events) looks for changes; limited to 0.5–30, an invalid value = 2. |

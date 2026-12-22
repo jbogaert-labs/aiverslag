@@ -26,26 +26,15 @@ EXTRA = ["/etc/aiverslag.env", "/etc/systemd/system/aiverslag-run.service", "/et
          "/etc/systemd/system/aiverslag-werker.service", "/etc/systemd/system/aiverslag-werker.timer", "/etc/systemd/system/aiverslag-werker-nu.path"]
 _LOCK = threading.Lock()
 
-HERSTEL = r"""#!/bin/bash
-# Herstelt een AI-verslag-back-up:  bash herstel.sh /pad/aiverslag-JJJJMMDD-UUMM.tar.gz[.enc]
-set -e
-B="$1"; [ -f "$B" ] || { echo "gebruik: bash herstel.sh <back-upbestand>"; exit 1; }
-T=$(mktemp -d)
-if [[ "$B" == *.enc ]]; then openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$B" -out "$T/b.tar.gz"; B="$T/b.tar.gz"; fi
-tar xzf "$B" -C "$T"
-systemctl stop aiverslag-run.timer aiverslag-inzicht.timer aiverslag-werker.timer aiverslag-run.service aiverslag-inzicht.service aiverslag-werker.service aiverslag-web.service 2>/dev/null || true
-mkdir -p /opt/aiverslag && cp /opt/aiverslag/verslag2.db /opt/aiverslag/verslag2.db.voor-herstel.$(date +%s) 2>/dev/null || true
-cp -a "$T/opt/aiverslag/." /opt/aiverslag/
-if [ -d "$T/var/lib/aiverslag" ]; then   # ext40: gegevens los van de code
-  mkdir -p /var/lib/aiverslag && cp -a "$T/var/lib/aiverslag/." /var/lib/aiverslag/
-  id aiverslag >/dev/null 2>&1 && chown -R aiverslag:aiverslag /var/lib/aiverslag
-fi
-for f in etc/aiverslag.env etc/systemd/system etc/nginx/sites-available/aiverslag etc/ssl/aiverslag; do [ -e "$T/$f" ] && cp -a "$T/$f" "/$(dirname $f)/"; done
-[ -f /etc/ssl/aiverslag/server.key ] || echo "Let op: de TLS-sleutels zitten niet in deze back-up. Zet ze terug uit de aparte kopie (alleen root): tar xzf aiverslag-tls-<tijd>.tar.gz -C /  (in /opt/aiverslag/backups/tls/)"
-[ -d /opt/aiverslag/venv ] || { python3 -m venv /opt/aiverslag/venv && /opt/aiverslag/venv/bin/pip install -q fastapi uvicorn requests pywebpush psutil dnspython; }
-systemctl daemon-reload; systemctl start aiverslag-web.service aiverslag-run.timer aiverslag-inzicht.timer; [ -f /etc/systemd/system/aiverslag-werker.timer ] && systemctl start aiverslag-werker.timer aiverslag-werker-nu.path; systemctl reload nginx 2>/dev/null || true
-rm -rf "$T"; echo "Hersteld. Controleer met de 🩺 Zelftest."
-"""
+# 1.8.6 (AV-11): het script staat als bestand bij de code (van root); elke back-up krijgt een kopie voor een lege machine
+HERSTEL_PAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "herstel.sh")
+
+
+def _pakketten():
+    """De geïnstalleerde pakketversies, voor een herstel op een lege machine."""
+    from importlib import metadata
+    return "".join(f"{n}=={v}\n" for n, v in sorted({(d.metadata["Name"], d.version) for d in metadata.distributions()
+                                                       if d.metadata["Name"] and d.metadata["Name"].lower() not in ("pip", "setuptools", "wheel")}))
 
 
 def lijst():
@@ -64,7 +53,8 @@ def maak():
             src = sqlite3.connect(DB, timeout=60); dst = sqlite3.connect(dbcopy)
             with dst: src.backup(dst)
             src.close(); dst.close()
-            with open(os.path.join(tmp, "herstel.sh"), "w") as f: f.write(HERSTEL)
+            shutil.copyfile(HERSTEL_PAD, os.path.join(tmp, "herstel.sh"))
+            with open(os.path.join(tmp, "pakketten.txt"), "w") as f: f.write(_pakketten())
             arc = os.path.join(DIR, f"aiverslag-{stamp}.tar.gz")
             overgeslagen = []
             with tarfile.open(arc, "w:gz") as t:
@@ -92,7 +82,7 @@ def maak():
                                 except sqlite3.Error:
                                     pass
                             voeg(p)
-                voeg(dbcopy, os.path.abspath(DB).lstrip("/")); voeg(os.path.join(tmp, "herstel.sh"), "herstel.sh")
+                voeg(dbcopy, os.path.abspath(DB).lstrip("/")); voeg(os.path.join(tmp, "herstel.sh"), "herstel.sh"); voeg(os.path.join(tmp, "pakketten.txt"), "pakketten.txt")
                 for p in EXTRA:                               # ext40: bestand per bestand (een onleesbare sleutel stopt de rest niet)
                     if os.path.isdir(p):
                         for root, dirs, files in os.walk(p):
@@ -158,7 +148,7 @@ def routes(app, guard):
         try:
             try: last = json.loads(collect.getmeta(c, "backup_laatste") or "{}")
             except Exception: last = {}
-            return {"lijst": lijst(), "laatste": last, "map": DIR, "versleuteld": bool(PASS), "kopie": COPY, "scp": SCP, "houden": KEEP, "uur": UUR}
+            return {"lijst": lijst(), "laatste": last, "map": DIR, "versleuteld": bool(PASS), "kopie": COPY, "scp": SCP, "houden": KEEP, "uur": UUR, "herstel": HERSTEL_PAD}
         finally: c.close()
 
     @app.post("/api/backup/nu")
@@ -194,6 +184,8 @@ def routes(app, guard):
             if ov:
                 return "let op", txt + f"; {len(ov)} bestand(en) niet leesbaar voor de dienst: " + ", ".join(x.split(':')[0] for x in ov[:3]), \
                     "De TLS-sleutels bewaart aiverslag-tls-backup.timer (root) apart; staat die er niet, installeer dan de nieuwste versie of: systemctl start aiverslag-tls-backup.service"
+            if (COPY or SCP) and not PASS:
+                return "let op", txt + "; onversleuteld naar een andere plek gekopieerd", "Zet BACKUP_WACHTWOORD in /etc/aiverslag.env (en bewaar het apart): de back-up bevat je API-sleutels."
             return ("ok" if age < 36 * 3600 and (COPY or SCP) else "let op"), txt, ("" if (COPY or SCP) else "Zet BACKUP_KOPIE (NAS-map) of BACKUP_SCP in /etc/aiverslag.env.")
         if not any(n == "Back-up" for _, n, _ in ext19.CHECKS): ext19.CHECKS.append(("Opslag", "Back-up", t_bk))
     except Exception: pass
@@ -226,7 +218,7 @@ async function load(){
   body.append(el('div',{class:'blbl',textContent:'Back-ups ('+j.lijst.length+')'}));
   if(!j.lijst.length)body.append(el('div',{class:'bln',textContent:'Nog geen.'}));
   for(const b of j.lijst)body.append(el('div',{class:'bln'},el('span',{textContent:b.naam}),el('span',{textContent:t(b.ts)+' · '+(b.grootte/1e6).toFixed(1)+' MB'})));
-  body.append(el('div',{class:'blbl',textContent:'Terugzetten'}),el('div',{style:'font-size:12.5px;color:var(--muted,#999)'},'Op de server: ',el('code',{textContent:'bash '+j.map+'/herstel.sh '+j.map+'/<bestand>'})));
+  body.append(el('div',{class:'blbl',textContent:'Terugzetten'}),el('div',{style:'font-size:12.5px;color:var(--muted,#999)'},'Op de server: ',el('code',{textContent:'bash '+j.herstel+' '+j.map+'/<bestand>'})));
 }
 const btn=el('button',{class:'btn alt',id:'bBk',textContent:'💾 Back-up',onclick:()=>{OV.classList.add('on');load();}});
 const place=()=>{const a=$('bZelf')||$('bCs');if(a&&btn.previousSibling!==a)a.after(btn);};place();setTimeout(place,2200);
