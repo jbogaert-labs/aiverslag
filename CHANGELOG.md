@@ -38,6 +38,7 @@ A reliability release: what happens when an installation, a backup, a notificati
 - "Clear all" is refused while an analysis is running, because that analysis would write its old results back.
 - The web service starts without OPNsense settings, and the inspector says which package to install when `ssh-keygen` is missing.
 - A required field inside a collapsed section opens when a form cannot be sent.
+- **English interface:** more than 300 texts that stayed Dutch are translated, among them labels, self-test details and findings.
 - Alerts and SNMP traps keep coming in while an update waits for a running analysis. The self-update may take three hours.
 
 ## [1.9.1]

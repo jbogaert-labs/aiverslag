@@ -45,7 +45,12 @@ export function laad(cat) {
     return { re: new RegExp(bron + '$', 's'), en, volg, stuk, letters, staart, naam: delen[0] === '' && delen.length > 2 && delen[2].startsWith(': ') };
   }).sort((a, b) => b.letters - a.letters);      // het meest bepaalde patroon eerst ('laatste ronde {0} ok' voor 'laatste ronde {0}')
   const stukken = Object.keys(cat.exact || {}).filter(k => k.length <= 120 && (k.length >= 5 || k.includes(' ')) && /\p{L}{3}/u.test(k)).sort((a, b) => b.length - a.length);
-  STUK_EN = new Map(stukken.map(k => [k.toLowerCase(), cat.exact[k]]));
+  // 'Bewaard' → 'Saved' midden in een zin ('4 bewaard') is 'saved'; staat het woord ook klein in de catalogus, dan wint dat
+  STUK_EN = new Map();
+  for (const k of stukken) {
+    const e = cat.exact[k], klein = k.toLowerCase();
+    if (k === klein || !STUK_EN.has(klein)) STUK_EN.set(klein, k[0] !== klein[0] && /^\p{Lu}[\p{Ll} ]/u.test(e) ? e[0].toLowerCase() + e.slice(1) : e);
+  }
   STUK = stukken.length ? new RegExp('(?<![\\p{L}\\p{N}])(' + stukken.map(escRe).join('|') + ')(?![\\p{L}\\p{N}])', 'giu') : null;
 }
 

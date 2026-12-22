@@ -55,8 +55,8 @@ function acties() {
   zetActies([
     { ic: '▶', t: 'Nu analyseren', zoek: 'run analyse start', go: startRun },
     { ic: '⚡', t: 'Live-stroom open/dicht', zoek: 'feed gebeurtenissen sse', go: wisselFeed },
-    { ic: '🌓', t: 'Thema: licht / donker wisselen', zoek: 'thema licht donker kleur', go: () => { prefs.zet('thema', document.documentElement.dataset.thema === 'licht' ? 'donker' : 'licht'); fx.ververs(); } },
-    { ic: '✨', t: 'Effecten aan/uit', zoek: 'effecten sterren bliksem animatie', go: () => { prefs.zet('effecten', prefs.lees('effecten') === 'uit' ? 'aan' : 'uit'); fx.ververs(); toast('Effecten ' + prefs.lees('effecten')); } },
+    { ic: '🌓', t: 'Thema: licht / donker wisselen', zoek: 'thema licht donker kleur theme light dark', go: () => { prefs.zet('thema', document.documentElement.dataset.thema === 'licht' ? 'donker' : 'licht'); fx.ververs(); } },
+    { ic: '✨', t: 'Effecten aan/uit', zoek: 'effecten sterren bliksem animatie effects stars lightning', go: () => { prefs.zet('effecten', prefs.lees('effecten') === 'uit' ? 'aan' : 'uit'); fx.ververs(); toast('Effecten ' + prefs.lees('effecten')); } },
     { ic: '🎛️', t: 'Instellingen', zoek: 'voorkeuren', go: () => { location.hash = '#instellingen'; } },
     { ic: '🗂️', t: 'Klassieke interface', zoek: 'oud vorige klassiek', go: () => { location.href = '/gui/klassiek'; } },
     { ic: '⌨️', t: 'Sneltoetsen', zoek: 'toetsen help', go: sneltoetsen },
