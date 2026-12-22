@@ -7,7 +7,7 @@ import re, json, hashlib
 from collections import defaultdict
 
 from v2 import kern, geo, feeds
-from . import bewijs, patroon
+from . import bewijs, oordeel, patroon
 
 FASEN = [("toegang", "🚪", "Toegang"), ("uitvoering", "⚙️", "Uitvoering"), ("c2", "📡", "Command & control"), ("verkenning", "🔍", "Verkenning"),
          ("lateraal", "↔️", "Laterale beweging"), ("exfiltratie", "📤", "Exfiltratie"), ("impact", "💥", "Impact"), ("verdediging", "🛡️", "Verdediging")]
@@ -41,6 +41,10 @@ def signalen(c, c1, bron, oordelen=None):
         p = bewijs.prio(o["ernst"], o["vertrouwen"])
         if p < kern.EF("V3_SIGNAAL_PRIO", 2.0):
             continue
+        it = items.get(o["key"]) or {}
+        claim0 = o.get("claim_item") or (oordeel.claim_van(it) if it else o["claim"])
+        if claim0 == "ruis" and o["claim"] != "ruis" and not bewijs.gestaafd(o["claim"], o.get("bewijs")):
+            continue                         # alleen de AI-tekst spreekt van een dreiging: geen signaal
         ent = o.get("entiteiten") or {}
         dev = (ent.get("intern") or [None])[0]
         doel = (ent.get("extern") or [None])[0]
@@ -48,7 +52,6 @@ def signalen(c, c1, bron, oordelen=None):
             r_in = [x for x in bron.dreig_ip.get(doel, []) if x["richting"] == "in"]
             if r_in:
                 dev = r_in[0]["dev"]
-        it = items.get(o["key"]) or {}
         S.append({"id": "v1:" + o["key"], "bron": "v1", "soort": o["claim"], "fase": FASE_VAN.get(o["claim"], "c2"), "dev": dev, "doel": doel,
                   "titel": o["titel"], "ts": it.get("last_seen") or o.get("ts") or ts, "eerst": it.get("first_seen"), "ernst": o["ernst"],
                   "vertrouwen": o["vertrouwen"], "key": o["key"], "bewijs": o.get("bewijs") or []})

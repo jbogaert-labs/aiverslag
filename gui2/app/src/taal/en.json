@@ -6883,7 +6883,8 @@
 "AI-verslag is gratis. Heb je er iets aan, steun dan de verdere ontwikkeling: zo blijven de updates, nieuwe features en projecten komen.": "LabSentry is free. If it helps you, support further development: it keeps the updates, new features and projects coming.",
 "AI-verslag kreeg nog geen gegevens. Zet de API-sleutel van OPNsense in /etc/aiverslag.env en herstart aiverslag-web; de zelftest toont wat er ontbreekt.": "LabSentry has not received any data yet. Put the OPNsense API key in /etc/aiverslag.env and restart aiverslag-web; the self-test shows what is missing.",
 "Iedereen op je netwerk die deze server bereikt, kan AI-verslag openen: zet WEB_USER en WEB_PASS in /etc/aiverslag.env en herstart aiverslag-web.": "Everyone on your network who can reach this server can open LabSentry: set WEB_USER and WEB_PASS in /etc/aiverslag.env and restart aiverslag-web.",
-"→ Iedereen op je netwerk die deze server bereikt, kan AI-verslag openen: zet WEB_USER en WEB_PASS in /etc/aiverslag.env en herstart aiverslag-web.": "→ Everyone on your network who can reach this server can open LabSentry: set WEB_USER and WEB_PASS in /etc/aiverslag.env and restart aiverslag-web."
+"→ Iedereen op je netwerk die deze server bereikt, kan AI-verslag openen: zet WEB_USER en WEB_PASS in /etc/aiverslag.env en herstart aiverslag-web.": "→ Everyone on your network who can reach this server can open LabSentry: set WEB_USER and WEB_PASS in /etc/aiverslag.env and restart aiverslag-web.",
+"De bestemming van dit uur is niet gemeten. Kan een back-up of upload zijn — of gegevens die weggesluisd worden.": "The destination of this hour was not measured. Can be a backup or upload — or data being exfiltrated."
 },
 "patronen": {
 "'{0}' laat {1} → {2} toe": "'{0}' allows {1} → {2}",
@@ -9136,6 +9137,13 @@
 "CrowdSec-ban door het AI-verslag zelf ({0})": "CrowdSec ban by LabSentry itself ({0})",
 "Het AI-verslag bande dit toestel zelf via CrowdSec (scenario '{0}')": "LabSentry itself banned this device via CrowdSec (scenario '{0}')",
 "Het AI-verslag blokkeert dit toestel niet opnieuw zonder nieuw, sterk bewijs (tot {0}); Inzicht houdt het uit BlocklistMaltrail.": "LabSentry does not block this device again without new, strong evidence (until {0}); Insight keeps it out of BlocklistMaltrail.",
-"nog geen ronde van de verzamelaar (elke {0} min); bronnen nog: {1}": "no round of the collector yet (every {0} min); sources to go: {1}"
+"nog geen ronde van de verzamelaar (elke {0} min); bronnen nog: {1}": "no round of the collector yet (every {0} min); sources to go: {1}",
+"De AI-tekst spreekt van {0}; daar is geen eigen bewijs voor.": "The AI text speaks of {0}; there is no evidence of its own for that.",
+"{0} upload in 1 uur (mediaan {1}), waarvan {2} naar {3}": "{0} upload in 1 hour (median {1}), of which {2} to {3}",
+"{0} upload in 1 uur (mediaan {1}), bestemming niet gemeten": "{0} upload in 1 hour (median {1}), destination not measured",
+"oud contact met {0} ({1}, {2}): telt niet als bewijs": "old contact with {0} ({1}, {2}): does not count as evidence",
+"Grootste bestemming in dat uur ({0}): {1}:{2} ({3}).": "Largest destination in that hour ({0}): {1}:{2} ({3}).",
+"Grootste bestemming in dat uur ({0}): {1}:{2} ({3}), een zeldzame bestemming.": "Largest destination in that hour ({0}): {1}:{2} ({3}), a rare destination.",
+"Inzicht: {0} → {1}.": "Insight: {0} → {1}."
 }
 }

@@ -261,20 +261,32 @@ class Detector:
                 mad = kern.mad(hist, med) or 0
                 if r["up"] < med + 8 * max(mad, 1e6) or r["up"] < 3 * med:
                     continue
-                top = c.execute("SELECT ip, poort, up, land, asn FROM contact WHERE dev=? AND richting='uit' AND laatst>=? ORDER BY up DESC LIMIT 1",
-                                (dev, ts - 2 * 3600)).fetchone()
-                if not top or self.bron.eigen(top["ip"]):
+                # de bestemmingen van dát uur; `contact` telt over de hele bewaartijd en wijst dus de grootste ooit aan
+                doelen = [dict(x) for x in c.execute("SELECT ip, poort, up, land, asn FROM contact_uur WHERE dev=? AND dag=? AND uur=? ORDER BY up DESC",
+                                                     (dev, dag_, uur_))]
+                eigen = sum(x["up"] for x in doelen if self.bron.eigen(x["ip"]))
+                rest = r["up"] - eigen
+                if eigen and (rest < kern.EF("V3_EXFIL_MB", 50) * 1e6 or rest < 3 * med):
+                    continue                      # de piek ging naar eigen infrastructuur
+                titel = f"{self.naam(dev)} uploadde {kern.fmt_bytes(r['up'])} in één uur (normaal {kern.fmt_bytes(med)})"
+                top = next((x for x in doelen if not self.bron.eigen(x["ip"])), None)
+                if not top:
+                    self.maak("exfiltratie", dev, "", titel,
+                              "De bestemming van dit uur is niet gemeten. Kan een back-up of upload zijn — of gegevens die weggesluisd worden.",
+                              [bewijs.plus("pf", 0.8, f"{kern.fmt_bytes(r['up'])} upload in 1 uur (mediaan {kern.fmt_bytes(med)}), bestemming niet gemeten")])
                     continue
                 zeldzaam = c.execute("SELECT COUNT(DISTINCT dev) FROM contact WHERE ip=?", (top["ip"],)).fetchone()[0] <= 1
                 groot = top["asn"] in bewijs.GROTE_AS
                 if groot and not zeldzaam:
                     continue
-                self.maak("exfiltratie", dev, top["ip"], f"{self.naam(dev)} uploadde {kern.fmt_bytes(r['up'])} in één uur (normaal {kern.fmt_bytes(med)})",
-                          f"Vooral naar {top['ip']}:{top['poort']} ({geo.naam(top['land']) if top['land'] else '?'}"
+                wie = f"Grootste bestemming in dat uur ({kern.fmt_bytes(top['up'])}): "
+                self.maak("exfiltratie", dev, top["ip"], titel,
+                          f"{wie}{top['ip']}:{top['poort']} ({geo.naam(top['land']) if top['land'] else '?'}"
                           f"{', AS' + str(top['asn']) if top['asn'] else ''}){', een zeldzame bestemming' if zeldzaam else ''}. "
                           "Kan een back-up of upload zijn — of gegevens die weggesluisd worden.",
                           [bewijs.plus("pf", 1.6 if zeldzaam and not groot else 0.8,
-                                       f"{kern.fmt_bytes(r['up'])} upload in 1 uur (mediaan {kern.fmt_bytes(med)}), vooral naar {top['ip']}")])
+                                       f"{kern.fmt_bytes(r['up'])} upload in 1 uur (mediaan {kern.fmt_bytes(med)}), "
+                                       f"waarvan {kern.fmt_bytes(top['up'])} naar {top['ip']}")])
 
     def lateraal(self):
         c, ts = self.c, self.ts

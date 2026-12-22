@@ -8,7 +8,7 @@ from v2 import kern
 from . import bronnen, patroon, verbanden, analyse, maand, blokkade
 
 BEWAAR = {"dns_q": ("ts", "V3_DNS_DAGEN", 3), "dns_dag": ("dag", None, 120), "fw_log": ("uur", "V3_FWLOG_DAGEN", 14), "cs_alert": ("ts", None, 120),
-          "zen_rec": ("dag", None, 60), "contact": ("laatst", "V3_CONTACT_DAGEN", 30), "app_dag": ("dag", None, 120), "detectie": ("laatst", None, 90),
+          "zen_rec": ("dag", None, 60), "contact": ("laatst", "V3_CONTACT_DAGEN", 30), "contact_uur": ("dag", None, 3), "app_dag": ("dag", None, 120), "detectie": ("laatst", None, 90),
           "oordeel_log": ("ts", None, 180), "conflict": ("ts", None, 60), "oorzaak": ("ts", None, 120), "run_item": ("run", None, 45),
           "incident": ("laatst", None, 400), "feit": ("ts", None, 7), "dns_dom": ("laatst", None, 180),
           "mt_event": ("laatst", "V3_MALTRAIL_DAGEN", 30), "blokkade_log": ("ts", None, 365), "cs_besluit": ("gezien", None, 7),

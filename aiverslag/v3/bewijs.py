@@ -87,7 +87,8 @@ REL = {
 GROTE_AS = {15169: "Google", 19527: "Google", 396982: "Google Cloud", 36040: "YouTube", 43515: "YouTube", 8075: "Microsoft",
             8068: "Microsoft", 8069: "Microsoft", 714: "Apple", 6185: "Apple", 13335: "Cloudflare", 209242: "Cloudflare",
             16509: "Amazon", 14618: "Amazon", 20940: "Akamai", 16625: "Akamai", 2906: "Netflix", 40027: "Netflix", 55095: "Netflix",
-            32934: "Meta", 63293: "Meta", 54113: "Fastly", 32590: "Valve", 46489: "Twitch", 8403: "Spotify", 36459: "GitHub"}
+            32934: "Meta", 63293: "Meta", 54113: "Fastly", 32590: "Valve", 46489: "Twitch", 8403: "Spotify", 36459: "GitHub",
+            399358: "Anthropic"}
 BLOK_RE = re.compile(r"\b(geblokkeerd|tegengehouden|gebannen|blocked|block|dropped|drop|geweigerd|in quarantaine)\b", re.I)
 DOOR_RE = re.compile(r"\b(doorgelaten|toegelaten|binnengelaten|pass|passed|kwam (toch )?binnen|niet geblokkeerd)\b", re.I)
 # Maltrail-meldingen: het info-veld zegt wat voor trail het is ("emotet (malware)", "known attacker", "potential malware site" …)
@@ -378,6 +379,7 @@ def entiteiten(*teksten):
 
 # ---------------------------------------------------------------- bronnen (één keer laden per oproep)
 DREIG_DAGEN = 30                  # zo lang tellen contacten met lijst-IP's (dreiging_contact) mee als bewijs
+REP_DAGEN = 7                     # contact met een reputatielijst (Spamhaus, ET …) zegt na zoveel dagen niets meer over C2 of besmetting
 
 class Bron:
     """Alle bewijsbronnen in het geheugen, voor één ronde oordelen (run of timer)."""
@@ -695,7 +697,9 @@ class Bron:
                 B.append(plus("gedrag", 0.6, f"gedrag afwijkend ({kern.getal(g, 1)}/10)", ref=f"gedrag:{dev}"))
             elif g < 2:
                 B.append(niets("gedrag", "gedrag zoals gewoonlijk", 0.4, ref=f"gedrag:{dev}"))
-        uit = [x for x in self.dreig_dev.get(dev, []) if x["richting"] == "uit"]
+        # zware lijsten (C2/malware) en het recentste contact eerst: er tellen er hooguit drie mee
+        uit = sorted((x for x in self.dreig_dev.get(dev, []) if x["richting"] == "uit"),
+                     key=lambda x: (not feeds.zwaar((x["lijst"] or "").split(",")), -(x["laatst"] or 0)))
         for x in uit[:3]:
             lijsten = (x["lijst"] or "").split(",")
             # een poging zonder antwoord (geen bytes terug, minder dan 1 kB weg) is geen verbinding: weegt veel minder en is nooit hard
@@ -706,6 +710,9 @@ class Bron:
             if feeds.zwaar(lijsten):
                 B.append(plus("abusech", 1.0 if stil else 3.0, f"maakte zelf verbinding met {x['ip']}:{x['poort']} ({feeds.label(lijsten)}, "
                               f"{kern.tijdstip(x['laatst'])}{extra})", ts=x["laatst"], hard=not stil, ref=f"lijst:{x['ip']}"))
+            elif claim != "blocklist" and (x["laatst"] or 0) < self.ts - REP_DAGEN * 86400:
+                B.append(info("lijst", f"oud contact met {x['ip']} ({feeds.label(lijsten)}, {kern.tijdstip(x['laatst'])}): telt niet als bewijs",
+                              ref=f"lijst:{x['ip']}"))
             else:
                 fam = "spamhaus" if any(n in ("drop", "edrop") for n in lijsten) else "et" if "et" in lijsten else "lijst"
                 B.append(plus(fam, 0.4 if stil else 1.2, f"maakte zelf verbinding met {x['ip']}:{x['poort']} ({feeds.label(lijsten)}{extra})",
@@ -849,6 +856,30 @@ def det_ref(d):
         return f"fwblok:{d['dev']}"
     sleutel = d.get("sleutel") or f"{soort}:{d.get('dev') or ''}:{doel}"
     return f"det:{sleutel}"
+
+
+# welke bewijsfamilies een claim uit de AI-tekst kunnen dragen (hard bewijs draagt elke claim). Een reputatielijst (Spamhaus, ET), afwijkend
+# gedrag of een upload zegt niets over malware of C2 en staat er daarom niet in.
+DRAAGT = {"c2": {"abusech", "maltrail", "zenarmor", "cti"}, "malware": {"abusech", "maltrail", "zenarmor", "av"},
+          "phishing": {"phishlijst", "merk", "abusech", "maltrail", "zenarmor", "cti"}, "exfiltratie": set(),
+          "lateraal": {"fwlog", "valstrik", "arp"}, "scan_intern": {"fwlog", "valstrik", "crowdsec_lokaal"}}
+DRAAGT_DET = {"c2": ("dga", "tunnel", "nx_golf", "beacon", "tor"), "malware": ("dga", "tunnel", "nx_golf", "smtp", "scan_uit"),
+              "phishing": (), "exfiltratie": ("exfiltratie", "tunnel"), "lateraal": (), "scan_intern": ()}
+
+
+def gestaafd(claim, B):
+    """Is er eigen bewijs dat bij deze claim past, los van wat de AI schreef?"""
+    for b in B or []:
+        if b.get("teken") != "+" or b.get("fam") in NIET_ONAFH:
+            continue
+        if b.get("hard") or (b["fam"] in DRAAGT.get(claim, ()) and (b.get("w") or 0) >= 0.8):
+            return True
+        ref = str(b.get("ref") or "")
+        if ref.startswith("det:") and ref[4:].startswith(DRAAGT_DET.get(claim, ())):
+            return True
+        if claim in ("lateraal", "scan_intern") and ref.startswith(("scan:", "paar:", "fwblok:")):
+            return True
+    return False
 
 
 # P2P-nuance (v5 fase 0): poorten waarop Feodo/ThreatFox-C2's typisch luisteren (Emotet, TrickBot, QakBot, Dridex, Bazar …)
