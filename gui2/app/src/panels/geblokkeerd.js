@@ -39,12 +39,12 @@ export default async function geblokkeerd(params, ctx) {
       const tabellen = (t.mechanismen || []).flatMap(m => (m.fix || []).filter(x => x.actie === 'tabel_vrij' && !m.v1).map(x => x.doel));
       const cs = (t.mechanismen || []).some(m => (m.fix || []).some(x => x.actie === 'crowdsec_vrij'));
       titel = `${t.naam} vrijgeven?`; knop = 'Vrijgeven';
-      tekst = h('span', h('b', `${t.naam} (${t.ip})`), ': ' + ([...tabellen.map(x => `uit ${x} halen`), cs ? 'de CrowdSec-ban opheffen' : ''].filter(Boolean).join(', ') || 'alle blokkades met een knop opheffen') + '. Het AI-verslag krijgt 30 dagen mee dat jij dit toestel vrijgaf.' +
+      tekst = h('span', h('b', `${t.naam} (${t.ip})`), ': ' + ([...tabellen.map(x => `uit ${x} halen`), cs ? 'de CrowdSec-ban opheffen' : ''].filter(Boolean).join(', ') || 'alle blokkades met een knop opheffen') + '. LabSentry krijgt 30 dagen mee dat jij dit toestel vrijgaf.' +
         ((t.mechanismen || []).some(m => m.soort === 'maltrail') ? ' Maltrail zet het toestel tot middernacht terug op zijn lijst: Inzicht haalt het er dan elke minuut weer uit. Blijvend: zie "Oplossen" bij Maltrail.' : '') +
         (v1 ? ' De quarantaine van het verslag geef je vrij in 🚧 Quarantaine.' : ''));
     } else if (f.actie === 'ai_uitzondering') {
       titel = 'Niet opnieuw laten blokkeren?'; knop = 'Bewaren';
-      tekst = `${t.naam} (${t.ip}): het AI-verslag krijgt 30 dagen mee dat jij dit toestel vrijgaf. Het stelt dan geen ban of quarantaine meer voor zonder nieuw, sterk bewijs.`;
+      tekst = `${t.naam} (${t.ip}): LabSentry krijgt 30 dagen mee dat jij dit toestel vrijgaf. Het stelt dan geen ban of quarantaine meer voor zonder nieuw, sterk bewijs.`;
     } else if (f.actie === 'ai_uitzondering_weg') {
       titel = 'Vrijgave intrekken?'; knop = 'Intrekken';
       tekst = `${t.naam} (${t.ip}) wordt weer gewoon beoordeeld (en niet meer uit BlocklistMaltrail gehouden).`;
@@ -104,11 +104,11 @@ export default async function geblokkeerd(params, ctx) {
     if (t.kan_alles_vrij) knoppen.push(h('button.btn.sm', { type: 'button', class: t.advies === 'laten' ? 'danger' : t.advies === 'vrijgeven' ? 'goed' : '', disabled: uit, title: uit ? 'Knoppen staan uit (V3_ACTIES=0)' : '',
       onclick: () => actie(t, { actie: 'alles_vrij', label: 'Vrijgeven' }) }, t.advies === 'laten' ? '🔓 Toch vrijgeven…' : '🔓 Vrijgeven'));
     knoppen.push(t.vrijgegeven ? h('button.btn.sm.alt', { type: 'button', disabled: uit, onclick: () => actie(t, { actie: 'ai_uitzondering_weg', label: 'Vrijgave intrekken' }) }, 'Vrijgave intrekken')
-      : h('button.btn.sm.alt', { type: 'button', disabled: uit, title: 'Het AI-verslag stelt 30 dagen geen ban of quarantaine voor zonder nieuw, sterk bewijs', onclick: () => actie(t, { actie: 'ai_uitzondering', label: 'Niet opnieuw laten blokkeren' }) }, '🤖 Niet opnieuw laten blokkeren'));
+      : h('button.btn.sm.alt', { type: 'button', disabled: uit, title: 'LabSentry stelt 30 dagen geen ban of quarantaine voor zonder nieuw, sterk bewijs', onclick: () => actie(t, { actie: 'ai_uitzondering', label: 'Niet opnieuw laten blokkeren' }) }, '🤖 Niet opnieuw laten blokkeren'));
     knoppen.push(kijk, h('a.btn.sm.alt', { href: '#toestel/' + t.ip }, 'Toestel →'));
     const mt = t.maltrail || [];
     return h('section.card.blokkaart', { id: 'blok-' + ipId(t.ip), class: 'toestand-' + t.toestand, 'aria-label': `${t.naam} ${tlab}` },
-      h('.bar', h('.dots', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('span.ttl', 'root@aiverslag:~# ', h('b', `${apparaatIcoon(t.naam)} ${t.naam}`), h('span.dim', ' ' + t.ip))),
+      h('.bar', h('.dots', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('span.ttl', 'root@labsentry:~# ', h('b', `${apparaatIcoon(t.naam)} ${t.naam}`), h('span.dim', ' ' + t.ip))),
       h('.body',
         h('.row', tag(tlab, tcls), t.sinds ? h('span.muted', 'sinds ' + dagTijd(t.sinds)) : null, t.p2p ? tag('P2P', 'acc') : null, t.vrijgegeven ? tag('vrijgegeven ' + dagTijd(t.vrijgegeven.ts), 'ok') : null,
           (t.mechanismen || []).map(m => tag(`${m.icoon || '•'} ${m.label}`, ''))),

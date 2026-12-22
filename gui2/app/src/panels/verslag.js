@@ -365,7 +365,7 @@ export async function fixDialoog(cat, it, klaar) {
   const annuleer = h('button.btn.alt', { type: 'button', onclick: () => sluit() }, 'Annuleer');
   const go = h('button.btn.danger', { type: 'button', disabled: !(f.call && f.can_run), onclick: async () => {
     go.disabled = true; annuleer.disabled = true; term.hidden = false; term.replaceChildren();
-    schrijf('c', 'root@aiverslag:~# ' + (f.curl || '(handmatige stap)'));
+    schrijf('c', 'root@labsentry:~# ' + (f.curl || '(handmatige stap)'));
     await wacht(350); schrijf('d', 'verbinden met OPNsense…');
     let t = '', goed = false;
     try { const r = await post(`/api/fix/${cat}/${it.id}/run`); t = r?.result || ''; goed = /^HTTP 2/.test(t) && !/fail|error/i.test(t); }

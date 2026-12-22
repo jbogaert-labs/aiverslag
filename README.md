@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/assets/logo.svg" alt="AI-verslag" width="96">
+  <img src="docs/assets/logo.svg" alt="LabSentry" width="96">
 </p>
 
-<h1 align="center">AI-verslag</h1>
+<h1 align="center">LabSentry</h1>
 
 <p align="center">
   <b>A local AI security analyst for your OPNsense network: it watches your devices, traffic and logs, and writes a clear report of what matters.</b><br>
@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/screenshots/soc.png" alt="AI-verslag security overview (sample data)" width="900">
+  <img src="docs/assets/screenshots/soc.png" alt="LabSentry security overview (sample data)" width="900">
 </p>
 
 <details>
@@ -37,12 +37,12 @@
 </details>
 
 > [!WARNING]
-> **Early stage.** AI-verslag watches my own network every day, but AI analysis can be wrong: it can miss things and raise false alarms. Treat it as an assistant, not as your only security tool. Read the [changelog](CHANGELOG.md) before you update.
+> **Early stage.** LabSentry watches my own network every day, but AI analysis can be wrong: it can miss things and raise false alarms. Treat it as an assistant, not as your only security tool. Read the [changelog](CHANGELOG.md) before you update.
 
 ## Key features
 
 - **Hourly AI report** in plain language: what happened, what is new, what needs action, with a second opinion to cut noise.
-- **Runs with a local AI model** (Ollama, e.g. via [Lokale AI](https://github.com/jbogaert-labs/lokale-ai)), so your logs never leave your network.
+- **Runs with a local AI model** (Ollama, e.g. via [HomeNeuron](https://github.com/jbogaert-labs/lokale-ai)), so your logs never leave your network.
 - **Incidents** with severity, confidence, evidence and quiet notifications (no alarm storms).
 - **Detections**: port scans, lateral movement, C2 and phishing contacts, DNS tunnelling, ARP spoofing, threat-list hits.
 - **Devices and traffic**: inventory of everything on your network, who talks to whom, and a network map.
@@ -95,7 +95,7 @@ Found a vulnerability? Please **do not** open a public issue. Report it privatel
 
 ## Support the project
 
-AI-verslag is free. If it helps you, you can [💖 sponsor me on GitHub](https://github.com/sponsors/Jonasz1996) or [☕ buy me a coffee](https://buymeacoffee.com/jbogaertlabs). It keeps the updates coming.
+LabSentry is free. If it helps you, you can [💖 sponsor me on GitHub](https://github.com/sponsors/Jonasz1996) or [☕ buy me a coffee](https://buymeacoffee.com/jbogaertlabs). It keeps the updates coming.
 
 ## About this project
 

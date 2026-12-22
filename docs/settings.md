@@ -1,4 +1,4 @@
-# AI-verslag — all settings (/etc/aiverslag.env)
+# LabSentry — all settings (/etc/aiverslag.env)
 
 *Made with `python -m kern.instellingen --lijst --taal en` (Inzicht 67.0). 643 settings. Source: `aiverslag/kern/instellingen_lijst.py`. Secret = the value never appears in the web interface or an export. Nederlands: [instellingen.md](instellingen.md).*
 
@@ -16,7 +16,7 @@
 | `OPN_WSECRET` | text · secret | `<OPN_SECRET_RW>` | Secret half of OPN_WKEY; if either is missing, the pair OPN_KEY_RW/OPN_SECRET_RW applies. |
 | `OPN_KEY_FW` | text · secret | `<OPN_KEY>` | Key of a separate API user with the right System: Firmware (version, updates and the nightly pkg audit). Empty = the read key, which then needs that right. |
 | `OPN_SECRET_FW` | text · secret | `<OPN_SECRET>` | Secret half of OPN_KEY_FW; only used together with OPN_KEY_FW. |
-| `OPN_API_USER` | text | `aiverslag` | Name (start of the name) of the report's OPNsense API user: its configuration changes count as own work (low). Note: v1 takes one name, v3 reads a comma list. |
+| `OPN_API_USER` | text | `aiverslag` | Name (start of the name) of LabSentry's OPNsense API user: its configuration changes count as own work (low). Note: v1 takes one name, v3 reads a comma list. |
 | `CFG_USERS` | list | `—` | Known administrators (OPNsense user names, comma-separated). After the 7-day learning period a configuration change by an unknown user is suspicious; by these names never. |
 | `API_CACHE_S` | decimal (s) | `30` | How long the web service reuses an OPNsense API answer before asking again; nothing expires during an analysis run. 0 = ask every time. *(empty = error at startup; invalid = error at startup)* |
 | `WAN_IP` | list | `<from OPNsense>` | Your public WAN address(es), comma-separated; empty = read from the WAN interface. For Shodan, own services and topology. Note: without a value the CTI gatekeeper uses a fixed address from the code (ext8). |
@@ -378,8 +378,8 @@
 | `MELD_MIN_SCORE` | number | `8` | Gatekeeper: minimum score (0–10) the AI must give a candidate for an emergency alert. Lower = alert sooner. The adjustment (V5) can override this value. *(empty = error at startup; invalid = error at startup)* |
 | `MELD_DEDUP_DAGEN` | decimal (d) | `7` | Gatekeeper: the same incident (same rule and device) gets no new emergency alert for this many days. The adjustment (V5) can override this value. *(empty = error at startup; invalid = error at startup)* |
 | `MELD_HERBEKIJK_U` | decimal (h) | `12` | Gatekeeper: an item that was already assessed or filtered out only qualifies again after this many hours. The adjustment (V5) can override this value. *(empty = error at startup; invalid = error at startup)* |
-| `MELD_STIL` | on/off | `0` | 1 = also alarm when the AI report has not analysed for hours (at level critical, after PUSH_STALE_H). Only 1 counts, and only once: at the first start of the gatekeeper; after that via Notifications. *(only 1 = on)* |
-| `PUSH_STALE_H` | decimal (h) | `4` | After this many hours without a successful analysis the web service sends 'AI report is no longer running' (level critical, rule 'silent' on). Starting value: applies until you save something in Notifications. *(empty = error at startup; invalid = error at startup)* |
+| `MELD_STIL` | on/off | `0` | 1 = also alarm when LabSentry has not analysed for hours (at level critical, after PUSH_STALE_H). Only 1 counts, and only once: at the first start of the gatekeeper; after that via Notifications. *(only 1 = on)* |
+| `PUSH_STALE_H` | decimal (h) | `4` | After this many hours without a successful analysis the web service sends 'LabSentry is no longer running' (level critical, rule 'silent' on). Starting value: applies until you save something in Notifications. *(empty = error at startup; invalid = error at startup)* |
 | `PUSH_KEYFILE` | path · internal | `/opt/aiverslag/vapid_private.pem` | File with the secret VAPID key for browser push; created (permissions 600) if missing. The installer sets this when moving the data to AIV_DATA. |
 | `PUSH_SUB` | text | `mailto:aiverslag@example.com` | Contact address (mailto: or https:) sent as VAPID 'sub' with every browser push to the push service. No subscription and no secret. |
 | `PUSH_AI` | on/off | `1` | Does nothing since the gatekeeper (which decides itself with the AI). Formerly: the AI first checked whether an emergency alert was really needed. *(only 1 = on)* |
@@ -399,7 +399,7 @@
 
 | Setting | Type | Default | Explanation |
 |---|---|---|---|
-| `WEB_URL` | url | `—` | Address of your AI report, e.g. https://report.example.org: link in the alerts (ntfy, Telegram, webhook). The host name passes the host check and counts as own domain in an anonymised export. |
+| `WEB_URL` | url | `—` | Address of your LabSentry, e.g. https://report.example.org: link in the alerts (ntfy, Telegram, webhook). The host name passes the host check and counts as own domain in an anonymised export. |
 | `PUBLIEK_URL` | url | `—` | Alternative to WEB_URL without a link in alerts: the host name is allowed by the host check and counts as own domain in an anonymised export. |
 | `AIV_URL` | url | `—` | Same as PUBLIEK_URL: the host name is allowed by the host check and counts as own domain in an anonymised export. |
 | `WEB_HOSTS` | list | `—` | Extra host names for the web service; *.domain is allowed, * = no host check. localhost, the own host name, nginx names, WEB_URL and IP addresses are always allowed; another name gets 421. |
@@ -498,7 +498,7 @@
 |---|---|---|---|
 | `V5_PCAP` | on/off | `1` | Main switch for packet capture. 0 = off, same as PCAP_APPROVAL_MODE=disabled: every request (including yours) is refused. |
 | `PCAP_APPROVAL_MODE` | choice | `confirm` | Who approves captures requested by the analyst: confirm = you (without a decision it expires), auto = run immediately within the limits, disabled = refuse everything. Unknown value = confirm. Choices: auto, confirm, disabled. |
-| `V5_PCAP_MAX_S` | number (s) | `30` | Maximum duration of one capture, limited between 5 and 30 s. OPNsense itself has no duration: AI report stops the capture after this time (or earlier when the maximum number of packets is reached). |
+| `V5_PCAP_MAX_S` | number (s) | `30` | Maximum duration of one capture, limited between 5 and 30 s. OPNsense itself has no duration: LabSentry stops the capture after this time (or earlier when the maximum number of packets is reached). |
 | `V5_PCAP_MAX_MB` | decimal (MB) | `2` | Maximum size of one capture, limited between 0.25 and 2 MB; together with V5_PCAP_SNAPLEN this determines the number of packets. Use a dot (0.5); an invalid value = 2. |
 | `V5_PCAP_SNAPLEN` | number (B) | `1600` | How many bytes per packet are kept (snaplen), limited between 128 and 9216. Higher = more content per packet, but fewer packets within V5_PCAP_MAX_MB. |
 | `V5_PCAP_PER_UUR` | number (per hour) | `6` | Maximum number of captures per hour (requests of the last hour, excluding refused and expired ones). Above that a new request is refused, including yours. |
@@ -745,7 +745,7 @@
 
 | Setting | Type | Default | Explanation |
 |---|---|---|---|
-| `BACKUP_DIR` | path | `/opt/aiverslag/backups` | Folder for the nightly backups of AI report (code, databases, env, units, nginx, certificates). The installer sets it to AIV_DATA when relocating. |
+| `BACKUP_DIR` | path | `/opt/aiverslag/backups` | Folder for the nightly backups of LabSentry (code, databases, env, units, nginx, certificates). The installer sets it to AIV_DATA when relocating. |
 | `BACKUP_UUR` | number (hour of the day) | `3` | The first analysis run at or after this hour makes the day's backup; if the last one is older than 36 h, immediately. *(empty = error at startup; invalid = error at startup)* |
 | `BACKUP_HOUDEN` | number | `14` | Number of backups kept, locally and in BACKUP_KOPIE; older ones are deleted. *(empty = error at startup; invalid = error at startup)* |
 | `BACKUP_TEST_DAGEN` | decimal (d) | `7` | This often the hourly run reads the newest backup back into a temporary folder (decrypt, unpack, herstel.sh, integrity_check of every database) to prove it can be restored (ext49). Nothing is restored. 0 = off. |
@@ -770,7 +770,7 @@
 | `FEED_DIR` | path | `<AIV_DATA>/feeds` | Folder with the downloaded threat lists and geo data; the installer sets it when relocating. Note: the v1 lists (ext23) use /opt/aiverslag/feeds when unset. |
 | `AIV_DIR` | path · internal | `/opt/aiverslag` | Folder of the code; only for installer and tests, not in the env file. Note: kern/ uses the folder containing the code when unset. |
 | `AIV_ENV` | path · internal | `/etc/aiverslag.env` | Path of the settings file itself; only useful as an environment variable (installer, tests), not in the file. |
-| `AIV_NGINX` | path · internal | `/etc/nginx` | Folder of the nginx configuration; server_name lines of the AI report site count as allowed host names. Set by installer and tests. |
+| `AIV_NGINX` | path · internal | `/etc/nginx` | Folder of the nginx configuration; server_name lines of the LabSentry site count as allowed host names. Set by installer and tests. |
 | `AIV_SYSTEMCTL` | text · internal | `systemctl` | Command the web service and worker use to start or query the systemd services; test hook. |
 | `AIV_GH_STAAT` | path · internal | `/var/lib/aiverslag-github` | State folder of github_sync.sh (laatste.json), a script for the development server. Set by tests. |
 | `AIV_TIJDENS_INSTALLATIE` | on/off · internal | `0` | 1 = the smoke test runs during an installation (set by the ext59 installer): the notification watcher is stopped then, so --v14 also accepts 'old'. Not in the env file. *(only 1 = on)* |

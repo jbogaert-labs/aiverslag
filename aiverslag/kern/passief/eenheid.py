@@ -57,10 +57,10 @@ def unit_tekst(paden, groepen=(), trap=False):
         p = "-" + _rw_pad(p)
         rw.append(f'"{p}"' if re.search(r"\s", p) else p)
     py = os.path.join(d, "venv", "bin", "python")
-    r = ["# ext59: de meldwachter van AI-verslag — escalatie van het meldingsbeleid (elke 30 s), syslogregels (elke 10 s) en de",
+    r = ["# ext59: de meldwachter van LabSentry — escalatie van het meldingsbeleid (elke 30 s), syslogregels (elke 10 s) en de",
          "# SNMP-trap-ontvanger (fd 3 van aiverslag-trap.socket). Resident; elke installer stopt eerst aiverslag-trap.socket en dan deze",
          "# dienst vóór de code, en start ze pas na de rooktest. Stoppen: sudo systemctl stop aiverslag-trap.socket aiverslag-meldwachter.service",
-         "[Unit]", "Description=AI-verslag: meldwachter (escalatie, syslogregels, SNMP-traps)", "After=network-online.target",
+         "[Unit]", "Description=LabSentry: meldwachter (escalatie, syslogregels, SNMP-traps)", "After=network-online.target",
          "Wants=network-online.target" + (f" {SOCKET}" if trap else ""), "", "[Service]", "Type=simple", f"WorkingDirectory={d}",
          f"EnvironmentFile=-{envf}", f"ExecStart={py} -m kern.passief meldwachter", "Restart=always", "RestartSec=10", "Nice=5",
          "MemoryMax=256M", "TasksMax=32", "TimeoutStopSec=30", "KillMode=mixed"]
@@ -82,7 +82,7 @@ def socket_tekst(poort=162):
         raise ValueError("poort: 1 tot 65535")
     return ("# ext59: de SNMP-trap-poort van de meldwachter. systemd bindt als root en geeft de socket als fd 3 door; de dienst zelf krijgt\n"
             "# geen enkele capability. Alleen geschreven bij V5_TRAP=1.\n"
-            f"[Unit]\nDescription=AI-verslag: SNMP-traps (UDP {poort})\n\n[Socket]\nListenDatagram={poort}\nBindIPv6Only=both\n"
+            f"[Unit]\nDescription=LabSentry: SNMP-traps (UDP {poort})\n\n[Socket]\nListenDatagram={poort}\nBindIPv6Only=both\n"
             f"ReceiveBuffer=262144\nService={DIENST}\n\n[Install]\nWantedBy=sockets.target\n")
 
 

@@ -1015,7 +1015,7 @@
     return `<div class="inz-raster">
       ${kaart('Wat gaat binnenkort mis?', waarsch.length ? waarsch.map(rij).join('') : leeg('Geen grenzen in zicht.') + '<div class="inz-uitleg">Een voorspelling vraagt minstens 5 dagen metingen en een duidelijke trend (Mann–Kendall, p < 0,05).</div>', 's7')}
       ${kaart('Herstarts', (d.herstarts || []).length ? d.herstarts.map((x) => `<div class="inz-rij inz-klein">🔁 <div class="inz-groei">${esc(x.tekst)}</div></div>`).join('') : leeg('Geen herstarts gezien.'), 's5')}
-      ${kaart('AI-verslag zelf', `<div class="inz-twee"><span>Duur laatste runs</span><span>${spark(runs, 160, 30, 'var(--accent)', true)}</span>
+      ${kaart('LabSentry zelf', `<div class="inz-twee"><span>Duur laatste runs</span><span>${spark(runs, 160, 30, 'var(--accent)', true)}</span>
         ${ai.ts ? `<span>Laatste run (${tijd(ai.ts)})</span><b>${getal(ai.run_s)} s, waarvan AI ${getal(ai.ai_s)} s (${getal(ai.ai_calls)} oproepen)</b>
         <span>Prompts met vakkennis / gemeten context</span><b>${getal(ai.kennis_prompts)} / ${getal(ai.context_prompts || 0)}</b><span>Model tussen runs geladen</span><b>${ai.keep ? 'ja (' + esc(ai.keep) + ')' : 'nee'}</b>` : '<span class="inz-zacht">Nog geen run gemeten sinds de installatie.</span><span></span>'}</div>`, 's5')}
       ${kaart('Alle meetwaarden', rest.length ? rest.map(rij).join('') : leeg('Nog geen meetwaarden.'), 's7')}</div>`;
@@ -1455,7 +1455,7 @@
   const KNOPACTIE = new Set(['tabel_vrij', 'crowdsec_vrij', 'maltrail_toestel', 'maltrail_uitzondering', 'regel_uit', 'regel_uitzondering']);
   const ACTIENAAM = { alles_vrij: 'vrijgegeven', tabel_vrij: 'uit de tabel gehaald', crowdsec_vrij: 'CrowdSec-ban opgeheven', maltrail_toestel: 'uitgezonderd in Maltrail',
     maltrail_toestel_weg: 'uitzondering in Maltrail weggehaald', maltrail_uitzondering: 'bestemming uitgezonderd in Maltrail', regel_uit: 'regel uitgeschakeld',
-    regel_uitzondering: 'uitzonderingsregel gemaakt', ai_uitzondering: 'vrijgegeven voor het AI-verslag', ai_uitzondering_weg: 'vrijgave ingetrokken',
+    regel_uitzondering: 'uitzonderingsregel gemaakt', ai_uitzondering: 'vrijgegeven voor LabSentry', ai_uitzondering_weg: 'vrijgave ingetrokken',
     vrijhouden: 'opnieuw uit BlocklistMaltrail gehaald' };
   const ipId = (ip) => String(ip).replace(/[^0-9a-f]/gi, '-');
   function fixHtml(x, f, attrs, acties) {
@@ -1497,12 +1497,12 @@
     const kn = [];
     if (x.kan_alles_vrij) {
       kn.push(`<button class="inz-knop ${x.advies === 'laten' ? 'inz-gevaar' : x.advies === 'vrijgeven' ? 'inz-ok' : ''}" data-a="blok" data-ip="${esc(x.ip)}" data-actie="alles_vrij" ${acties ? '' : 'disabled title="Knoppen staan uit (V3_ACTIES=0)"'}
-        title="Uit alle blokkeerlijsten halen die een knop hebben, en het AI-verslag zeggen dat je dit toestel vrijgaf">🔓 ${x.advies === 'laten' ? 'Toch vrijgeven…' : 'Vrijgeven'}</button>`);
+        title="Uit alle blokkeerlijsten halen die een knop hebben, en LabSentry zeggen dat je dit toestel vrijgaf">🔓 ${x.advies === 'laten' ? 'Toch vrijgeven…' : 'Vrijgeven'}</button>`);
     }
     if (vrij) kn.push(`<button class="inz-knop inz-klein" data-a="blok" data-ip="${esc(x.ip)}" data-actie="ai_uitzondering_weg" ${acties ? '' : 'disabled'}>Vrijgave intrekken</button>`);
     else if (M.length) {
       kn.push(`<button class="inz-knop inz-klein" data-a="blok" data-ip="${esc(x.ip)}" data-actie="ai_uitzondering" ${acties ? '' : 'disabled'}
-        title="Het AI-verslag krijgt 30 dagen mee dat jij dit toestel vrijgaf (geen nieuwe ban of quarantaine zonder nieuw, sterk bewijs)">🤖 Niet opnieuw laten blokkeren</button>`);
+        title="LabSentry krijgt 30 dagen mee dat jij dit toestel vrijgaf (geen nieuwe ban of quarantaine zonder nieuw, sterk bewijs)">🤖 Niet opnieuw laten blokkeren</button>`);
     }
     kn.push(`<button class="inz-knop inz-klein" data-a="blok-live" data-ip="${esc(x.ip)}" title="Nu aan de firewall vragen in welke tabellen dit adres zit">🔎 Nu nakijken</button>`);
     kn.push(`<button class="inz-knop inz-klein" data-a="toestel" data-ip="${esc(x.ip)}">Toestel →</button>`);
@@ -1563,8 +1563,8 @@
     const uitleg = kaart('Hoe werkt het?', `<ul class="inz-lijst inz-klein">
         <li><b>pf-tabellen</b> (elke 10 min): in welke blokkeerlijst staat een eigen toestel — BlocklistMaltrail, crowdsec_blacklists, AI_Quarantaine, sshlockout, virusprot of een eigen lijst — en welke regel die lijst gebruikt.</li>
         <li><b>Maltrail</b>: de meldingen zelf (bestemming, trail, bron). Maltrail zet de bron van elke reputatie-melding tot middernacht op BlocklistMaltrail, ook een eigen toestel.</li>
-        <li><b>CrowdSec</b>: actieve beslissingen op je eigen netwerk, ook de bans die het AI-verslag zelf zette.</li>
-        <li><b>Vrijgeven</b> haalt het adres uit de tabel of heft de beslissing op, en zegt het AI-verslag 30 dagen het toestel niet opnieuw te blokkeren zonder nieuw, sterk bewijs.
+        <li><b>CrowdSec</b>: actieve beslissingen op je eigen netwerk, ook de bans die LabSentry zelf zette.</li>
+        <li><b>Vrijgeven</b> haalt het adres uit de tabel of heft de beslissing op, en zegt LabSentry 30 dagen het toestel niet opnieuw te blokkeren zonder nieuw, sterk bewijs.
           Zet Maltrail het terug, dan haalt Inzicht het er elke minuut weer uit tot de oorzaak weg is (vrijhouden).</li></ul>
       <div class="inz-uitleg">Rechten van de API-gebruiker: <b>Diagnostics: PF Table IP addresses</b> (lezen en uit een tabel halen), <b>CrowdSec</b>, <b>Services: Maltrail</b>,
         <b>Firewall: Rules [new]</b> (regels lezen). Een aparte sleutel om te schrijven kan met OPN_KEY_RW/OPN_SECRET_RW. Regels aanpassen of maken met een knop alleen met
@@ -1589,12 +1589,12 @@
       }));
       titel = `${x.naam || ip} vrijgeven?`;
       ja = 'Vrijgeven';
-      tekst = `<p>${wie}: ${[...new Set(wat)].join(', ') || 'alle blokkades met een knop opheffen'}.</p><p class="inz-uitleg">Het AI-verslag krijgt 30 dagen mee dat jij dit toestel vrijgaf.
+      tekst = `<p>${wie}: ${[...new Set(wat)].join(', ') || 'alle blokkades met een knop opheffen'}.</p><p class="inz-uitleg">LabSentry krijgt 30 dagen mee dat jij dit toestel vrijgaf.
         ${(x.mechanismen || []).some((m) => m.soort === 'maltrail') ? 'Maltrail zet het toestel tot middernacht terug op zijn lijst: Inzicht haalt het er dan elke minuut weer uit. Blijvend: zie "Oplossen" bij Maltrail.' : ''}
         ${(x.mechanismen || []).some((m) => m.v1) ? 'De quarantaine van het verslag geef je vrij in 🚧 Quarantaine.' : ''}</p>`;
     } else if (f.actie === 'ai_uitzondering') {
       titel = 'Niet opnieuw laten blokkeren?'; ja = 'Bewaren';
-      tekst = `<p>${wie}: het AI-verslag krijgt 30 dagen mee dat jij dit toestel vrijgaf. Het stelt dan geen ban of quarantaine meer voor zonder nieuw, sterk bewijs.</p>`;
+      tekst = `<p>${wie}: LabSentry krijgt 30 dagen mee dat jij dit toestel vrijgaf. Het stelt dan geen ban of quarantaine meer voor zonder nieuw, sterk bewijs.</p>`;
     } else if (f.actie === 'ai_uitzondering_weg') {
       titel = 'Vrijgave intrekken?'; ja = 'Intrekken';
       tekst = `<p>${wie} wordt weer gewoon beoordeeld (en niet meer uit BlocklistMaltrail gehouden).</p>`;

@@ -1,6 +1,6 @@
 # Reverse proxy en toegang van buitenaf
 
-AI-verslag beslist per verzoek of het van je eigen netwerk of van buitenaf komt. Bezoekers van buitenaf krijgen minder: standaard
+LabSentry beslist per verzoek of het van je eigen netwerk of van buitenaf komt. Bezoekers van buitenaf krijgen minder: standaard
 mogen ze alleen lezen (met weblogin) of hebben ze de gekoppelde app nodig (zonder weblogin). Deze pagina legt uit wat de toepassing
 van een reverse proxy ervoor verwacht, zodat die beslissing op de echte bezoeker gebeurt.
 
@@ -18,7 +18,7 @@ van een reverse proxy ervoor verwacht, zodat die beslissing op de echte bezoeker
 5. Een aangegeven proxy die het adres van de bezoeker niet doorgeeft, telt ook als buiten: de bezoeker is dan onbekend. De zelftest
    toont ook die proxy. Zet alleen proxy's in `WEB_PROXY_IPS`, geen heel netwerk met gewone toestellen.
 
-Elke proxy die naar AI-verslag doorstuurt, moet er dus in staan:
+Elke proxy die naar LabSentry doorstuurt, moet er dus in staan:
 
 ```ini
 # /etc/aiverslag.env

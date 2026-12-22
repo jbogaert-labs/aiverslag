@@ -1,5 +1,5 @@
 #!/bin/bash
-# aiverslag_install.sh — AI-verslag @@RELEASE@@ (Inzicht @@VERSIE@@), built from commit @@COMMIT@@. Licence: AGPL-3.0-or-later.
+# aiverslag_install.sh — LabSentry @@RELEASE@@ (Inzicht @@VERSIE@@), built from commit @@COMMIT@@. Licence: AGPL-3.0-or-later.
 # One installer for a NEW server and for UPDATING an existing one (version 64.0 or newer). It contains the complete application
 # (a tar.gz inside this script, checked with sha256) and nothing else: no older code, no addresses of anyone's network.
 #
@@ -9,7 +9,7 @@
 #   sudo bash aiverslag_install.sh --terug       undo the last update made with this installer (safe to repeat)
 #   sudo bash aiverslag_install.sh --forceer     update even if files of the application were changed locally (they stay in the backup)
 #   sudo bash aiverslag_install.sh --snel        update without the slow tests (one 10-minute task and one worker turn)
-#   sudo bash aiverslag_install.sh --uninstall   remove AI-verslag and all its data (shows the list and asks first; --yes skips the question,
+#   sudo bash aiverslag_install.sh --uninstall   remove LabSentry and all its data (shows the list and asks first; --yes skips the question,
 #                                                --keep-data keeps the data, the backups, the settings and the certificates)
 #
 # New server (Debian 12/13 or Ubuntu 24.04, root): installs python3, venv, nginx and openssl with apt, the code in /opt/aiverslag,
@@ -95,8 +95,8 @@ if [ "$UNINSTALL" = 1 ]; then
     if eigen "$DATA"; then weg "$DATA"; elif [ -e "$DATA" ]; then BLIJFT+=("$DATA"); fi
   fi
   USERWEG=0; [ "$HOUD" = 0 ] && id "$GEBR_NIEUW" >/dev/null 2>&1 && USERWEG=1
-  if [ "${#WEG[@]}" = 0 ] && [ -z "$UNITS" ] && [ "$USERWEG" = 0 ]; then echo ">>> AI-verslag is not installed here: nothing to remove."; exit 0; fi
-  echo ">>> Uninstalling AI-verslag removes:"
+  if [ "${#WEG[@]}" = 0 ] && [ -z "$UNITS" ] && [ "$USERWEG" = 0 ]; then echo ">>> LabSentry is not installed here: nothing to remove."; exit 0; fi
+  echo ">>> Uninstalling LabSentry removes:"
   [ -n "$UNITS" ] && echo "    services and timers: $(wc -w <<< "$UNITS")"
   [ "${#WEG[@]}" -gt 0 ] && printf '%s\n' "${WEG[@]}" | grep -v -e "^$SYSD/" -e "^/var/lib/systemd/timers/" -e "^$D/" | sed 's/^/    /'
   [ "$HOUD" = 1 ] && printf '%s\n' "${WEG[@]}" | grep -q "^$D/" && echo "    $D (everything except backups)"
@@ -121,8 +121,8 @@ if [ "$UNINSTALL" = 1 ]; then
   sc daemon-reload; sc reset-failed 'aiverslag-*' >/dev/null 2>&1
   if sc is-active --quiet nginx 2>/dev/null; then sc reload nginx || RC=1; fi
   [ "$RC" = 0 ] || { rood ">>> Not everything could be removed (see above)."; exit 1; }
-  groen ">>> AI-verslag is removed."
-  echo "    nginx, Python and Ollama are still installed. Also remove the AI-verslag CA from the devices where you installed it."
+  groen ">>> LabSentry is removed."
+  echo "    nginx, Python and Ollama are still installed. Also remove the LabSentry CA from the devices where you installed it."
   exit 0
 fi
 
@@ -172,7 +172,7 @@ maak_login() {
   local ww
   ww=$("$PY" -c 'import secrets, string; print("".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(24)))')
   [ "${#ww}" -ge 20 ] || return 1
-  ( umask 077; printf 'AI-verslag web login\nuser: admin\npassword: %s\nChange it: WEB_USER / WEB_PASS in %s, then systemctl restart aiverslag-web\n' "$ww" "$ENVF" > "$LOGINF" ) \
+  ( umask 077; printf 'LabSentry web login\nuser: admin\npassword: %s\nChange it: WEB_USER / WEB_PASS in %s, then systemctl restart aiverslag-web\n' "$ww" "$ENVF" > "$LOGINF" ) \
     && chmod 600 "$LOGINF" && printf '\n# login for the web interface (installer)\nWEB_USER=admin\nWEB_PASS=%s\n' "$ww" >> "$ENVF"
 }
 # shellcheck disable=SC2016 # expanded by the inner shell, after the settings are read
@@ -188,10 +188,10 @@ fi
 if [ "$GEINSTALLEERD" = 0 ]; then
   if [ "$TERUG" = 1 ]; then echo ">>> Nothing installed in $D: nothing to roll back."; exit 0; fi
   if [ -e "$D" ] && [ -n "$(ls -A "$D" 2>/dev/null | grep -v '^backups$')" ]; then
-    rood ">>> $D exists but holds no AI-verslag installation (app.py, v2/kern.py). Empty or move it first; nothing was changed."; exit 1
+    rood ">>> $D exists but holds no LabSentry installation (app.py, v2/kern.py). Empty or move it first; nothing was changed."; exit 1
   fi
   IP=$(hostname -I 2>/dev/null | awk '{print $1}')
-  echo ">>> New installation of AI-verslag $RELEASE (Inzicht $VERSIE) in $D"
+  echo ">>> New installation of LabSentry $RELEASE (Inzicht $VERSIE) in $D"
   echo "    code $D · data $DATA_NIEUW · settings $ENVF · service user $GEBR_NIEUW · web https://${IP:-<address>}/"
   [ "${AIV_GEEN_APT:-0}" = 1 ] || echo "    apt-get: python3 python3-venv python3-pip nginx openssl curl sqlite3"
   [ -n "$HOSTNAAM" ] && echo "    host name: $HOSTNAAM (WEB_HOSTS and the certificate)"
@@ -299,7 +299,7 @@ if [ "$GEINSTALLEERD" = 0 ]; then
   done
   [ "$OK" = 1 ] || { journalctl -u aiverslag-web.service -n 30 --no-pager 2>/dev/null | tail -30; NIEUW_FOUT "the web service does not answer on 127.0.0.1:$POORT"; }
   PORT=$(grep -oE 'listen [0-9]+ ssl' /etc/nginx/sites-available/aiverslag 2>/dev/null | head -1 | grep -oE '[0-9]+')
-  groen ">>> Done: AI-verslag $RELEASE (Inzicht $VERSIE) is running."
+  groen ">>> Done: LabSentry $RELEASE (Inzicht $VERSIE) is running."
   if INGEVULD; then echo "    1. Your OPNsense address and API key are in $ENVF (every setting is explained in the Settings panel)."
   else
     echo "    1. Fill in $ENVF (at least OPN_URL, OPN_KEY, OPN_SECRET; every setting is explained in the Settings panel)"
@@ -460,9 +460,9 @@ fi
 # 1.8.4 (AV-07): ook de publieke versie mag niet terug (1.8.1 t.e.m. 1.8.3 delen Inzicht 67.0); terug kan alleen met --forceer of --terug
 OUDR=$(sed -n 's/^RELEASE = "\([0-9][0-9.]*\)".*/\1/p' "$D/kern/over.py" 2>/dev/null | head -1)
 if [ -n "$OUDR" ] && [ "$FORCEER" = 0 ] && [ "$(printf '%s\n%s\n' "$OUDR" "$RELEASE" | sort -V | tail -1)" != "$RELEASE" ]; then
-  rood ">>> Installed: AI-verslag $OUDR, this installer: $RELEASE (older). Use --forceer to go back anyway; nothing was changed."; exit 1
+  rood ">>> Installed: LabSentry $OUDR, this installer: $RELEASE (older). Use --forceer to go back anyway; nothing was changed."; exit 1
 fi
-echo ">>> AI-verslag $RELEASE (Inzicht $VERSIE): update in $D (now: Inzicht $OUD)"
+echo ">>> LabSentry $RELEASE (Inzicht $VERSIE): update in $D (now: Inzicht $OUD)"
 HULP bekend "$X/manifest.json" "$D" > "$TMP/bekend.json" 2>&1 || { cat "$TMP/bekend.json"; rood ">>> Check failed: nothing was changed."; exit 1; }
 "$PY" - "$TMP/bekend.json" "$FORCEER" <<'PY' || exit 1
 import json, sys
@@ -636,13 +636,13 @@ MWSTART="$MWAAN"; [ -z "$MWSTART" ] && MWSTART="aiverslag-meldwachter.service"
 mw_aan "$MWSTART" || geel "    the alert watcher did not start (journalctl -u aiverslag-meldwachter)"
 sc enable aiverslag-meldwachter.service >/dev/null 2>&1
 MWAAN=""
-groen ">>> Done: AI-verslag $RELEASE (Inzicht $OUD → $VERSIE). Backup: $BK (undo: bash $NAAM --terug)"
+groen ">>> Done: LabSentry $RELEASE (Inzicht $OUD → $VERSIE). Backup: $BK (undo: bash $NAAM --terug)"
 if ! heeft_login; then
   if [ "${AIV_LOGIN:-}" = 1 ]; then
     if maak_login && sc restart aiverslag-web.service; then echo "    web login created: user admin, password in $LOGINF (root only)"
     else rood "    creating the web login failed: set WEB_USER and WEB_PASS in $ENVF, then: systemctl restart aiverslag-web"; fi
   else
-    geel "    Warning: there is no web login. Everyone on your network who can reach this server can open AI-verslag."
+    geel "    Warning: there is no web login. Everyone on your network who can reach this server can open LabSentry."
     geel "    Add one: AIV_LOGIN=1 bash $NAAM   (user admin, random password in $LOGINF),"
     geel "    or set WEB_USER and WEB_PASS in $ENVF, then: systemctl restart aiverslag-web"
   fi

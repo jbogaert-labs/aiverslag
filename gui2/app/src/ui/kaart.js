@@ -1,4 +1,4 @@
-// ui/kaart.js — bouwstenen: kaart met titelbalk (root@aiverslag:~#), KPI-tegel met tellende cijfers, badge ernst·vertrouwen·graad,
+// ui/kaart.js — bouwstenen: kaart met titelbalk (root@labsentry:~#), KPI-tegel met tellende cijfers, badge ernst·vertrouwen·graad,
 // tags, kop, sectie, leeg, skelet (laden), prio-blok, stip, meter, callout.
 import { h, telOp } from '../core/dom.js';
 import { niveauVan } from '../core/fmt.js';
@@ -6,7 +6,7 @@ import { niveauVan } from '../core/fmt.js';
 const dots = () => h('.dots', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
 
 export function card(titel, body, o = {}) {
-  const kop = h('.bar', dots(), h('span.ttl', 'root@aiverslag:~# ', h('b', titel)), h('span.sp'), o.rechts || null);
+  const kop = h('.bar', dots(), h('span.ttl', 'root@labsentry:~# ', h('b', titel)), h('span.sp'), o.rechts || null);
   const c = h('section.card', { class: [o.cls, o.plan ? 'plan' : '', o.accent ? 'accent-' + o.accent : ''].filter(Boolean).join(' '), 'aria-label': titel, id: o.id || null },
     kop, h('.body', { class: o.tight ? 'tight' : '' }, body), o.foot ? h('.foot', o.foot) : null);
   if (o.plan) c.append(h('span.ribbon', 'V5 · gepland'));

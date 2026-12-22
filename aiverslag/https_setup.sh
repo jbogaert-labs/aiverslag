@@ -1,5 +1,5 @@
 #!/bin/bash
-# HTTPS voor het AI-verslag: eigen CA (10 jaar, beperkt tot eigen namen) + servercertificaat (825 dagen) + nginx als reverse proxy naar uvicorn (127.0.0.1:8088).
+# HTTPS voor LabSentry: eigen CA (10 jaar, beperkt tot eigen namen) + servercertificaat (825 dagen) + nginx als reverse proxy naar uvicorn (127.0.0.1:8088).
 # Daarna: ca.crt 1x installeren op elk toestel (Windows/Android) -> https://IP werkt zonder waarschuwing en pushmeldingen kunnen.
 # Opnieuw draaien mag: de CA blijft behouden, het servercertificaat wordt vernieuwd (bv. na IP- of naamwijziging).
 set -e
@@ -29,7 +29,7 @@ if [ ! -f ca.key ]; then
   for n in $NAME ${AIV_CA_DOMEINEN//,/ }; do [ -n "$n" ] && NC="$NC,permitted;DNS:$n"; done
   case "$IP" in 10.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*|192.168.*|100.*|127.*) ;; *) [ -n "$IP" ] && NC="$NC,permitted;IP:$IP/255.255.255.255" ;; esac
   openssl req -x509 -newkey rsa:4096 -sha256 -days 3650 -nodes -keyout ca.key -out ca.crt \
-    -subj "/O=AI-verslag/CN=AI-verslag lokale CA" \
+    -subj "/O=LabSentry/CN=LabSentry lokale CA" \
     -addext "basicConstraints=critical,CA:TRUE,pathlen:0" -addext "keyUsage=critical,keyCertSign,cRLSign" \
     -addext "nameConstraints=critical,$NC" 2>"$D/openssl.log" || { cat "$D/openssl.log" >&2; exit 1; }
   rm -f "$D/openssl.log"
@@ -38,7 +38,7 @@ if [ ! -f ca.key ]; then
 fi
 
 # 2. servercertificaat, ondertekend door de CA
-openssl req -newkey rsa:2048 -sha256 -nodes -keyout server.key -out server.csr -subj "/O=AI-verslag/CN=$IP" 2>/dev/null
+openssl req -newkey rsa:2048 -sha256 -nodes -keyout server.key -out server.csr -subj "/O=LabSentry/CN=$IP" 2>/dev/null
 cat > server.ext <<EOF
 basicConstraints=CA:FALSE
 keyUsage=critical,digitalSignature,keyEncipherment

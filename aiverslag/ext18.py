@@ -175,7 +175,7 @@ const filt=el('input',{type:'text',placeholder:'filter op naam, gebruiker of opd
 const lim=el('select',{onchange:()=>{limit=Number(lim.value);LS.set('t_lim',lim.value);draw();}},...[['30','30 rijen'],['60','60 rijen'],['150','150 rijen'],['100000','alle']].map(([v,t])=>el('option',{value:v,textContent:t})));lim.value=String(limit);
 const quick=(l,k,d)=>el('button',{class:'btn alt',style:'padding:8px 12px;font-size:12px',textContent:l,onclick:()=>{sortK=k;sortD=d;LS.set('t_sort',k);LS.set('t_dir',d);draw();}});
 const pz=el('button',{class:'btn alt',style:'padding:8px 12px;font-size:12px',textContent:'⏸ Pauze',onclick:()=>{paused=!paused;pz.textContent=paused?'▶ Verder':'⏸ Pauze';}});
-OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@aiverslag:~# htop'})),
+OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@labsentry:~# htop'})),
   el('div',{class:'body'},el('h1',{textContent:'📊 Taakbeheer',style:'font-size:20px'}),tabs,head,
     el('div',{class:'ttools'},filt,quick('Meeste CPU','cpu',-1),quick('Meeste RAM','rss',-1),quick('Minste RAM','rss',1),quick('GPU','gpu',-1),lim,pz,info),
     el('div',{class:'twrap'},tbl),el('div',{class:'row',style:'margin:14px 0 0'},el('button',{class:'btn alt',textContent:'Sluiten',onclick:close})))));

@@ -96,7 +96,7 @@ def setup():
     content = "\n".join(sorted(ips.values()))
     if not st["alias"]:
         opn("POST", "/api/firewall/alias/addItem", {"alias": {"enabled": "1", "name": ALIAS, "type": "host", "content": content,
-                                                              "description": "AI-verslag: lokaas-adressen (valstrik)"}})
+                                                              "description": "LabSentry: lokaas-adressen (valstrik)"}})
     else:
         for ip in ips.values():
             try: opn("POST", f"/api/firewall/alias_util/add/{ALIAS}", {"address": ip})
@@ -225,7 +225,7 @@ const css=`#hov{position:fixed;inset:0;z-index:64;display:none;align-items:flex-
 document.head.append(el('style',{textContent:css}));
 const OV=el('div',{id:'hov',role:'dialog','aria-modal':'true'});document.body.append(OV);
 const body=el('div'),msg=el('span',{style:'font-size:12.5px;color:var(--muted,#999)'});
-OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@aiverslag:~# valstrik'})),
+OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@labsentry:~# valstrik'})),
   el('div',{class:'body'},el('h1',{textContent:'🪤 Valstrik',style:'font-size:20px'}),
     el('p',{style:'color:var(--muted,#999);font-size:12.5px',textContent:'Per netwerk een ongebruikt lokaas-adres op de firewall. Geen enkel normaal toestel komt daar; wie het aanraakt, scant je netwerk. Zeer weinig vals alarm, dus dit geeft een noodmelding.'}),
     body,el('div',{class:'row',style:'margin:14px 0 0;align-items:center'},el('button',{class:'btn alt',textContent:'Sluiten',onclick:()=>OV.classList.remove('on')}),msg))));

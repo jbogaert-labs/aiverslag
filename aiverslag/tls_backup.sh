@@ -1,5 +1,5 @@
 #!/bin/bash
-# tls_backup.sh — kopie van de TLS-sleutels van het AI-verslag (eigen CA + servercertificaat in /etc/ssl/aiverslag), als ROOT.
+# tls_backup.sh — kopie van de TLS-sleutels van LabSentry (eigen CA + servercertificaat in /etc/ssl/aiverslag), als ROOT.
 # De nachtelijke back-up draait als de dienstgebruiker en kan ca.key/server.key bewust niet lezen; dit script (aiverslag-tls-backup.timer,
 # dagelijks) bewaart ze apart: $AIV_DIR/backups/tls/aiverslag-tls-<tijd>.tar.gz (alleen root). Alleen een nieuwe kopie als de inhoud
 # veranderde; de laatste 5 blijven. Verloopt het servercertificaat binnen 30 dagen, dan maakt het een nieuw (825 dagen) met de eigen CA

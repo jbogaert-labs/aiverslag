@@ -5,6 +5,18 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.9.0]
+
+AI-verslag is now called **LabSentry**. Nothing changes in how you install, update or configure it.
+
+### Changed
+- **New name: LabSentry.** The interface, the notifications, the installer, the Android app and the documentation use it, in English and
+  Dutch. The repository, folders, services, settings and the Android package keep their technical name `aiverslag`, so an update needs
+  no migration, bookmarks keep working and paired phones stay paired.
+- Existing firewall rules made by the quarantine and the honeypot keep their description, so they are still recognised.
+- New screenshots in the README.
+- The overview shows the phases of an incident by their full name.
+
 ## [1.8.6]
 
 A cleaner first run, a complete English interface and better use on a phone, plus security hardening after a separate AI-assisted

@@ -443,7 +443,7 @@ const css=`#dov{position:fixed;inset:0;z-index:64;display:none;align-items:flex-
 document.head.append(el('style',{textContent:css}));
 const OV=el('div',{id:'dov',role:'dialog','aria-modal':'true'});document.body.append(OV);
 const body=el('div'),msg=el('span',{style:'font-size:12.5px;color:var(--muted,#999)'});
-OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@aiverslag:~# wan-en-dreiging'})),
+OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@labsentry:~# wan-en-dreiging'})),
   el('div',{class:'body'},el('h1',{textContent:'🌍 WAN & dreigingslijsten',style:'font-size:20px'}),body,
     el('div',{class:'row',style:'margin:12px 0 0;align-items:center'},el('button',{class:'btn alt',textContent:'Nu verversen (lijsten + Shodan)',onclick:async()=>{msg.textContent='bezig… (tot 1 min)';const r=await post('/api/dreiging/ververs');msg.textContent=r.ok?'ververst ✓':'mislukt';load();}}),
       el('button',{class:'btn alt',textContent:'Sluiten',onclick:()=>OV.classList.remove('on')}),msg))));

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/assets/logo.svg" alt="AI-verslag" width="96">
+  <img src="docs/assets/logo.svg" alt="LabSentry" width="96">
 </p>
 
-<h1 align="center">AI-verslag</h1>
+<h1 align="center">LabSentry</h1>
 
 <p align="center">
   <b>Een lokale AI-beveiligingsanalist voor je OPNsense-netwerk: hij volgt je toestellen, verkeer en logs, en schrijft een helder verslag van wat ertoe doet.</b><br>
@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/screenshots/soc.png" alt="AI-verslag beveiligingsoverzicht (voorbeelddata)" width="900">
+  <img src="docs/assets/screenshots/soc.png" alt="LabSentry beveiligingsoverzicht (voorbeelddata)" width="900">
 </p>
 
 <details>
@@ -37,12 +37,12 @@
 </details>
 
 > [!WARNING]
-> **Vroeg stadium.** AI-verslag bewaakt elke dag mijn eigen netwerk, maar een AI-analyse kan fout zijn: ze kan dingen missen en vals alarm geven. Gebruik het als assistent, niet als je enige beveiliging. Lees de [changelog](CHANGELOG.md) voor je bijwerkt.
+> **Vroeg stadium.** LabSentry bewaakt elke dag mijn eigen netwerk, maar een AI-analyse kan fout zijn: ze kan dingen missen en vals alarm geven. Gebruik het als assistent, niet als je enige beveiliging. Lees de [changelog](CHANGELOG.md) voor je bijwerkt.
 
 ## Belangrijkste functies
 
-- **AI-verslag elk uur** in gewone taal: wat er gebeurde, wat nieuw is, wat actie vraagt, met een tweede mening tegen ruis.
-- **Draait met een lokaal AI-model** (Ollama, bv. via [Lokale AI](https://github.com/jbogaert-labs/lokale-ai)): je logs verlaten je netwerk nooit.
+- **LabSentry elk uur** in gewone taal: wat er gebeurde, wat nieuw is, wat actie vraagt, met een tweede mening tegen ruis.
+- **Draait met een lokaal AI-model** (Ollama, bv. via [HomeNeuron](https://github.com/jbogaert-labs/lokale-ai)): je logs verlaten je netwerk nooit.
 - **Incidenten** met ernst, vertrouwen, bewijs en rustige meldingen (geen alarmstormen).
 - **Detecties**: poortscans, laterale beweging, C2- en phishingcontact, DNS-tunnels, ARP-spoofing, treffers op dreigingslijsten.
 - **Toestellen en verkeer**: overzicht van alles op je netwerk, wie met wie praat, en een netwerkkaart.
@@ -79,7 +79,7 @@ Liever eerst zelf het bestand nakijken? Zie de [handmatige installatie](docs/ins
 | Software | Debian 12/13 of Ubuntu 24.04, Python 3.11+, systemd, nginx (wordt voor je geïnstalleerd) | Python 3.13 |
 | AI | een Ollama-server (lokaal of op je netwerk) | een GPU voor snellere verslagen (`qwen3.5:9b` vraagt ongeveer 8 GB) |
 
-Zonder Ollama blijven verzamelen, detecties en meldingen werken; alleen de AI-verslagen en de chat vallen weg.
+Zonder Ollama blijven verzamelen, detecties en meldingen werken; alleen de LabSentryen en de chat vallen weg.
 Optionele bronnen: CrowdSec, Zenarmor, Maltrail, Proxmox, SNMP-toestellen, Omada/TP-Link-switches.
 
 ## Documentatie
@@ -95,7 +95,7 @@ Een kwetsbaarheid gevonden? Open **geen** publieke issue, maar meld ze privé zo
 
 ## Steun het project
 
-AI-verslag is gratis. Heb je er iets aan, dan kan je me [💖 sponsoren op GitHub](https://github.com/sponsors/Jonasz1996) of [☕ trakteren op een koffie](https://buymeacoffee.com/jbogaertlabs). Zo blijven de updates komen.
+LabSentry is gratis. Heb je er iets aan, dan kan je me [💖 sponsoren op GitHub](https://github.com/sponsors/Jonasz1996) of [☕ trakteren op een koffie](https://buymeacoffee.com/jbogaertlabs). Zo blijven de updates komen.
 
 ## Over dit project
 

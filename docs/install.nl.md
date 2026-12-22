@@ -1,8 +1,8 @@
-# AI-verslag installeren
+# LabSentry installeren
 
 *[English](install.md)*
 
-Deze handleiding installeert AI-verslag op een verse Debian 12/13- of Ubuntu 24.04-machine (VM of LXC-container) naast je
+Deze handleiding installeert LabSentry op een verse Debian 12/13- of Ubuntu 24.04-machine (VM of LXC-container) naast je
 OPNsense-firewall. Dat duurt enkele minuten, plus de tijd om een model te downloaden. Voer elk commando uit als root.
 
 ## Snelle installatie (één regel)
@@ -15,7 +15,7 @@ Op een kale Debian: eerst `apt install curl`; als root laat je `sudo` weg in de 
 
 Het script ([`docs/install.sh`](install.sh)) toont deze machine naast de vereisten en vraagt bij een nieuwe installatie:
 
-- de taal van meldingen en AI-verslagen (`en` of `nl`; de schermtaal kies je per browser);
+- de taal van meldingen en LabSentryen (`en` of `nl`; de schermtaal kies je per browser);
 - een DNS-naam waarmee je het opent (komt in `WEB_HOSTS` en in het certificaat);
 - nginx met HTTPS (poort 80 en 443 moeten vrij zijn), of alleen `127.0.0.1:8088` voor je eigen reverse proxy;
 - een weblogin (standaard: **ja** — gebruiker `admin` met een willekeurig wachtwoord in `/root/aiverslag-login.txt`; antwoord `n`
@@ -182,4 +182,4 @@ Nederlands is. Logregels in het journal blijven Nederlands.
   systemctl daemon-reload && systemctl reload nginx
   ```
 
-  Verwijder ook de CA van AI-verslag van de toestellen waarop je ze installeerde. nginx, Python en Ollama blijven staan.
+  Verwijder ook de CA van LabSentry van de toestellen waarop je ze installeerde. nginx, Python en Ollama blijven staan.

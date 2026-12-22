@@ -37,7 +37,7 @@ RULES = [
     ("burst", "Ineens veel nieuwe ernstige meldingen", "ramp", ()),
     ("bescherming", "CrowdSec, bouncer of Zenarmor valt uit", "kritiek", ("cs:status", "cs:lapi", "csx:bstale", "csx:blocklist", "zen:svc", "svc:crowdsec", "zs:stale")),
     ("infra", "Schijf vol, Proxmox-node weg, DNS/meerdere services uit", "kritiek", ("disk:", "pve:node", "tbl:full", "svc:multi", "svc:unbound")),
-    ("stil", "AI-verslag analyseert al uren niet meer", "kritiek", ()),
+    ("stil", "LabSentry analyseert al uren niet meer", "kritiek", ()),
 ]
 ALWAYS = ("av:found", "hyp:")                                # nooit door het model tegengehouden
 DEFAULT = {"level": LEVEL, "rules": {r[0]: True for r in RULES}, "ai": E("PUSH_AI", "1") == "1", "max_day": int(E("PUSH_MAX_DAY", 6)),
@@ -290,20 +290,20 @@ def png(size):
     ch = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
     return b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)) + ch(b"IDAT", raw) + ch(b"IEND", b"")
 
-MANIFEST = {"id": "/", "name": "AI-verslag OPNsense", "short_name": "AI-verslag", "start_url": "/", "scope": "/", "display": "standalone",
+MANIFEST = {"id": "/", "name": "LabSentry OPNsense", "short_name": "LabSentry", "start_url": "/", "scope": "/", "display": "standalone",
             "background_color": "#141414", "theme_color": "#141414", "lang": "nl",
             "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
                       {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
                       {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
 
-SW = r"""// service worker AI-verslag: pushmeldingen + installeerbare app
+SW = r"""// service worker LabSentry: pushmeldingen + installeerbare app
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => {
-  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) { d = {title: 'AI-verslag', body: e.data ? e.data.text() : ''}; }
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) { d = {title: 'LabSentry', body: e.data ? e.data.text() : ''}; }
   const test = d.level === 'test';
   e.waitUntil(clients.matchAll({type: 'window', includeUncontrolled: true}).then(L => L.forEach(w => w.postMessage({type: 'alarm', test}))));
-  e.waitUntil(self.registration.showNotification(d.title || 'AI-verslag', {
+  e.waitUntil(self.registration.showNotification(d.title || 'LabSentry', {
     body: d.body || '', tag: d.tag || 'aiverslag', renotify: true, requireInteraction: !test,
     icon: '/icon-192.png', badge: '/icon-192.png', vibrate: test ? [100] : [300, 100, 300, 100, 600],
     timestamp: (d.ts || Date.now() / 1000) * 1000, data: {url: d.url || '/'}}));
@@ -348,7 +348,7 @@ const css=`#pov,#palarm{position:fixed;inset:0;display:none;align-items:flex-sta
 .pmini{padding:4px 10px!important;font-size:12px!important}
 #pban{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:67;width:min(560px,calc(100% - 28px));display:none}#pban.on{display:block}#pban .body{padding:16px 18px}#pban p{margin:0 0 12px;font-size:13.5px;line-height:1.5}`;
 document.head.append(el('style',{textContent:css}));
-const card=(title,...kids)=>el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@aiverslag:~# '+title})),el('div',{class:'body'},...kids));
+const card=(title,...kids)=>el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@labsentry:~# '+title})),el('div',{class:'body'},...kids));
 const line=(k,v,cls,extra)=>el('div',{class:'pln'},el('span',{textContent:k}),el('b',{textContent:v,class:cls||''}),extra||null);
 
 /* ---------- geluid ---------- */
@@ -441,7 +441,7 @@ async function subscribe(){
   if(s&&info.publicKey!==LS.get('pushkey','')){await s.unsubscribe();s=null;}
   if(!s){try{s=await step('4/5 inschrijven bij de pushdienst van de browser',r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(info.publicKey)}),25000);}
     catch(e){throw new Error((e.message||e)+'\n\nDe browser kon de pushdienst van '+PUSHDIENST()+' niet bereiken of die weigerde. Controleer of Zenarmor, de Unbound-blocklist of de firewall dit domein blokkeert, en of Edge niet in InPrivate draait.');}}
-  const res=await step('5/5 toestel registreren in het AI-verslag',post('/api/push/subscribe',{sub:s.toJSON(),naam:devName()}),15000);
+  const res=await step('5/5 toestel registreren in LabSentry',post('/api/push/subscribe',{sub:s.toJSON(),naam:devName()}),15000);
   if(!res.ok)throw new Error('Server weigerde de inschrijving (HTTP '+res.status+(res.status===403?': Origin-controle, open het verslag via exact hetzelfde adres':'')+').');
   LS.set('pushkey',info.publicKey);say('Ingeschreven ✓');return s;
 }
@@ -453,7 +453,7 @@ const labels={status:'Status',instellingen:'Instellingen',toestel:'Dit toestel',
 const tabs=el('div',{class:'ptabs'});let cur=LS.get('p_tab','status');
 for(const k in panes)tabs.append(el('button',{class:'btn alt',textContent:labels[k],onclick:()=>{cur=k;LS.set('p_tab',k);render();}}));
 OV.append(card('meldingen',el('h1',{textContent:'🔔 Meldingen bij noodgevallen',style:'font-size:20px'}),
-  el('p',{class:'pmut',textContent:'Alleen als er echt iets misgaat: een besmet of gehackt apparaat, een aanval die lukt, of (optioneel) bescherming die wegvalt. Dan krijg je een pushmelding, en in een open AI-verslag-pagina ook een popup met alarmgeluid.'}),
+  el('p',{class:'pmut',textContent:'Alleen als er echt iets misgaat: een besmet of gehackt apparaat, een aanval die lukt, of (optioneel) bescherming die wegvalt. Dan krijg je een pushmelding, en in een open LabSentry-pagina ook een popup met alarmgeluid.'}),
   tabs,...Object.values(panes),el('div',{class:'row',style:'margin:16px 0 0'},el('button',{class:'btn alt',textContent:'Sluiten',onclick:()=>OV.classList.remove('on')}))));
 OV.addEventListener('click',e=>{if(e.target===OV)OV.classList.remove('on');});
 async function act(fn){try{await fn();}catch(e){console.error('[push]',e);say('FOUT: '+(e.message||e).split('\n')[0]);alert(e.message||e);}render().catch(()=>{});}
@@ -490,7 +490,7 @@ async function rInst(P){
   const ai=el('input',{type:'checkbox',checked:cf.ai,onchange:()=>save({ai:ai.checked})});
   const num=(k,lab,step)=>{const i=el('input',{type:'number',value:cf[k],step:step||1,onchange:()=>save({[k]:i.value})});return el('div',{class:'pln'},el('span',{textContent:lab}),i);};
   P.append(el('div',{class:'plbl',textContent:'Beslissing'}),el('label',{class:'pck'},ai,el('span',{textContent:'AI controleert eerst of het echt nu actie vraagt (virus en bevestigde besmetting gaan altijd door)'})),
-    num('max_day','Maximum noodmeldingen per 24 uur'),num('burst','"Veel nieuwe meldingen" vanaf (hoog-items in 2 uur)'),num('stale_h','"AI-verslag draait niet" na (uren)',.5));
+    num('max_day','Maximum noodmeldingen per 24 uur'),num('burst','"Veel nieuwe meldingen" vanaf (hoog-items in 2 uur)'),num('stale_h','"LabSentry draait niet" na (uren)',.5));
   P.append(el('div',{class:'plbl',textContent:'Vertrouwde regelmatige verbindingen'}),el('p',{class:'pmut',textContent:'Diensten die bewust regelmatig naar buiten bellen (RustDesk, monitoring, slimme toestellen) melden en onderzoeken we niet meer. Waarde = IP, IP:poort of een stuk van de hostnaam.'}));
   const tr=[...cf.trust];const setT=L=>save({trust:L});
   for(const s of j.suggesties)P.append(line(s.uitleg,'','',s.vertrouwd?el('button',{class:'btn alt pmini',textContent:'Vertrouwd ✓',onclick:()=>setT(tr.filter(x=>x!==s.waarde))}):el('button',{class:'btn pmini',textContent:'Vertrouwen',onclick:()=>setT([...tr,s.waarde])})));
@@ -687,7 +687,7 @@ def routes(app, guard):
             if not row:                         # ext52: een onbekend toestel kreeg vroeger de test van alle andere ("ok")
                 return {"ok": False, "n": 0, "fout": 'Dit toestel is nog niet ingeschreven: druk eerst op "Push aanzetten op dit toestel".'}
             only = row["id"]
-        n, err = send({"title": "AI-verslag: testmelding", "body": "Meldingen werken. Je krijgt er alleen nog een bij een echte ramp.",
+        n, err = send({"title": "LabSentry: testmelding", "body": "Meldingen werken. Je krijgt er alleen nog een bij een echte ramp.",
                        "url": "/", "tag": "test", "level": "test", "ts": int(time.time())}, only)
         return {"ok": n > 0, "n": n, "fout": err}
 
@@ -704,8 +704,8 @@ def routes(app, guard):
                     if last and time.time() - last > float(cf["stale_h"]) * 3600 and C.getmeta(c, "push_stale") != str(last):
                         C.setmeta(c, "push_stale", str(last)); c.commit()
                         body = f"Laatste analyse: {time.strftime('%d/%m %H:%M', time.localtime(last))}. Controleer aiverslag-run.service."
-                        n, err = send({"title": "⚠️ AI-verslag draait niet meer", "body": body, "url": "/", "tag": "stale", "level": "kritiek", "ts": int(time.time())})
-                        log(c, "AI-verslag draait niet meer", body, f"verzonden naar {n}" if n else f"alarm in de webpagina (push: {err})", (), alarm=1)
+                        n, err = send({"title": "⚠️ LabSentry draait niet meer", "body": body, "url": "/", "tag": "stale", "level": "kritiek", "ts": int(time.time())})
+                        log(c, "LabSentry draait niet meer", body, f"verzonden naar {n}" if n else f"alarm in de webpagina (push: {err})", (), alarm=1)
                 finally: c.close()
             except Exception as ex: print("push-waakhond:", repr(ex), file=sys.stderr)
     threading.Thread(target=watch, daemon=True).start()

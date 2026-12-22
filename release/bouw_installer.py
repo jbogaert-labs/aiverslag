@@ -95,7 +95,7 @@ def main(argv):
     os.chmod(p, 0o755)
     sha = hashlib.sha256(script.encode()).hexdigest()
     open(p + ".sha256", "w").write(f"{sha}  aiverslag_install.sh\n")
-    print(f"{p}: AI-verslag {release} (Inzicht {versie}), {len(bestanden)} bestanden, {len(script) // 1024} kB, sha256 {sha}")
+    print(f"{p}: LabSentry {release} (Inzicht {versie}), {len(bestanden)} bestanden, {len(script) // 1024} kB, sha256 {sha}")
     return 0
 
 

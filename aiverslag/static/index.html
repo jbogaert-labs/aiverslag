@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="/aiv-kop.js"></script><!-- ext40 -->
-<title>AI-verslag OPNsense</title>
+<title>LabSentry OPNsense</title>
 <link rel="icon" href="/favicon.ico?v=2" sizes="any">
 <style>
 :root{--bg:radial-gradient(circle,#3a3a3a,#2d2d2d,#202020,#141414,#000) center/cover no-repeat fixed;
@@ -91,7 +91,7 @@ pre{margin:0;white-space:pre-wrap;word-break:break-all;background:rgba(0,0,0,.45
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#141414"><link rel="apple-touch-icon" href="/icon-192.png"><script src="/push.js" defer></script><script src="/taak.js" defer></script><script src="/zelftest.js" defer></script><script src="/normaal.js" defer></script><script src="/apparaten.js" defer></script><script src="/vlan.js" defer></script><script src="/dreiging.js" defer></script><script src="/wijzigingen.js" defer></script><script src="/quarantaine.js" defer></script><script src="/week.js" defer></script><script src="/vraag.js" defer></script><script src="/valstrik.js" defer></script><script src="/backup.js" defer></script><script src="/app.js" defer></script></head><body>
 <canvas id="bg" aria-hidden="true"></canvas><canvas id="top" aria-hidden="true"></canvas><div id="flash"></div>
-<main class="wrap" id="wrap"><section class="card"><div class="bar"><i></i><i></i><i></i><span>root@aiverslag:~# opnsense-verslag</span></div>
+<main class="wrap" id="wrap"><section class="card"><div class="bar"><i></i><i></i><i></i><span>root@labsentry:~# opnsense-verslag</span></div>
 <div class="body"><h1>Netwerkverslag OPNsense</h1>
 <p class="hint" id="meta">Laden...<span class="cur"></span></p>
 <div id="sam" class="sam"></div>
@@ -104,7 +104,7 @@ pre{margin:0;white-space:pre-wrap;word-break:break-all;background:rgba(0,0,0,.45
 <div class="row" style="align-items:center"><input id="q" placeholder="Filter op IP, naam of tekst..." autocomplete="off"><label class="chk"><input type="checkbox" id="qa"> alleen actie nodig</label><label class="chk"><input type="checkbox" id="qh"> alleen hoog</label></div>
 <div id="cats"></div></div></section></main>
 
-<div id="ov"><section class="card"><div class="bar"><i></i><i></i><i></i><span>root@aiverslag:~# fix</span></div><div class="body">
+<div id="ov"><section class="card"><div class="bar"><i></i><i></i><i></i><span>root@labsentry:~# fix</span></div><div class="body">
 <h3 id="ft"></h3><small id="fs" style="color:var(--muted)"></small>
 <div class="lbl">Waarom deze oplossing</div><div id="fw" style="font-size:13px;line-height:1.6"></div>
 <div class="lbl">Wat gebeurt er</div><div id="fn" style="font-size:13px;line-height:1.6"></div>
@@ -114,7 +114,7 @@ pre{margin:0;white-space:pre-wrap;word-break:break-all;background:rgba(0,0,0,.45
 <div class="row" style="margin:18px 0 0"><button class="btn" id="fgo">⚡ Fixen</button><button class="btn alt" id="fno">💣 Annuleer</button></div>
 </div></section></div>
 
-<div id="aov" role="dialog" aria-modal="true" aria-labelledby="atitle"><section class="card"><div class="bar"><i></i><i></i><i></i><span>root@aiverslag:~# aliassen</span></div><div class="body">
+<div id="aov" role="dialog" aria-modal="true" aria-labelledby="atitle"><section class="card"><div class="bar"><i></i><i></i><i></i><span>root@labsentry:~# aliassen</span></div><div class="body">
 <h3 id="atitle">🏷️ Aliassen</h3>
 <p class="ahelp">Geef IP's, subnetten, VLAN's of MAC's een naam. De AI gebruikt die namen in het verslag, de chat en elk onderzoek (bv. <code>10.0.30.0/24</code> = IoT-VLAN, <code>vlan014</code> = Gasten).</p>
 <div class="lbl">Toevoegen of bewerken</div>
@@ -127,7 +127,7 @@ pre{margin:0;white-space:pre-wrap;word-break:break-all;background:rgba(0,0,0,.45
 <div id="alist"></div>
 </div></section></div>
 
-<div id="cov" role="dialog" aria-modal="true" aria-labelledby="ctitle"><section class="card"><div class="bar"><i></i><i></i><i></i><span>root@aiverslag:~# crowdsec</span></div><div class="body">
+<div id="cov" role="dialog" aria-modal="true" aria-labelledby="ctitle"><section class="card"><div class="bar"><i></i><i></i><i></i><span>root@labsentry:~# crowdsec</span></div><div class="body">
 <div class="row" style="margin:0;align-items:center"><h3 id="ctitle" style="margin:0">🛡️ CrowdSec</h3><button class="btn alt" id="cclose" style="margin-left:auto;padding:8px 14px">Sluiten</button></div>
 <div class="tabs"><button class="mini on" data-t="ov">Overzicht</button><button class="mini" data-t="al">Alerts &amp; bans</button><button class="mini" data-t="cti">CTI</button></div>
 <div id="cbody"><div class="empty">Laden...</div></div>
@@ -229,7 +229,7 @@ $('fgo').onclick=async e=>{
   const g=$('fgo'),n=$('fno');g.disabled=true;n.disabled=true;
   const b=g.getBoundingClientRect(),bx=b.left+b.width/2,by=b.top+b.height/2;
   $('fr').textContent='';$('frw').style.display='';
-  term('root@aiverslag:~# '+$('fc').textContent,'t-cmd');await sleep(350);
+  term('root@labsentry:~# '+$('fc').textContent,'t-cmd');await sleep(350);
   term('verbinden met OPNsense...','t-dim');
   const{ok,j}=await call('/api/fix/'+cur.cat+'/'+cur.id+'/run','POST');
   const t=ok?(j.result||''):(j.error||j.detail||'Fout');const good=ok&&/^HTTP 2/.test(t)&&!/fail|error/i.test(t);

@@ -27,7 +27,7 @@ VERSLEUTELD = ("encryptType", "cryp_new", "plain_password", "g_tid", "securityEn
 PAGINAS = {"info": "/SystemInfoRpm.htm", "poorten": "/PortSettingRpm.htm", "stats": "/PortStatisticsRpm.htm", "vlan": "/Vlan8021QRpm.htm",
            "pvid": "/Vlan8021QPvidRpm.htm", "lus": "/LoopPreventionRpm.htm", "poe": "/PoeConfigRpm.htm"}
 NODIG = ("info", "poorten", "stats")
-UA = "AI-verslag/45 (alleen lezen)"
+UA = "LabSentry/45 (alleen lezen)"
 # ext56 (Configuratiebeheer): extra instellingenpagina's, in dezelfde sessie gelezen ná de basispagina's. Welke pagina's en welke
 # variabelen staat in kern.configuratie.bronnen.CONFIG_PAGINAS; hier alleen de veiligheid en de tijdslimiet. Alleen gewone
 # *Rpm.htm-leespagina's: nooit een .cgi (die doen iets), nooit het gebruikersbeheer (UserAccountRpm.htm) of de back-up.

@@ -1,4 +1,4 @@
-# AI-verslag
+# LabSentry
 
 Een lokale AI-beveiligingsanalist voor je OPNsense-netwerk: hij volgt je toestellen, verkeer en logs, en schrijft een
 helder verslag van wat ertoe doet. Je logs verlaten je netwerk nooit: de AI draait op je eigen Ollama-server.

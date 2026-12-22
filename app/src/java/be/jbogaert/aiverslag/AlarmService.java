@@ -62,7 +62,7 @@ public class AlarmService extends Service {
 
     static void kanaal(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
-        NotificationChannel s = new NotificationChannel(CH_STATUS, Taal.t("Status (AI-verslag luistert)", "Status (AI-verslag is listening)"), NotificationManager.IMPORTANCE_MIN);
+        NotificationChannel s = new NotificationChannel(CH_STATUS, Taal.t("Status (LabSentry luistert)", "Status (LabSentry is listening)"), NotificationManager.IMPORTANCE_MIN);
         s.setDescription(Taal.t("Vaste stille melding zolang 'Meteen melden' aan staat", "Permanent silent notification while 'Instant alerts' is on"));
         s.setShowBadge(false);
         s.setSound(null, null);
@@ -75,7 +75,7 @@ public class AlarmService extends Service {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         return new Notification.Builder(this, CH_STATUS)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle(Taal.t("AI-verslag luistert", "AI-verslag is listening"))
+                .setContentTitle(Taal.t("LabSentry luistert", "LabSentry is listening"))
                 .setContentText(tekst)
                 .setOngoing(true)
                 .setShowWhen(false)

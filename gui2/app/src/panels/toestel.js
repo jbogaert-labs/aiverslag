@@ -206,7 +206,7 @@ export default async function toestel(params, ctx) {
     kaarten.push(card('bevindingen (30 dagen)', bev.length ? h('ul.lst', bev.slice(0, 25).map(b => h('li', h('span.muted.num', { style: { minWidth: '48px' } }, b.dag ? b.dag.slice(8) + '/' + b.dag.slice(5, 7) : ''), ernstTag(SEV[b.sev] || 'laag'),
       h('.g', h('b', { style: { fontWeight: 400, whiteSpace: 'normal' } }, rich(b.titel))), h('span.dim', (b.ev || 0) + '×')))) : empty('Geen bevindingen in 30 dagen.'), { cls: 's6' }));
     if ((T?.gebeurtenissen || []).length) kaarten.push(card('gebeurtenissen', h('ul.tl', T.gebeurtenissen.map(e => h('li', h('span.t', dagTijd(e.ts) + ' · ' + e.soort), h('br'), rich(e.tekst)))), { cls: 's6' }));
-    kaarten.push(h('section.card.s12', { id: 'toestel-tijdlijn', 'aria-label': 'tijdlijn' }, h('.bar', h('.dots', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('span.ttl', 'root@aiverslag:~# ', h('b', '🕒 tijdlijn')), h('span.sp'), h('span.dim', 'alles over dit toestel, chronologisch')), h('.body', tlBody)));
+    kaarten.push(h('section.card.s12', { id: 'toestel-tijdlijn', 'aria-label': 'tijdlijn' }, h('.bar', h('.dots', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('span.ttl', 'root@labsentry:~# ', h('b', '🕒 tijdlijn')), h('span.sp'), h('span.dim', 'alles over dit toestel, chronologisch')), h('.body', tlBody)));
 
     wortel.replaceChildren(h('.hd', h('a', { href: '#toestellen' }, '‹ toestellen')), kop, blokBanner, T?.fout ? h('.callout.mid', { style: { marginTop: '12px' } }, 'Inzicht kent dit toestel (nog) niet: ' + (T.fout.message || T.fout)) : null,
       h('.grid', { style: { marginTop: '14px' } }, kaarten));

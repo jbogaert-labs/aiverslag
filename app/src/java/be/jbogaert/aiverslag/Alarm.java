@@ -57,7 +57,7 @@ final class Alarm {
     static Notification bouw(Context c, JSONObject a, boolean luid) {
         long id = a.optLong("id");
         int n = nid(id);
-        String titel = a.optString("titel", "AI-verslag");
+        String titel = a.optString("titel", "LabSentry");
         String tekst = a.optString("tekst", "");
         Intent scherm = new Intent(c, AlarmActivity.class).putExtra("alarm", a.toString())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -76,7 +76,7 @@ final class Alarm {
                 .setShowWhen(true)
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setPublicVersion(new Notification.Builder(c, Poller.CH_ALARM).setSmallIcon(R.drawable.ic_stat)
-                        .setContentTitle(Taal.t("AI-verslag: noodmelding", "AI-verslag: emergency alert")).setContentText(Taal.t("Ontgrendel om te zien wat er is.", "Unlock to see what is going on.")).build());
+                        .setContentTitle(Taal.t("LabSentry: noodmelding", "LabSentry: emergency alert")).setContentText(Taal.t("Ontgrendel om te zien wat er is.", "Unlock to see what is going on.")).build());
         if (luid) b.setFullScreenIntent(pi, true);
         JSONArray ac = a.optJSONArray("acties");
         for (int k = 0; ac != null && k < ac.length() && k < 3; k++) {
@@ -127,7 +127,7 @@ final class Alarm {
         Notification.Builder b = new Notification.Builder(c, Poller.CH_INFO)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle((ok ? "✓ " : "✕ ") + tekst)
-                .setContentText(alarmData != null ? alarmData.optString("titel", "AI-verslag") : "AI-verslag")
+                .setContentText(alarmData != null ? alarmData.optString("titel", "LabSentry") : "LabSentry")
                 .setColor(ok ? 0xFF46A758 : 0xFFE5484D)
                 .setOnlyAlertOnce(true)
                 .setAutoCancel(true);

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# AI-verslag installer v2: install or update in one line (Debian 12/13, Ubuntu 24.04).
+# LabSentry installer v2: install or update in one line (Debian 12/13, Ubuntu 24.04).
 #
 #   curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash
 #
@@ -21,7 +21,7 @@
 #   --snel               update without the slow tests
 #   --host=name          the DNS name you will open it with (WEB_HOSTS and the certificate)
 #   --login              create a web login when there is none (user admin, random password in /root/aiverslag-login.txt)
-#   --uninstall          remove AI-verslag and all its data (asks first; add --keep-data to keep data and settings)
+#   --uninstall          remove LabSentry and all its data (asks first; add --keep-data to keep data and settings)
 #   --yes                answer every question with its default (same as NONINTERACTIVE=1)
 #
 # Environment variables:
@@ -128,7 +128,7 @@ check_system() {
   machine=$(uname -m)
   case "$machine" in
     x86_64 | amd64) ;;
-    *) warn "this CPU ($machine) is not tested; AI-verslag is made for amd64." ;;
+    *) warn "this CPU ($machine) is not tested; LabSentry is made for amd64." ;;
   esac
   if [ -r /etc/os-release ]; then
     # shellcheck disable=SC1091
@@ -160,7 +160,7 @@ check_requirements() {
   [ "$disk_mb" -ge "$REC_DISK_MB" ] || disk_mark=min
   [ "$disk_mb" -ge "$MIN_DISK_MB" ] || disk_mark=LOW
 
-  say "This machine and what AI-verslag needs (without the AI model):"
+  say "This machine and what LabSentry needs (without the AI model):"
   printf '\n    %-16s %-16s %-12s %-14s\n' "" "This machine" "Minimum" "Recommended"
   printf '    %-16s %-16s %-12s %-14s %s\n' "CPU cores" "$cpus" "$MIN_CPUS" "$REC_CPUS" "$cpu_mark"
   printf '    %-16s %-16s %-12s %-14s %s\n' "Memory" "$ram_mb MB" "$MIN_RAM_MB MB" "$REC_RAM_MB MB" "$ram_mark"
@@ -181,9 +181,9 @@ check_requirements() {
       die "this machine is below the minimum requirements ($DOCS_URL). Set AIV_SKIP_CHECKS=1 to install anyway."
     fi
   elif [ "$cpu_mark$ram_mark$disk_mark" = okokok ]; then
-    say "Enough for AI-verslag with everything on."
+    say "Enough for LabSentry with everything on."
   else
-    say "Enough for AI-verslag; below the recommendation where it says 'min'."
+    say "Enough for LabSentry; below the recommendation where it says 'min'."
   fi
 }
 
@@ -230,7 +230,7 @@ main() {
     as_root true
   fi
 
-  printf '\n  AI-verslag installer v2\n  %s\n\n' "$DOCS_URL"
+  printf '\n  LabSentry installer v2\n  %s\n\n' "$DOCS_URL"
   check_system
   as_root test -e "$ENVF" || new_install=1
   [ "$info_only" = 1 ] || check_requirements
@@ -249,7 +249,7 @@ main() {
       [ -z "$host" ] || pass+=("--host=$host")
     fi
     if [ "${AIV_NGINX+set}" != set ]; then
-      printf '\n  AI-verslag serves the web interface over HTTPS with nginx and its own local CA (ports 80 and 443).\n'
+      printf '\n  LabSentry serves the web interface over HTTPS with nginx and its own local CA (ports 80 and 443).\n'
       printf '  Without it, it only listens on 127.0.0.1:8088 (for your own reverse proxy on this machine).\n\n'
       if ask_yes "Set up nginx with HTTPS? [Y/n] " y; then nginx=1; else nginx=0; fi
     fi
@@ -264,12 +264,12 @@ main() {
       done
     fi
     if [ -z "$login" ]; then
-      printf '\n  Without a web login, everyone on your network who can reach this server can open AI-verslag.\n'
+      printf '\n  Without a web login, everyone on your network who can reach this server can open LabSentry.\n'
       printf '  You can add one later: WEB_USER and WEB_PASS in %s, then systemctl restart aiverslag-web.\n\n' "$ENVF"
       if ask_yes "Create a web login now (user admin, random password)? [Y/n] " y; then login=1; else login=0; fi
     fi
     if [ "$ollama_local" != 1 ] && [ -z "$ollama_url" ]; then
-      printf '\n  The AI reports need an Ollama server: on this machine, or one on your network (e.g. Lokale AI).\n\n'
+      printf '\n  The AI reports need an Ollama server: on this machine, or one on your network (e.g. HomeNeuron).\n\n'
       if ask_yes "Install Ollama on this machine (it pulls the model, several GB)? [y/N] " n; then
         ollama_local=1
       else

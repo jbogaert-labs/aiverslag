@@ -342,7 +342,7 @@ def _cs_sessie():
 
 
 def cs_soort(scenario, herkomst, bericht=""):
-    """'eigen' (door het AI-verslag zelf), 'lijst' (community/CAPI/blocklists) of 'lokaal' (CrowdSec zag het zelf)."""
+    """'eigen' (door LabSentry zelf), 'lijst' (community/CAPI/blocklists) of 'lokaal' (CrowdSec zag het zelf)."""
     sc, hk, b = (scenario or "").lower(), (herkomst or "").lower(), (bericht or "").lower()
     if sc.startswith("aiverslag") or "aiverslag" in sc or ("cscli" in hk and ("aiverslag" in b or "zenarmor-dreiging" in sc)):
         return "eigen"

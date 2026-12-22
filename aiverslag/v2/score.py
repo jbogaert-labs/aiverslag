@@ -107,7 +107,7 @@ def bereken(c, c1, topo):
         minpunt("snapshot", 1, f"Nieuwste ZFS-snapshot is {round(zfs[0])} dagen oud", "Bij een mislukte update kun je dan niet snel terug.",
                 "System › Snapshots: maak er een (zeker vóór een update).", "vooruitblik", "laag")
     if not kern.E("BACKUP_WACHTWOORD") or not (kern.E("BACKUP_KOPIE") or kern.E("BACKUP_SCP")):
-        minpunt("backup", 2, "Back-up van het AI-verslag niet volledig ingesteld", "Geen wachtwoord of geen kopie buiten deze machine.",
+        minpunt("backup", 2, "Back-up van LabSentry niet volledig ingesteld", "Geen wachtwoord of geen kopie buiten deze machine.",
                 "Zet BACKUP_WACHTWOORD en BACKUP_KOPIE (of BACKUP_SCP) in /etc/aiverslag.env.", "", "laag")
     if c1 is not None:
         try:

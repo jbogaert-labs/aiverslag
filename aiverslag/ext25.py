@@ -66,7 +66,7 @@ def setup():
     if not st["sleutel"]: raise RuntimeError(st["fout"])
     if not st["alias"]:
         opn("POST", "/api/firewall/alias/addItem", {"alias": {"enabled": "1", "name": ALIAS, "type": "host", "content": "",
-                                                              "description": "AI-verslag: toestellen in quarantaine (alleen DNS/DHCP)"}})
+                                                              "description": "LabSentry: toestellen in quarantaine (alleen DNS/DHCP)"}})
         opn("POST", "/api/firewall/alias/reconfigure", {}); done.append(f"alias {ALIAS} aangemaakt")
     if st["regels"] < 3:
         import ext22
@@ -191,7 +191,7 @@ self.addEventListener('notificationclick', e => {
   e.stopImmediatePropagation(); e.notification.close();
   e.waitUntil(fetch('/api/actie', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({token: e.action})})
     .then(r => r.json()).catch(() => ({ok: false, tekst: 'server niet bereikbaar'}))
-    .then(j => self.registration.showNotification((j.ok ? '✓ ' : '✕ ') + (j.tekst || ''), {tag: 'actie', icon: '/icon-192.png', body: 'AI-verslag'})));
+    .then(j => self.registration.showNotification((j.ok ? '✓ ' : '✕ ') + (j.tekst || ''), {tag: 'actie', icon: '/icon-192.png', body: 'LabSentry'})));
 });
 """
 
@@ -342,7 +342,7 @@ async function vrij(ip){const r=await post('/api/quarantaine',{ip,vrij:true});co
 /* ---- venster ---- */
 const OV=el('div',{id:'qov',role:'dialog','aria-modal':'true'});document.body.append(OV);
 const body=el('div'),msg=el('span',{style:'font-size:12.5px;color:var(--muted,#999)'});
-OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@aiverslag:~# quarantaine'})),
+OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@labsentry:~# quarantaine'})),
   el('div',{class:'body'},el('h1',{textContent:'🚧 Quarantaine',style:'font-size:20px'}),
     el('p',{style:'color:var(--muted,#999);font-size:12.5px',textContent:'Een toestel in quarantaine krijgt alleen nog DNS en DHCP van de firewall; al de rest wordt geblokkeerd en lopende verbindingen worden afgebroken.'}),
     body,el('div',{class:'row',style:'margin:14px 0 0;align-items:center'},el('button',{class:'btn alt',textContent:'Sluiten',onclick:()=>OV.classList.remove('on')}),msg))));

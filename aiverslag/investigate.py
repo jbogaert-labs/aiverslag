@@ -19,7 +19,7 @@ NOTES = ("Netwerk achter OPNsense. Een intern IP zonder DHCP-lease is meestal ee
 PORTS = {22: "SSH", 23: "Telnet", 25: "SMTP", 53: "DNS", 80: "HTTP", 123: "NTP", 443: "HTTPS", 445: "SMB", 1883: "MQTT", 1900: "SSDP/UPnP",
          3389: "RDP", 3476: "STUN/TURN", 3478: "STUN", 5353: "mDNS", 5900: "VNC", 8883: "MQTT-TLS", 21114: "RustDesk (waarschijnlijk)",
          21115: "RustDesk (waarschijnlijk)", 21116: "RustDesk (waarschijnlijk)", 21117: "RustDesk (waarschijnlijk)", 32400: "Plex",
-         51413: "BitTorrent", 8089: "AI-verslag webapp (eigen)"}
+         51413: "BitTorrent", 8089: "LabSentry webapp (eigen)"}
 PORTS_TXT = ", ".join(f"{k}={v}" for k, v in PORTS.items())
 def notes(c):
     base = os.environ.get("NETWORK_NOTES", NOTES)

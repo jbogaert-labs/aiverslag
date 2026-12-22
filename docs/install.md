@@ -1,8 +1,8 @@
-# Installing AI-verslag
+# Installing LabSentry
 
 *[Nederlands](install.nl.md)*
 
-This guide installs AI-verslag on a fresh Debian 12/13 or Ubuntu 24.04 machine (VM or LXC container) next to your OPNsense
+This guide installs LabSentry on a fresh Debian 12/13 or Ubuntu 24.04 machine (VM or LXC container) next to your OPNsense
 firewall. It takes a few minutes, plus the time to download a model. Run every command as root.
 
 ## Quick install (one line)
@@ -179,4 +179,4 @@ the system language is Dutch. Log lines in the journal stay in Dutch.
   systemctl daemon-reload && systemctl reload nginx
   ```
 
-  Also remove the AI-verslag CA from the devices where you installed it. nginx, Python and Ollama are left in place.
+  Also remove the LabSentry CA from the devices where you installed it. nginx, Python and Ollama are left in place.

@@ -350,7 +350,7 @@ const OV=el('div',{id:'vov',role:'dialog','aria-modal':'true'});document.body.ap
 const tbl=el('table'),res=el('div',{class:'vres'}),msg=el('span',{style:'font-size:12.5px;color:var(--muted,#999)'});
 const save=async()=>{msg.textContent='opslaan…';const r=await post('/api/vlan',{nets:N.map(n=>({id:n.id,naam:n.naam,rol:n.rol})),beleid:B});msg.textContent=r.ok?'opgeslagen ✓ (wordt elke run gecontroleerd)':'opslaan mislukt';dirty=false;};
 const check=async()=>{if(dirty)await save();msg.textContent='controleren… (verbindingen, firewall-log en regels)';const r=await post('/api/vlan/check');if(r.ok){D.laatste=await r.json();draw();msg.textContent='gecontroleerd om '+t(D.laatste.ts);}else msg.textContent='controle mislukt';};
-OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@aiverslag:~# vlan-beleid'})),
+OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@labsentry:~# vlan-beleid'})),
   el('div',{class:'body'},el('h1',{textContent:'🧱 VLAN-beleid',style:'font-size:20px'}),
     el('p',{style:'color:var(--muted,#999);font-size:12.5px;margin:6px 0',textContent:'Rij = van, kolom = naar. Klik een cel: – (niet controleren) → ✓ (mag) → ✕ (mag niet). Een rol vult de rij in. Rood knipperend = verboden verkeer gezien.'}),
     el('div',{class:'vleg'},el('span',null,el('button',{class:'vc ja',textContent:'✓',disabled:true}),' mag'),el('span',null,el('button',{class:'vc nee',textContent:'✕',disabled:true}),' mag niet'),

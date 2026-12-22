@@ -26,7 +26,7 @@ HELP = (
  'diensten {}: welke services draaien\n'
  'gateways {}: status van gateways\n'
  'systeem {}: schijf, geheugen en temperatuur\n'
- 'verslag {"zoek":"..."}: zoek in de items van het AI-verslag\n')
+ 'verslag {"zoek":"..."}: zoek in de items van LabSentry\n')
 
 def f_fw_top(s, a, arg):
     C = s.C

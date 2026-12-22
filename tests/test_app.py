@@ -69,7 +69,7 @@ def test_exportuitleg_in_beide_talen(monkeypatch):
     assert "exportpakket" in teksten.opdracht(False)
     assert {n for n, _ in teksten.BESTANDEN} == set(teksten.BESTANDEN_EN)
     monkeypatch.setenv("AIV_TAAL", "en")
-    assert teksten.readme({"id": "x"}, True).startswith("# AI-verslag export package x")
+    assert teksten.readme({"id": "x"}, True).startswith("# LabSentry export package x")
 
 
 # --------------------------------------------------------------------------- time zone

@@ -96,7 +96,7 @@ def _data():
                             if ip in b["tekst"] or len(x["entiteiten"].get("extern", [])) == 1:
                                 d["zelf"][ip] = b["tekst"]
             for r in c.execute("SELECT ip, scenario FROM cs_alert WHERE eigen=1"):
-                d["zelf"].setdefault(r["ip"], f"CrowdSec-ban door het AI-verslag zelf ({r['scenario']})")
+                d["zelf"].setdefault(r["ip"], f"CrowdSec-ban door LabSentry zelf ({r['scenario']})")
             for r in c.execute("SELECT sleutel, ts, notitie FROM label WHERE soort='vrijgegeven'"):
                 try:
                     n = json.loads(r["notitie"] or "{}")
@@ -126,7 +126,7 @@ def vergeet():
 
 REGEL_URGENT = ("REGELS: gebruik 'urgent', 'dringend' of 'direct' alleen bij een incident met ernst ≥ 8 én vertrouwen ≥ 7. "
                 "Storingen van Proxmox-nodes of servers zijn nooit urgent voor de beveiliging. Noem bij een oorzaak niet elk gevolg apart. "
-                "Een CrowdSec-ban die het AI-verslag zelf maakte is geen bewijs.")
+                "Een CrowdSec-ban die LabSentry zelf maakte is geen bewijs.")
 
 
 def blok_samenvatting(d):

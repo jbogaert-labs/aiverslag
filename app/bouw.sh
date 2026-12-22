@@ -1,5 +1,5 @@
 #!/bin/bash
-# app/bouw.sh — bouwt de AI-verslag-app (APK) uit de bron naast dit script (src/) met de Android-SDK en de ondertekensleutel die
+# app/bouw.sh — bouwt de LabSentry-app (APK) uit de bron naast dit script (src/) met de Android-SDK en de ondertekensleutel die
 # android_app_install.sh de eerste keer installeerde, en zet ze klaar voor je telefoon: /opt/aiverslag/app/aiverslag.apk + apk.json
 # (de app ziet de nieuwe versie bij haar volgende peiling en toont "nieuwe app-versie"). Updates MOETEN met dezelfde sleutel.
 #   bash bouw.sh            (als root; ±30 s)
