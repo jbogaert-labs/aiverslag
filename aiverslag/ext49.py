@@ -56,7 +56,7 @@ def t_hersteltest():
     finally:
         c.close()
     if not r:
-        return "let op", "nog niet getoetst (gebeurt na de eerstvolgende uurrun als er een back-up is)", ""
+        return "nog niet gebeurd", "nog niet getoetst (gebeurt na de eerstvolgende uurrun als er een back-up is)", ""
     wanneer = time.strftime("%d/%m %H:%M", time.localtime(r.get("ts") or 0))
     if not r.get("ok"):
         return "fout", f"hersteltest van {wanneer} mislukt ({r.get('bestand') or '?'}): " + "; ".join(r.get("fouten") or ["?"])[:250], \
@@ -88,24 +88,13 @@ def t_tokens():
     return "ok", f"{len(rijen)} app-token(s), vervallen na {d:g} dagen zonder gebruik" + (f"; binnen 14 dagen: {', '.join(bijna[:4])}" if bijna else ""), ""
 
 
-def t_sync():
-    from kern import stappenplan
-    st = stappenplan.github_sync_stand()
-    if st["timer"] is None:
-        return "let op", "stand onbekend (systemctl niet bruikbaar)", ""
-    if st["timer"] != "enabled":
-        return "let op", f"timer {st['timer'] or 'niet gevonden'}: geen nachtelijke momentopname naar GitHub", "sudo bash /opt/aiverslag/github_sync.sh --timer"
-    return ("let op" if st["oud"] else "ok"), "timer aan; " + st["tekst"], ("sudo bash /opt/aiverslag/github_sync.sh --status" if st["oud"] else "")
-
-
 def routes(app, guard):
     if getattr(app.state, "aiv_ext49", False):
         return
     app.state.aiv_ext49 = True
     try:
         import ext19
-        for groep, naam, fn in (("Opslag", "Hersteltest back-up (ext49)", t_hersteltest), ("Beveiliging", "App-tokens (ext49)", t_tokens),
-                                ("Opslag", "GitHub-synchronisatie (ext49)", t_sync)):
+        for groep, naam, fn in (("Opslag", "Hersteltest back-up", t_hersteltest), ("Beveiliging", "App-tokens", t_tokens)):
             if not any(n == naam for _, n, _ in ext19.CHECKS):
                 ext19.CHECKS.append((groep, naam, fn))
     except Exception as ex:

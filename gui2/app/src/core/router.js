@@ -69,7 +69,7 @@ export async function route() {
   view.classList.remove('in'); void view.offsetWidth; view.classList.add('in');
   document.getElementById('hoofd').scrollTop = 0;
   const ak = document.getElementById('aankondiging');
-  if (ak) ak.textContent = nm.naam + (params.length ? ' ' + params.join(' ') : '') + ' geladen';
+  if (ak) ak.replaceChildren(h('span', nm.naam), (params.length ? ' ' + params.join(' ') : '') + ' ', h('span', 'geladen'));
   // schermlezers: de nieuwe paneeltitel als focuspunt (zonder te scrollen)
   const kop = view.querySelector('h2');
   if (kop && document.activeElement?.closest?.('#nav,.bottom,#pal')) { kop.setAttribute('tabindex', '-1'); kop.focus({ preventScroll: true }); }

@@ -1,7 +1,7 @@
 // panels/instellingen.js — 🎛️ Instellingen. Tabblad Server (ext47): alle instellingen van /etc/aiverslag.env met type, standaard en
 // uitleg, de waarde die geldt en waar ze vandaan komt (bestand · omgeving · bijsturing · standaard), en de controle van het bestand
-// (fouten die de analyse of de webdienst doen falen, schakelaars die alleen 1 kennen, onbekende sleutels …). ALLEEN LEZEN: het
-// verslag heeft geen login, dus de server instellen gebeurt in het bestand zelf (de commando's staan erbij). Geheime waarden komen
+// (fouten die de analyse of de webdienst doen falen, schakelaars die alleen 1 kennen, onbekende sleutels …). ALLEEN LEZEN: de
+// server instellen gebeurt in het bestand zelf (de commando's staan erbij). Geheime waarden komen
 // hier nooit binnen — alleen "ingesteld". Tabblad Deze browser: thema, effecten, startpaneel en het alarm op dit toestel.
 import { h } from '../core/dom.js';
 import { get, vergeet } from '../core/api.js';
@@ -70,12 +70,14 @@ function browser() {
 }
 
 // ------------------------------------------------------------------ tabblad Server
+/** Een letterlijke waarde uit het bestand (lezen, uit …): die wordt niet vertaald; een omschrijving (<tijdzone van het systeem>) wel. */
+const waarde = t => /^<.* .*>$/.test(t) ? h('span', t) : h('span', { 'data-geen-vertaling': '' }, t);
 function waardeVan(o) {
   if (o.geheim) return h('span', { title: 'geheim: de waarde komt nooit in de webinterface' }, o.ingesteld ? '🔒 ingesteld' : '🔒 niet ingesteld');
-  if (o.gevoelig) return h('span', { title: 'gevoelig (gebruikersnamen, id\'s, uitzonderingen van de detecties): niet getoond — het verslag heeft geen login' },
+  if (o.gevoelig) return h('span', { title: 'gevoelig (gebruikersnamen, id\'s, uitzonderingen van de detecties): niet getoond in de webinterface' },
     o.ingesteld ? `🔐 ingesteld${o.aantal > 1 ? ' (' + o.aantal + ' waarden)' : ''} · niet getoond` : '🔐 niet ingesteld');
-  if (o.bron === 'standaard') return h('span.muted', o.standaard ? 'standaard: ' + o.standaard : '— (niet ingesteld)');
-  return h('code', { style: { overflowWrap: 'anywhere' } }, o.waarde === '' ? '(leeg)' : o.waarde);
+  if (o.bron === 'standaard') return o.standaard ? h('span.muted', h('span', 'standaard:'), ' ', waarde(o.standaard)) : h('span.muted', '— (niet ingesteld)');
+  return o.waarde === '' ? h('span.muted', '(leeg)') : h('code', { style: { overflowWrap: 'anywhere' } }, o.waarde);
 }
 
 function optieRij(o, groepNaam) {
@@ -84,13 +86,13 @@ function optieRij(o, groepNaam) {
   const [bl, bc] = BRON[o.bron] || [o.bron, ''];
   const typ = o.type + (o.eenheid ? ' · ' + o.eenheid : '');
   const meer = [];
-  if (o.keuzes?.length) meer.push(['keuzes', o.keuzes.join(' · ')]);
+  if (o.keuzes?.length) meer.push(['keuzes', waarde(o.keuzes.join(' · '))]);
   if (o.bereik) meer.push(['bereik', `${o.bereik[0] ?? '…'} – ${o.bereik[1] ?? '…'}`]);
   if (o.bijsturing) meer.push(['bijsturing', `een bijsturing mag dit tussen ${o.bijsturing[0]} en ${o.bijsturing[1]} zetten`]);
   if (o.lezing) meer.push(['hoe gelezen', [...o.lezing].map(c => LEZING[c]).filter(Boolean).join(' · ')]);
-  if (o.waar?.length) meer.push(['gelezen in', o.waar.join(', ')]);
+  if (o.waar?.length) meer.push(['gelezen in', waarde(o.waar.join(', '))]);
   if (o.regel) meer.push(['regel', String(o.regel) + ' in het bestand']);
-  if (o.standaard && o.bron !== 'standaard') meer.push(['standaard', o.standaard]);
+  if (o.standaard && o.bron !== 'standaard') meer.push(['standaard', waarde(o.standaard)]);
   // de regel om te plakken: nooit iets verborgen of gemaskeerd (geheim, gevoelig, «…» of ***): dan alleen NAAM=
   const verborgen = o.geheim || o.gevoelig || /«|\*\*\*|…/.test(o.waarde ?? '');
   const regel = o.naam.endsWith('*') ? null : `${o.naam}=${verborgen ? '' : (o.waarde ?? (o.standaard && !o.standaard.startsWith('<') ? o.standaard : ''))}`;
@@ -158,7 +160,7 @@ async function server() {
         O.herstart?.length ? callout('mid', { style: { marginTop: '8px' } }, h('b', 'Gewijzigd sinds de webdienst startte: '), O.herstart.slice(0, 8).join(', ') + (O.herstart.length > 8 ? ' …' : ''),
           '. De analyse, de 10-minutentaak en de werker nemen het bij hun volgende start mee; de webdienst pas na een herstart.') : null), { cls: 's6' }),
       card('wijzigen (in het bestand, als root)', h('div',
-        h('p.muted', { style: { margin: '0 0 6px', fontSize: '12px' } }, hoe.uitleg || ''),
+        h('p.muted', { style: { margin: '0 0 6px', fontSize: '12px' } }, [].concat(hoe.uitleg || []).map(z => h('span', z)).flatMap((z, i) => i ? [' ', z] : [z])),
         cmd(hoe.bewerken || 'sudo nano /etc/aiverslag.env', 'bewerken'), cmd(hoe.controle || '', 'controle'), cmd(hoe.herstart || 'sudo systemctl restart aiverslag-web', 'herstart')), { cls: 's6' }),
       bevindingen.length ? card(`te bekijken (${bevindingen.length})`, h('ul.lst', bevindingen.slice(0, 60).map(([niv, naam, t]) => h('li.click', {
         onclick: () => { zoek.value = naam.startsWith('regel ') ? '' : naam; groepKeuze.value = ''; teken(); document.getElementById('opt-' + naam)?.scrollIntoView({ block: 'center' }); } },
@@ -172,6 +174,6 @@ async function server() {
 export default async function instellingen(params) {
   const t = tabs([['server', '🖧 Server (/etc/aiverslag.env)', server], ['browser', '🖥️ Deze browser', async () => browser()]], params?.[0] === 'browser' ? 'browser' : 'server');
   return h('div',
-    hd('Instellingen', 'Alle instellingen van de server met hun uitleg en de controle van /etc/aiverslag.env (alleen lezen: geen login, dus wijzigen gebeurt in het bestand), en de voorkeuren van deze browser.'),
+    hd('Instellingen', 'Alle instellingen van de server met hun uitleg en de controle van /etc/aiverslag.env (alleen lezen: wijzigen gebeurt in het bestand), en de voorkeuren van deze browser.'),
     t);
 }

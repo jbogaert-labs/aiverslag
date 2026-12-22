@@ -28,7 +28,7 @@ const APP = /AIverslagApp\//.test(navigator.userAgent);
 const kies = (label, opties, w, fn) => h('select.inp', { 'aria-label': label, style: { width: 'auto' }, onchange: e => fn(e.target.value) },
   opties.map(([v, l]) => h('option', { value: v, selected: String(v) === String(w) }, l)));
 const mini = (tekst, fn, label) => h('button.mini', { type: 'button', 'aria-label': label || null, onclick: fn }, tekst);
-const klein = (t, kl) => h('small', { style: { display: 'block', color: kl || 'var(--muted)', fontSize: '11.5px' } }, t);
+const klein = (t, kl) => h('small', { style: { display: 'block', color: kl || 'var(--muted)', fontSize: 'max(11.5px,var(--klein))' } }, t);
 const leeg = v => v === '' ? '(leeg)' : String(v);
 // een epoch als waarde van input[type=datetime-local] (lokale tijd)
 const dtl = t => t ? new Date(t * 1000 - new Date(t * 1000).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';

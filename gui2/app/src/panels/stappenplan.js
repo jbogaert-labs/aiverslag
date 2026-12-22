@@ -46,7 +46,7 @@ export default async function stappenplan() {
         tag(S.samenvatting || '', S.open ? 'mid' : 'ok'), h('button.btn.sm', { type: 'button', onclick: async () => { try { vergeet(); await laad(); teken(); } catch (e) { toast(e.message, 'err'); } } }, '↻ Vernieuwen')),
       h('.grid',
         card('voortgang per fase (% van de punten in orde)', h('div', hbars(balken, { fmt: v => v + ' %', max: 100 }),
-          h('.muted', { style: { fontSize: '11px', marginTop: '8px' } }, 'Volgorde van bouwen: 0 → 1 → 3 → 2 → 4 → 5 en 6 (samen) → doorlopend · volledige tekst: claude/aiverslag-v5-plan.md')), { cls: 's12' }),
+          h('.muted', { style: { fontSize: 'max(11px,var(--klein))', marginTop: '8px' } }, 'Volgorde van bouwen: 0 → 1 → 3 → 2 → 4 → 5 en 6 (samen) → doorlopend · volledige tekst: claude/aiverslag-v5-plan.md')), { cls: 's12' }),
         fasen.map(f => {
           const [fl, fc] = FASE[f.status] || [f.status, ''];
           const m = f.manifest;
@@ -54,7 +54,7 @@ export default async function stappenplan() {
             h('.row', tag(fl, fc), m ? tag('build ' + (m.versie || '?') + ' · ' + (m.gebouwd || '?'), '') : tag('installer nog niet gedraaid', 'mid'),
               f.tellers.open + f.tellers.let_op ? tag((f.tellers.open + f.tellers.let_op) + ' open', f.tellers.let_op ? 'mid' : '') : tag('niets open', 'ok')),
             h('ul.stap-c', f.controles.map(controle)),
-            h('details', { style: { marginTop: '6px' } }, h('summary.muted', { style: { fontSize: '11.5px', cursor: 'pointer' } }, 'wat erin zit (gebouwd)'),
+            h('details', { style: { marginTop: '6px' } }, h('summary.muted', { style: { fontSize: 'max(11.5px,var(--klein))', cursor: 'pointer' } }, 'wat erin zit (gebouwd)'),
               h('ul.lst', f.punten.map(p => h('li', h('.g', h('span', p))))))), { cls: f.id === 'D' || NA_V5.includes(f.id) ? 's12' : 's6' });
         })));
   }

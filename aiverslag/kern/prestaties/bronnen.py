@@ -679,7 +679,7 @@ def lees_pve(toestel, cache, deadline):
     merk = hashlib.sha256((url + token).encode()).hexdigest()[:12]
     tv, nu = cache.get("terugval"), time.time()
     if isinstance(tv, dict) and tv.get("merk") == merk and nu < (_num(tv.get("tot")) or 0):
-        return _fout("auth", tv.get("fout") or "token geweigerd (zie Stappenplan)", cache,
+        return _fout("auth", tv.get("fout") or "token geweigerd (zie Zelftest)", cache,
                      extra={"terugval_tot": tv.get("tot"), "http": tv.get("http"), "pin": vast or cache.get("pin")})
     cache.pop("terugval", None)                            # verlopen, of een ander token of adres: opnieuw proberen
     if deadline - nu < 0.5:
@@ -721,7 +721,7 @@ def lees_pve(toestel, cache, deadline):
     finally:
         c.close()
     if r.status in (401, 403):
-        tekst = "token geweigerd (zie Stappenplan)" if r.status == 401 else "token geweigerd: onvoldoende rechten (HTTP 403, zie Stappenplan)"
+        tekst = "token geweigerd (zie Zelftest)" if r.status == 401 else "token geweigerd: onvoldoende rechten (HTTP 403, zie Zelftest)"
         tot = time.time() + (UUR if r.status == 401 else 24 * UUR)
         cache["terugval"] = {"tot": tot, "merk": merk, "http": r.status, "fout": tekst}
         return _fout("auth", tekst, cache, ms=ms, extra=dict(extra, terugval_tot=tot, http=r.status))

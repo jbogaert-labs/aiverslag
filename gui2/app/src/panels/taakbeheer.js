@@ -35,7 +35,7 @@ function aiWachter() {
         h('dt', 'AI-oproepen (3 u)'), h('dd', f3.n ? `${f3.fout || 0} van ${f3.n} mislukt` + (f3.timeout ? `, ${f3.timeout} time-out` : '') : 'geen')),
       open && A.reden ? callout('err', { style: { marginTop: '8px' } }, A.reden) : !p.ok && p.fout ? callout('mid', { style: { marginTop: '8px' } }, p.fout) : null,
       p.waarschuwing ? callout('mid', { style: { marginTop: '8px' } }, p.waarschuwing) : null,
-      open && A.advies ? h('p.muted', { style: { fontSize: '11.5px' } }, A.advies) : null);
+      open && A.advies ? h('p.muted', { style: { fontSize: 'max(11.5px,var(--klein))' } }, A.advies) : null);
   };
   const vernieuw = () => get('/api/inzicht/aiwachter', { vers: true }).then(teken).catch(() => {});
   knop.onclick = async () => {
@@ -57,7 +57,7 @@ function aiWachter() {
 
 export default async function taakbeheer(params, ctx) {
   if (params[0] === 'firewall') keuze.tab = 'firewall';
-  const wortel = h('div'), kop = h('div'), info = h('span.muted', { style: { fontSize: '11.5px' } });
+  const wortel = h('div'), kop = h('div'), info = h('span.muted', { style: { fontSize: 'max(11.5px,var(--klein))' } });
   const hist = { cpu: [], mem: [] };
   let tbl = null, data = null, timer = null;
   const aiKaart = aiWachter();

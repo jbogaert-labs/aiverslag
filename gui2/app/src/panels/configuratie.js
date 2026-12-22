@@ -239,8 +239,8 @@ export default async function configuratie(params, ctx) {
   function teken(G) {
     const per = {}, C = G.context || {}, cat = G.catalogus || [];
     (G.stand || []).forEach(s => { (per[s.regel] = per[s.regel] || []).push(s); });
-    const kol = [{ k: 'titel', l: 'regel', wrap: true, f: r => h('div', h('b', r.titel), h('div.muted', { style: { fontSize: '11.5px' } }, r.uitleg),
-      r.eigen ? h('div.muted', { style: { fontSize: '11.5px' } }, `${r.moet === 'bevat_niet' ? 'mag niet bevatten' : 'moet bevatten'}: `, h('code', r.patroon)) : null) },
+    const kol = [{ k: 'titel', l: 'regel', wrap: true, f: r => h('div', h('b', r.titel), h('div.muted', { style: { fontSize: 'max(11.5px,var(--klein))' } }, r.uitleg),
+      r.eigen ? h('div.muted', { style: { fontSize: 'max(11.5px,var(--klein))' } }, `${r.moet === 'bevat_niet' ? 'mag niet bevatten' : 'moet bevatten'}: `, h('code', r.patroon)) : null) },
     { k: 'ernst', l: 'ernst', v: r => ERNST[r.ernst] || 0, f: r => ernstTag(r.ernst) },
     { k: 'aan', l: 'aan', vast: true, f: r => h('label.chk', h('input', { type: 'checkbox', checked: r.aan, 'aria-label': 'regel aan: ' + r.titel,
       onchange: e => zet({ aan: { [r.id]: e.target.checked } }, `${r.titel}: ${e.target.checked ? 'aan' : 'uit'}`) }), r.aan ? 'aan' : 'uit') },

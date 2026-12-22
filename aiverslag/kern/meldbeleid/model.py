@@ -73,8 +73,15 @@ def duur(s):
     return f"{d} d" + (f" {u} u" if u else "")
 
 
+def _zone(tz):
+    if tz:
+        return ZoneInfo(tz)
+    from .schema import systeemzone                          # schema gebruikt beleid, en dat gebruikt dit bestand
+    return ZoneInfo(systeemzone())
+
+
 def _lokaal(ts, tz):
-    return datetime.fromtimestamp(int(ts or 0), ZoneInfo(tz or "Europe/Brussels"))
+    return datetime.fromtimestamp(int(ts or 0), _zone(tz))
 
 
 def uu_mm(ts, tz):

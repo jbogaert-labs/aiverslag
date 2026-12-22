@@ -12,16 +12,12 @@
 <p align="center">
   <a href="https://github.com/jbogaert-labs/aiverslag/releases"><img src="https://img.shields.io/github/v/release/jbogaert-labs/aiverslag?include_prereleases" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/jbogaert-labs/aiverslag" alt="Licentie"></a>
-  <!-- Geactiveerd na de beveiligingstestronde:
-  <a href="https://scorecard.dev/viewer/?uri=github.com/jbogaert-labs/aiverslag"><img src="https://api.scorecard.dev/projects/github.com/jbogaert-labs/aiverslag/badge" alt="OpenSSF Scorecard"></a>
-  <a href="https://github.com/jbogaert-labs/aiverslag/actions/workflows/codeql.yml"><img src="https://github.com/jbogaert-labs/aiverslag/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
-  <a href="https://www.bestpractices.dev/projects/PROJECT_ID"><img src="https://www.bestpractices.dev/projects/PROJECT_ID/badge" alt="OpenSSF Best Practices"></a>
-  -->
+  <a href="https://github.com/jbogaert-labs/aiverslag/actions/workflows/codeql.yml"><img src="https://github.com/jbogaert-labs/aiverslag/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL"></a>
 </p>
 
 <p align="center">
   <a href="docs/install.nl.md"><b>📖 Documentatie</b></a> ·
-  <a href="https://github.com/orgs/jbogaert-labs/discussions">💬 Vragen & ideeën</a> ·
+  <a href="https://github.com/jbogaert-labs/aiverslag/issues">💬 Vragen & ideeën</a> ·
   <a href="https://github.com/sponsors/Jonasz1996">💖 Sponsor</a> ·
   <a href="https://buymeacoffee.com/jbogaertlabs">☕ Trakteer me op een koffie</a>
 </p>
@@ -62,6 +58,8 @@ Op een Debian 12/13- of Ubuntu 24.04-server, VM of LXC-container:
 ```bash
 curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash
 ```
+
+Op een kale Debian: eerst `apt install curl`; als root laat je `sudo` weg in de commando's hieronder.
 
 Het script toont je machine naast de vereisten en vraagt de taal, een DNS-naam, HTTPS, een weblogin, Ollama en je
 OPNsense-API-sleutel (met Enter sla je elke vraag over). Daarna haalt het de installer van de laatste vrijgave binnen, controleert

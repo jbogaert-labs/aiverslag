@@ -98,22 +98,16 @@ def samen_n():
     return _getal("V5_BEWAKING_SAMEN_N", 3, 2, 50)
 
 
-TZ_STANDAARD = "Europe/Brussels"
-
-
 def tz_naam():
-    """De IANA-zone van de schema's (V5_MB_TZ); een ongeldige naam wordt Europe/Brussels (het Stappenplan toont dan let_op)."""
-    from zoneinfo import ZoneInfo
-    n = str(E("V5_MB_TZ", TZ_STANDAARD) or "").strip() or TZ_STANDAARD
-    try:
-        ZoneInfo(n)
-        return n
-    except Exception:
-        return TZ_STANDAARD
+    """De IANA-zone van de schema's: V5_MB_TZ, anders TZ of de zone van het systeem (kern/meldbeleid/schema.systeemzone)."""
+    from . import schema
+    n = str(E("V5_MB_TZ", "") or "").strip()
+    return n if n and schema.geldig(n) else schema.systeemzone()
 
 
 def tz_geldig():
-    return tz_naam() == (str(E("V5_MB_TZ", TZ_STANDAARD) or "").strip() or TZ_STANDAARD)
+    n = str(E("V5_MB_TZ", "") or "").strip()
+    return not n or tz_naam() == n
 
 
 def voorloop_s():
@@ -244,7 +238,7 @@ def code_doe(token, ip=None, ua=None, nu=None):
     return opslag.code_doe(token, ip=ip, ua=ua, nu=nu)
 
 
-BERICHT_LINK = {"#bewaking": "bewaking", "#prestaties": "prestaties", "#configuratie": "configuratie", "#stappenplan": "ai"}
+BERICHT_LINK = {"#bewaking": "bewaking", "#prestaties": "prestaties", "#configuratie": "configuratie", "#stappenplan": "ai", "#taakbeheer": "ai"}
 _CACHE = {}
 CACHE_S = 30
 GEBEURTENIS_S = 600

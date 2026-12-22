@@ -13,6 +13,11 @@ Please **do not open a public issue** for a security problem. Use GitHub's priva
 and, if you can, a minimal proof of concept. You get an answer within 7 days; a fix for a confirmed issue normally ships within
 30 days, and you are credited in the changelog unless you prefer otherwise.
 
+## Reviews
+
+Recent releases were checked in separate AI-assisted security reviews; every change runs security regression tests, CodeQL and
+`pip-audit`. No human third party has audited this project yet.
+
 ## Scope and design notes
 
 AI-verslag holds an OPNsense API key and can, with a write key, block addresses on your firewall. Treat the server as sensitive.

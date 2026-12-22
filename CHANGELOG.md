@@ -1,13 +1,47 @@
 # Changelog
 
-All notable changes to AI-verslag. Versions follow [Semantic Versioning](https://semver.org/); the internal "Inzicht" number
-(for example 64.0) is shown next to each release. Format: [Keep a Changelog](https://keepachangelog.com/).
+All notable changes to AI-verslag. Versions follow [Semantic Versioning](https://semver.org/); releases up to 1.8.5 also
+list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
-## [1.8.6] — Inzicht 67.0
+## [1.8.6]
 
-Security hardening after a follow-up review of 1.8.5. Behind a reverse proxy? Read the upgrade notes at the end.
+A cleaner first run, a complete English interface and better use on a phone, plus security hardening after a separate AI-assisted
+security review of 1.8.5. Behind a reverse proxy? Read the upgrade notes at the end.
+
+### Added
+- **Uninstall.** `aiverslag_install.sh --uninstall` (also through the one-line installer) shows what it will remove, asks for
+  confirmation and removes the services, the code, the data and the service user. `--keep-data` keeps the data, backups and settings.
+- `http://` on port 80 now redirects to HTTPS and offers the CA certificate, instead of showing the default nginx page.
+- The overview says *Not connected yet* and shows a grey level until the first data arrives, instead of a green "normal".
+- The self-test has two new states: *not applicable* (for example CrowdSec, Zenarmor or a GPU you do not have) and *not yet run*.
+- Self-test line *Security › Own CA*: reports a local CA that was created before 1.8.4 and is not limited to your own names.
+- The self-test warns when backups are copied elsewhere without encryption (`BACKUP_WACHTWOORD`).
+- **Warning when there is no web login.** Installations from before 1.8.4 could be left without one. The update, the overview and the
+  self-test now say so. `--login` with the one-line installer (or `AIV_LOGIN=1`) also creates a login while updating.
+- The page a visitor gets when access from outside is refused now says which proxy setting is missing (`WEB_PROXY_IPS`).
+
+### Changed
+- **English interface:** every screen is translated, including the self-test, forecasts, evidence lines and the assignment for an
+  external AI in the export package. The page waits for the translation instead of showing Dutch first.
+- **Phone:** larger buttons, checkboxes and text, no more zooming in on input fields, and the figures at the top scroll in one row.
+  The main button has more contrast.
+- **Faster and quieter:** scripts and translations are sent compressed. Animations stop after 30 seconds without input, and
+  *effects off* really stops all of them.
+- New installations use the time zone of the server; `V5_MB_TZ` follows `TZ`. The example file no longer contains an OPNsense address.
+- New installations keep performance measurements for 30 days (`V5_PRESTATIE_DAGEN`); existing installations keep their 90 days.
+- The plain-HTTP example vhost and the reverse proxy guide pass on the visitor's address in every location.
+- The build roadmap is no longer in the menu; the installer and the guide point to the self-test instead.
+- "Clear all" is now "Alles wissen" in the Dutch interface.
+
+### Fixed
+- The removal commands in the installation guide left services running. They are replaced and tested.
+- The installer asked for the OPNsense settings you had just entered, and printed Dutch lines in an English installation.
+- The Settings screen said there was no web login while there was one.
+- A new installation no longer shows red self-test lines for things that simply have not happened yet.
+- Queries on the firewall log are faster (a missing database index).
+- The installation guide: default for the web login, download links to the latest release, and what a minimal Debian needs first.
 
 ### Security
 - **Stricter detection of outside visitors behind a reverse proxy.** When it is not certain who the visitor is, the request counts as
@@ -19,17 +53,11 @@ Security hardening after a follow-up review of 1.8.5. Behind a reverse proxy? Re
 - `herstel.sh` is now a root-owned file in `/opt/aiverslag`. It shows the checksum of the backup, asks for confirmation (`--ja`
   skips the question), can restore the data only (`--gegevens`) and reinstalls the exact package versions of the backup.
 
-### Added
-- Self-test line *Security › Own CA*: reports a local CA that was created before 1.8.4 and is not limited to your own names.
-- The self-test warns when backups are copied elsewhere without encryption (`BACKUP_WACHTWOORD`).
-
-### Changed
-- The plain-HTTP example vhost and the reverse proxy guide pass on the visitor's address in every location.
-
 ### Upgrade notes
 - Every proxy in `WEB_PROXY_IPS` must send `X-Forwarded-For`, in every nginx `location` that sets headers itself; see
   [docs/reverse-proxy.md](docs/reverse-proxy.md). List only proxies there, not a network that also holds ordinary devices.
 - Scripts that call `herstel.sh` without a terminal must add `--ja`.
+- `https_setup.sh` is not run by an update. To get the redirect on port 80, run `sudo bash /opt/aiverslag/https_setup.sh` once.
 
 ## [1.8.5] — Inzicht 67.0
 
@@ -39,7 +67,7 @@ Security hardening after a follow-up review of 1.8.5. Behind a reverse proxy? Re
 
 ## [1.8.4] — Inzicht 67.0
 
-Security release, following an independent review of 1.8.3. Update as soon as possible; see the upgrade notes at the end.
+Security release, following a separate AI-assisted security review of 1.8.3. Update as soon as possible; see the upgrade notes at the end.
 
 ### Security
 - **Root helpers no longer act on names inside the service account's folders.** The self-update and the daily TLS key backup

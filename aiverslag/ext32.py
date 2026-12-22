@@ -930,7 +930,7 @@ def routes(app, guard):
             c = collect.db()
             try: s = json.loads(collect.getmeta(c, "opt_stats") or "{}")
             finally: c.close()
-            if not s: return "let op", "nog geen run met ext32", "Wacht op de volgende run."
+            if not s: return ext19.LATER, "nog geen analyse", ""
             return "ok", (f"vorige run: {s.get('samengevoegd', 0)} ruisregels samengevoegd, {s.get('gekalibreerd', 0)} ernst-correcties, "
                           f"{s.get('geforceerd', 0)} vaste ernst, {s.get('eigen_dienst', 0)} eigen-dienst-items, {s.get('dubbel', 0)} dubbels, "
                           f"{s.get('verouderd', 0)} verouderd, {s.get('begrensd', 0)} ernst begrensd, {s.get('ai_overgeslagen', 0)} stabiele items zonder AI"), ""
@@ -939,7 +939,7 @@ def routes(app, guard):
             try:
                 L = json.loads(collect.getmeta(c, "llm_snelheid") or "{}"); ku = json.loads(collect.getmeta(c, "klein_auto_uit") or "{}")
             finally: c.close()
-            if not L: return "let op", "nog geen metingen", "Wacht op de volgende run."
+            if not L: return ext19.LATER, "nog geen metingen", ""
             parts, herl = [], 0
             for m, t in L.items():
                 lr = t.get("laatste_run") or {}

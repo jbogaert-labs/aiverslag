@@ -165,7 +165,13 @@ def routes(app, guard):
         import ext19
         def t_bk():
             L = lijst()
-            if not L: return "fout", "nog geen enkele back-up", "Klik op 💾 Back-up → Nu maken."
+            if not L:
+                c = collect.db()
+                try: gelopen = float(collect.getmeta(c, "last_ok") or 0)
+                finally: c.close()
+                if not gelopen or ext19.nieuw():     # de back-up hoort bij de uurlijkse analyse, en die moet nog komen
+                    return ext19.LATER, "nog geen back-up: de eerste komt bij de eerste analyse", ""
+                return "fout", "nog geen enkele back-up", "Klik op 💾 Back-up → Nu maken."
             age = time.time() - L[0]["ts"]
             txt = f"laatste {time.strftime('%d/%m %H:%M', time.localtime(L[0]['ts']))} ({L[0]['grootte'] / 1e6:.1f} MB{', versleuteld' if L[0]['versleuteld'] else ''}), {len(L)} bewaard"
             txt += "; alleen lokaal (zelfde schijf!)" if not (COPY or SCP) else ""

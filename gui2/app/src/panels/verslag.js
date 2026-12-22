@@ -127,7 +127,7 @@ export default async function verslag(params, ctx) {
         h('.bt', ond,
           it.fix ? h('button.mini', { type: 'button', onclick: () => fixDialoog(cat, it, () => na(300)) }, '🔧 Fix') : null,
           h('button.mini', { type: 'button', title: 'Vals alarm / dit is normaal: het verslag leert dit', onclick: () => normaalDialoog(cat, it, el, () => na(500)) }, '🧠 Normaal'),
-          h('button.mini.g', { type: 'button', title: 'Goedkeuren: wissen en niet meer meenemen tot Clear all', onclick: () => goedkeuren(cat, it, el) }, '✓ OK'),
+          h('button.mini.g', { type: 'button', title: 'Goedkeuren: wissen en niet meer meenemen tot je alles wist', onclick: () => goedkeuren(cat, it, el) }, '✓ OK'),
           h('button.mini.x', { type: 'button', title: 'Opgelost, wissen', 'aria-label': 'Wissen: ' + it.titel, onclick: () => wis(cat, it, el) }, '✕'))));
     return el;
   }
@@ -338,9 +338,9 @@ export default async function verslag(params, ctx) {
           for (let i = 0; i < 4; i++) setTimeout(() => fx.bolt(Math.random() * innerWidth, innerHeight * (.3 + Math.random() * .5)), i * 120);
           fx.flits('radial-gradient(circle at 50% 40%,rgba(255,150,40,.55),transparent 70%)'); fx.schud();
           try { await post('/api/clearall'); toast('Alles gewist — nieuwe analyse gestart'); store.set({ run: { ...store.state.run, bezig: true, fase: 'start', sinds: Math.floor(Date.now() / 1000) } }); }
-          catch (x2) { toast('Clear all mislukt: ' + x2.message, 'err'); }
+          catch (x2) { toast('Alles wissen mislukt: ' + x2.message, 'err'); }
           na(900);
-        } }, '💣 Clear all'),
+        } }, '💣 Alles wissen'),
         h('a.btn.alt', { href: '#chat' }, '💬 Chat'),
         h('a.btn.alt', { href: '#normaal', title: 'Wat het verslag geleerd heeft (🧠 Normaal en ✓ OK)' }, '🧠 Geleerd'))),
     h('.kpis', { style: { marginBottom: '12px' } }, kItems, kHoog, kActie, kNieuw, kRun),
@@ -417,7 +417,7 @@ export async function normaalDialoog(cat, it, el, klaar) {
   } }, '🧠 Opslaan');
   body.replaceChildren(
     h('p.hl', { style: { margin: '0 0 2px', fontWeight: 600 } }, j.titel),
-    h('p.dim', { style: { margin: '0 0 8px', fontSize: '11px', overflowWrap: 'anywhere' } }, j.sleutel),
+    h('p.dim', { style: { margin: '0 0 8px', fontSize: 'max(11px,var(--klein))', overflowWrap: 'anywhere' } }, j.sleutel),
     h('.muted.klein-kop', 'Voor wat geldt dit?'), ...opts,
     h('.muted.klein-kop', 'Reden (de AI leert hiervan)'), reden,
     h('.muted.klein-kop', 'Wat moet er gebeuren?'), actie,

@@ -122,7 +122,7 @@ def rooktest(basis, host=None, wacht_s=60, v2=False, v5=False, v6=False, v7=Fals
         bev = json.loads(body or b"{}")
     except ValueError:
         bev = {}
-    stap("beveiligingslaag actief (ext40)", code == 200 and bev.get("actief") is True, bev if code == 200 else code)
+    stap("beveiligingslaag actief", code == 200 and bev.get("actief") is True, bev if code == 200 else code)
     code, _, _ = _vraag(basis + "/api/inzicht/ping", koppen=zelfde)
     stap("Inzicht-API antwoordt", code == 200, code)
     code, _, body = _vraag(basis + "/api/schrijflog?n=20", koppen=zelfde)
@@ -312,7 +312,7 @@ def _v8(basis, host, zelfde, stap):
         modus = (json.loads(body or b"{}").get("wan") or {}).get("modus")
     except (ValueError, AttributeError):
         modus = None
-    stap("/api/beveiliging toont WEB_WAN (ext48)", code == 200 and modus in ("lezen", "app", "open"), modus or code)
+    stap("/api/beveiliging toont WEB_WAN", code == 200 and modus in ("lezen", "app", "open"), modus or code)
     buiten = dict(zelfde, **{"CF-Connecting-IP": "203.0.113.48", "CF-Ray": "rooktest-ext48"})
     code, _, _ = _vraag(basis + "/api/state", koppen=buiten)
     if modus == "app":

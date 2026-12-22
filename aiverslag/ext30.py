@@ -183,7 +183,7 @@ def routes(app, guard):
             c = collect.db()
             try: st = json.loads(collect.getmeta(c, "dom_state") or "{}")
             finally: c.close()
-            if not st.get("ts"): return "let op", "nog niet gecontroleerd (gebeurt bij de volgende analyse)", ""
+            if not st.get("ts"): return ext19.LATER, "nog niet gecontroleerd (gebeurt bij de volgende analyse)", ""
             bad = [h for d in DOMS for h, r in (st.get(d) or {}).get("tls", {}).items() if r.get("ok") is False]
             return ("let op" if bad else "ok"), f"{', '.join(DOMS)}: laatste controle {time.strftime('%d/%m %H:%M', time.localtime(st['ts']))}" + \
                    (f"; probleem met: {', '.join(bad[:5])}" if bad else ""), ""

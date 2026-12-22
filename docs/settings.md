@@ -80,7 +80,7 @@
 | `AI_BREKER_TTL_S` | number (s) | `900` | This long the web service, worker and briefing skip the model after a failed probe or a CUDA error; after that the first one that needs it probes again (one process at a time). The hourly run always probes at its start. |
 | `AI_PROBE_S` | number (s) | `60` | Time limit of the AI watchdog's probe: a small question to the large model (with the real num_ctx), plus /api/version and /api/ps. No answer within this time = the model does not answer. |
 | `AI_MIN_TPS` | decimal (tok/s) | `8` | Slower than this many tokens per second in the probe = 'too slow' (or 'runs on the CPU' when the model is also not fully in GPU memory): the AI watchdog switches the model off. 0 = do not check the speed. |
-| `AI_MIN_VRAM_PCT` | number (%) | `90` | If less of the model is in GPU memory (/api/ps), it runs partly on the CPU: only a warning in the Roadmap, except together with a too low speed (AI_MIN_TPS). |
+| `AI_MIN_VRAM_PCT` | number (%) | `90` | If less of the model is in GPU memory (/api/ps), it runs partly on the CPU: only a warning in Task management, except together with a too low speed (AI_MIN_TPS). |
 | `AI_MELD` | on/off | `1` | The AI watchdog notifies via ntfy, Telegram and webhook when the model drops out (with the reason), once as a reminder and when it is back. 0 = only in Task manager. With an active alert policy for this source, ext59 takes over sending (V5_MB_OVERNAME). |
 | `AI_MELD_HERINNER_U` | number (h) | `12` | One reminder if the AI model is still off after this many hours. 0 = no reminder. |
 | `AI_MELD_PUSH` | on/off | `1` | Alerts of the AI watchdog and the disk watchdog also as push notifications to the devices subscribed in 🔔 Notifications, next to ntfy/Telegram/webhook. 0 = not (ext60). |
@@ -274,7 +274,7 @@
 | `V4_INTEL` | on/off | `1` | Synchronise threat feeds (KEV, abuse.ch, OpenPhish, Spamhaus, HIBP …) and look them up in the evidence model. 0 = download nothing more; the v4 detections and AI prompts still use what is already in intel.db. |
 | `V4_FEED_*` | on/off | `1` | One threat feed on/off; 0 = no longer synchronise (what is already in intel.db keeps counting). * = KEV, EXPLOITDB, URLHAUS, THREATFOX, FEODO, OPENPHISH, PHISHINGARMY, DROP, ET, TOR, HIBP or SSLBL. |
 | `V4_URL_*` | url | `<built-in URL of that feed>` | Another download URL for one feed, with the same format; empty = the built-in source. * = KEV, EXPLOITDB, URLHAUS, THREATFOX, FEODO, OPENPHISH, PHISHINGARMY, DROP, ET, TOR, HIBP or SSLBL (EPSS: see V4_URL_EPSS). |
-| `V4_BEWAAR_*` | decimal (d) | `<THREATFOX 30, OPENPHISH 14, andere 0>` | Days an IOC stays after it disappeared from the feed; 0 = replace everything at every sync. * = URLHAUS, THREATFOX, FEODO, OPENPHISH, PHISHINGARMY, ET, TOR or SSLBL (network blocks, such as DROP, are always replaced). |
+| `V4_BEWAAR_*` | decimal (d) | `<THREATFOX 30, OPENPHISH 14, others 0>` | Days an IOC stays after it disappeared from the feed; 0 = replace everything at every sync. * = URLHAUS, THREATFOX, FEODO, OPENPHISH, PHISHINGARMY, ET, TOR or SSLBL (network blocks, such as DROP, are always replaced). |
 | `V4_INTEL_FACTOR` | decimal | `1` | Multiplies the update interval of every feed (6 h to 7 d, fixed per feed): 2 = half as often, 0.5 = twice as often, 0 = every round. After a failed download a separate, shorter waiting time applies. |
 | `V4_INTEL_MAX_S` | number (s) | `240` | Time budget for one synchronisation round of the feeds; what is still due after that moves to the next round of the 10-minute task. |
 | `V4_INTEL_FEED_MAX_S` | number (s) | `180` | Maximum duration of the download of one feed; longer = aborted as an error (the previous data stays, a new attempt follows later). |
@@ -530,7 +530,7 @@
 | Setting | Type | Default | Explanation |
 |---|---|---|---|
 | `V5_NETWERK` | on/off | `1` | Main switch for switch and AP. 0 = no reads, no network detections, no place in the device map, no cable test and no blocking in Omada. Only does something if V5_SWITCHES or V5_OMADA_URL is filled in. |
-| `V5_SWITCH_INTERVAL_S` | number (s) | `<V5_NETWERK_INTERVAL_S of 300>` | Time between two reads of the switches and the Omada controller, at least 60 s. Takes precedence over V5_NETWERK_INTERVAL_S. The worker runs every 5 min, so lower than 300 helps little. |
+| `V5_SWITCH_INTERVAL_S` | number (s) | `<V5_NETWERK_INTERVAL_S or 300>` | Time between two reads of the switches and the Omada controller, at least 60 s. Takes precedence over V5_NETWERK_INTERVAL_S. The worker runs every 5 min, so lower than 300 helps little. |
 | `V5_NETWERK_INTERVAL_S` | number (s) | `300` | Second name for the read interval of switches and controller (at least 60 s); only applies if V5_SWITCH_INTERVAL_S is empty. |
 | `V5_NETWERK_DETECTIES` | on/off | `1` | Detections from the physical layer for the evidence model (port without link, PoE, rogue AP, VLAN mismatch, loop …), after every read and in the 10-minute task. 0 = read, but no detections. |
 | `V5_NETWERK_METING_D` | number (d) | `14` | How many days the measurements per switch port (link, errors, PoE) are kept, for the detections, the 24-hour counters and the port detail. 0 = don't clean up. |
@@ -560,7 +560,7 @@
 | `V5_OMADA_SCHRIJF_CLIENT_ID` | text · secret | `—` | Client id of a separate Open API app with write permission, only used for blocking. Only works together with its secret; otherwise the report blocks via the read app. |
 | `V5_OMADA_SCHRIJF_CLIENT_SECRET` | text · secret | `—` | Secret of that separate write app (together with V5_OMADA_SCHRIJF_CLIENT_ID). This keeps the token of every ordinary read read-only. |
 
-## Uptime: monitors, availability and alerts (ext53)
+## Uptime: monitors, availability and alerts
 
 | Setting | Type | Default | Explanation |
 |---|---|---|---|
@@ -587,7 +587,7 @@
 | `V5_BEWAKING_SAMEN_S` | number (s) | `120` | Monitors that go down within this many seconds of each other belong to one outage (host, VLAN, power) and become one notification. 0 = off (ext63). |
 | `V5_BEWAKING_SAMEN_N` | number | `3` | From this many monitors down at the same time: one notification 'n devices down at the same time' instead of one per device (ext63). |
 
-## Performance: CPU, memory, disk and ports of your devices, SNMP and thresholds (ext54)
+## Performance: CPU, memory, disk and ports of your devices, SNMP and thresholds
 
 | Setting | Type | Default | Explanation |
 |---|---|---|---|
@@ -619,7 +619,7 @@
 | `V5_SNMP_TIMEOUT_S` | decimal (s) | `2.0` | How long to wait for one SNMP answer (0.5 to 10 s); each request is retried once. |
 | `V5_SNMP_MAX_POORTEN` | number | `128` | At most this many ports per SNMP device (lo, veth, docker and bridges don't count); at most 512 across all devices together. |
 
-## Discovery, roles and map (ext55)
+## Discovery, roles and map
 
 | Setting | Type | Default | Explanation |
 |---|---|---|---|
@@ -627,11 +627,11 @@
 | `V5_ONTDEK_INTERVAL_S` | number (s) | `900` | Time between two discovery rounds in the worker (300 to 86400 s). 'Discover now' in 🗺️ Map can run at most once per 10 min. |
 | `V5_ONTDEK_ACTIEF` | text | `eigen` | Range of the active network scan: own (the networks of this server), off, or a comma list of CIDRs or VLAN numbers. The scan is not in this version: shown only; off also refuses 'Scan now'. |
 | `V5_ONTDEK_BEWAAK_ROLLEN` | list | `server,nas,camera` | Roles monitored by default (from confidence 0.6), with monitors according to the role (ping, SSH, SMB, HTTPS, RTSP, IPP); new ones only if the device was seen in the last 24 h. On or off per device in 🗺️ Map; not automatic for a changing MAC address. |
-| `V5_ONTDEK_MAX_MON` | number | `60` | At most this many role monitors in monitoring (0 to 300); whatever exceeds it is listed as 'not created' in the Roadmap (phase U). 0 = no role monitors. |
+| `V5_ONTDEK_MAX_MON` | number | `60` | At most this many role monitors in monitoring (0 to 300); whatever exceeds it is not created. 0 = no role monitors. |
 | `V5_ONTDEK_VERGEET_D` | number (d) | `180` | A device not seen for this many days disappears from the inventory (7 to 3650); a device with a changing MAC address already after 14 days, unless you gave it a role, name, choice or note. |
 | `V5_KAART_GROEP_N` | number | `25` | More than this many loose devices in one network are grouped per role on the map (5 to 500); devices with a changing MAC address are always together in one group. |
 
-## Configuration management: versions, diffs and rules (ext56)
+## Configuration management: versions, diffs and rules
 
 | Setting | Type | Default | Explanation |
 |---|---|---|---|
@@ -652,7 +652,7 @@
 | `OPN_KEY_CONFIG` | text · secret | `—` | Optional separate OPNsense API key (key) for downloading config.xml, with only the privileges 'Diagnostics: Configuration History' and 'System: Deny config write'. Empty = OPN_KEY. |
 | `OPN_SECRET_CONFIG` | text · secret | `—` | Secret half for OPN_KEY_CONFIG; only used together with OPN_KEY_CONFIG (otherwise OPN_KEY and OPN_SECRET). |
 
-## IP analysis: logins and connections per IP, CSV (ext57)
+## IP analysis: logins and connections per IP, CSV
 
 | Setting | Type | Default | Explanation |
 |---|---|---|---|
@@ -666,7 +666,7 @@
 | `V5_ANALYSE_TIJD_S` | number (s) | `10` | How long one query of 🔎 IP analysis (list, summary, graph) may take (2 to 60 s); after that it asks for a shorter period or a filter. |
 | `V5_ANALYSE_CSV_MAX` | number | `100000` | At most this many rows in a CSV from 🔎 IP analysis (1000 to 1000000); after that a final line 'truncated'. With V5_EXPORT_ALLEEN_LAN=1 only from your own network. |
 
-## Alert policy: escalation, schedules, e-mail, syslog rules and SNMP traps (ext59)
+## Alert policy: escalation, schedules, e-mail, syslog rules and SNMP traps
 
 | Setting | Type | Default | Explanation |
 |---|---|---|---|
@@ -678,7 +678,7 @@
 | `V5_MB_MAX_UUR` | number (per hour) | `6` | Ceiling per channel per hour (1 to 200). For a taken-over source the strictest of this ceiling and the source's own applies (e.g. V5_BEWAKING_MELD_UUR). |
 | `V5_MB_APP_DAG` | number (per 24 h) | `3` | Ceiling for the loud app channel (alarm in the Android app) per 24 h (0 to 50); 0 = app channel off. |
 | `V5_MB_HEROPEN_MIN` | number (min) | `15` | If a problem returns within this many minutes after being resolved (0 to 240), the same notification reopens and no new message follows; the resolved message waits that long. |
-| `V5_MB_TZ` | text | `Europe/Brussels` | Time zone (IANA name) of the quiet and maintenance schedules. Invalid = Europe/Brussels, with a note in the Roadmap. |
+| `V5_MB_TZ` | text | `<TZ>` | Time zone (IANA name) of the quiet and maintenance schedules. Empty or invalid = TZ, and without TZ the time zone of the system. |
 | `V5_MB_VOORLOOP_S` | number (s) | `300` | This many seconds earlier (0 to 600) a maintenance schedule puts the affected monitors into maintenance. |
 | `V5_MB_LINK` | url | `<WEB_URL>` | Address of the report in the messages (link to the notification) and for the ntfy button. Empty and no WEB_URL = no link lines and no ntfy buttons. |
 | `V5_MB_NTFY_KNOPPEN` | choice | `auto` | ntfy button 🔕 1 h quiet (one-time code). auto = only if NTFY_URL points to a private address or NTFY_TOKEN is set; on; off. Acknowledging only works via the app, web push or the GUI. Choices: auto, aan, uit. |
@@ -715,7 +715,7 @@
 | `V5_MF_ACTIE` | on/off | `0` | 1 = a new item with severity high but without 'action needed' goes into the summary instead of right away; high with action needed stays immediate (ext62). *(only 1 = on)* |
 | `V5_MF_BEWAAR_D` | number (days) | `30` | How long the notification filter's list is kept (7 to 365 days) (ext62). |
 
-## About & updates: version, self-update, ClusterForge, Buy Me a Coffee (ext64)
+## About & updates: version, self-update, ClusterForge, Buy Me a Coffee
 
 | Setting | Type | Default | Explanation |
 |---|---|---|---|
@@ -772,7 +772,7 @@
 | `AIV_ENV` | path · internal | `/etc/aiverslag.env` | Path of the settings file itself; only useful as an environment variable (installer, tests), not in the file. |
 | `AIV_NGINX` | path · internal | `/etc/nginx` | Folder of the nginx configuration; server_name lines of the AI report site count as allowed host names. Set by installer and tests. |
 | `AIV_SYSTEMCTL` | text · internal | `systemctl` | Command the web service and worker use to start or query the systemd services; test hook. |
-| `AIV_GH_STAAT` | path · internal | `/var/lib/aiverslag-github` | State folder of github_sync.sh (laatste.json); the Roadmap and the self-test read the latest snapshot from it if the service user may read the folder. Set by tests. |
+| `AIV_GH_STAAT` | path · internal | `/var/lib/aiverslag-github` | State folder of github_sync.sh (laatste.json), a script for the development server. Set by tests. |
 | `AIV_TIJDENS_INSTALLATIE` | on/off · internal | `0` | 1 = the smoke test runs during an installation (set by the ext59 installer): the notification watcher is stopped then, so --v14 also accepts 'old'. Not in the env file. *(only 1 = on)* |
 | `AIV_SS` | text · internal | `ss` | Command the notification watcher (ext59) uses to check who already uses UDP port 162 (ss -lunp); test hook. |
 | `AIV_SYSTEMD` | path · internal | `/etc/systemd/system` | Folder checked (besides /lib and /usr/lib/systemd/system) for whether a systemd unit exists; test hook. |

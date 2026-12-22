@@ -28,7 +28,7 @@
   };
   const lees = (k, d) => { try { const v = localStorage.getItem(OPSLAG + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
   const bewaar = (k, v) => { try { localStorage.setItem(OPSLAG + k, JSON.stringify(v)); } catch (e) { /* geen opslag */ } };
-  const NIVEAU = { kritiek: ['KRITIEK', 'var(--err)'], verhoogd: ['VERHOOGD', 'var(--mid)'], waakzaam: ['WAAKZAAM', '#cfc77a'], normaal: ['NORMAAL', 'var(--ok)'] };
+  const NIVEAU = { kritiek: ['KRITIEK', 'var(--err)'], verhoogd: ['VERHOOGD', 'var(--mid)'], waakzaam: ['WAAKZAAM', '#cfc77a'], normaal: ['NORMAAL', 'var(--ok)'], onbekend: ['GEEN GEGEVENS', 'var(--muted,#999)'] };
   const CLAIM = { phishing: '🎣 phishing', c2: '📡 C2', download: '☣️ malware', kwetsbaar: '🩹 kwetsbaar', exploit: '💥 exploit', spoofing: '🎭 spoofing',
     lookalike: '👯 lookalike', datalek: '💧 datalek', onversleuteld: '🔓 onversleuteld', mailspoof: '✉️ e-mailspoofing', kev_merk: '🏷️ KEV' };
 

@@ -140,7 +140,7 @@ def t_ipanalyse():
         finally:
             c.close()
     except Exception as ex:
-        return "let op", f"werk.db niet leesbaar ({type(ex).__name__})", "Zie Taakbeheer en Stappenplan › fase X."
+        return "let op", f"werk.db niet leesbaar ({type(ex).__name__})", "Zie Taakbeheer en 🔎 IP-analyse."
     if uv < 9:
         return "let op", f"werk.db zonder migratie 9 (versie {uv})", "Start de werker opnieuw: hij maakt de tabellen aan."
     tel = {}
@@ -159,7 +159,7 @@ def t_ipanalyse():
     if slecht:
         b = slecht[0]
         return "let op", (f"bronnen {txt}; {b['naam']}: {b['status']}" + (f" ({b['fout']})" if b.get("fout") else ""))[:300], \
-            (b.get("tip") or I.BRON_TIP.get(b["id"]) or "Zie Stappenplan › fase X.")
+            (b.get("tip") or I.BRON_TIP.get(b["id"]) or "Zie 🔎 IP-analyse.")
     if not any(b["status"] == "ok" for b in bronnen):
         return "ok", f"nog geen ronde van de verzamelaar (elke {I.interval_min()} min); bronnen {txt}", ""
     return "ok", f"bronnen {txt}", ""
@@ -178,7 +178,7 @@ def routes(app, guard):
     _ST["routes"] = True
     try:
         import ext19
-        naam = "IP-analyse (ext57)"
+        naam = "IP-analyse"
         if not any(n == naam for _, n, _ in ext19.CHECKS):
             ext19.CHECKS.append(("Netwerk", naam, t_ipanalyse))
     except Exception as ex:

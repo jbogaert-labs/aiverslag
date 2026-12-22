@@ -116,9 +116,10 @@ function niveau() {
   const el = $('#level');
   if (!n || !n.niveau) return;
   el.className = 'level ' + n.niveau;
-  el.querySelector('span').textContent = n.niveau;
+  const naam = n.niveau === 'onbekend' ? 'geen gegevens' : n.niveau;       // nog niets gekoppeld of gemeten: grijs, nooit groen
+  el.querySelector('span').textContent = naam;
   el.title = 'Dreigingsniveau: ' + (n.redenen || []).join(' · ');
-  el.setAttribute('aria-label', 'Dreigingsniveau ' + n.niveau + ((n.redenen || []).length ? ': ' + n.redenen.join(', ') : ''));
+  el.setAttribute('aria-label', 'Dreigingsniveau ' + naam + ((n.redenen || []).length ? ': ' + n.redenen.join(', ') : ''));
   zetBadge('incidenten', n.incidenten || 0);
 }
 

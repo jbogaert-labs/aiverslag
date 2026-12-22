@@ -157,7 +157,7 @@ export default async function netwerk(params, ctx) {
         h('span.t', dagTijd(e.ts)), h('br'), e.tekst)))) : null,
       h('.muted.klein-kop', { style: { marginTop: '12px' } }, 'poortkaart (jouw koppeling)'),
       h('.row', rol, toestel), h('.row', { style: { marginTop: '6px' } }, naam, notitie),
-      h('p.muted', { style: { fontSize: '11.5px' } }, 'Een Easy Smart-switch toont niet wélk toestel op een poort zit. Met deze koppeling weet het verslag het wel: "poort 2 zonder link" bevestigt dan dat dat toestel uit is, en een link op een poort zonder koppeling wordt gemeld.'),
+      h('p.muted', { style: { fontSize: 'max(11.5px,var(--klein))' } }, 'Een Easy Smart-switch toont niet wélk toestel op een poort zit. Met deze koppeling weet het verslag het wel: "poort 2 zonder link" bevestigt dan dat dat toestel uit is, en een link op een poort zonder koppeling wordt gemeld.'),
       h('.row', { style: { marginTop: '12px', justifyContent: 'flex-end' } }, O.kabeltest !== false && !O.pauze ? h('button.btn.alt', { type: 'button', onclick: kabel }, '🔧 Kabeltest') : null,
         k.rol ? h('button.btn.alt', { type: 'button', onclick: wis }, '🗑 Wis koppeling') : null, h('button.btn.alt', { type: 'button', onclick: () => sluit() }, 'Annuleer'),
         h('button.btn', { type: 'button', onclick: bewaar }, '💾 Koppelen'))), { breed: true });
@@ -176,7 +176,7 @@ export default async function netwerk(params, ctx) {
         s.lus ? tag('lusbeveiliging ' + (s.lus.aan === true ? 'aan' : s.lus.aan === false ? 'UIT' : '?'), s.lus.aan === false ? 'warn' : '') : null,
         s.firmware ? tag('firmware ' + s.firmware) : null),
       s.poe ? h('div', { style: { marginTop: '10px' } }, h('.muted.klein-kop', 'PoE-budget'), h('.progress', h('i', { style: { '--w': Math.min(100, b.pct || 0) + '%', '--col': (b.pct || 0) >= 85 ? 'var(--err)' : 'var(--ok)' } })),
-        h('.muted', { style: { fontSize: '11px', marginTop: '4px' } }, `${W(b.verbruik_w)} van ${W(b.limiet_w)}${b.pct != null ? ' (' + String(b.pct).replace('.', ',') + ' %)' : ''} · melding boven 85 %`),
+        h('.muted', { style: { fontSize: 'max(11px,var(--klein))', marginTop: '4px' } }, `${W(b.verbruik_w)} van ${W(b.limiet_w)}${b.pct != null ? ' (' + String(b.pct).replace('.', ',') + ' %)' : ''} · melding boven 85 %`),
         hbars((s.poorten || []).filter(p => p.poe_w > 0.1).map(p => [(p.kaart?.naam || 'poort ' + p.poort), p.poe_w, 'var(--ai)']), { fmt: v => W(v) })) : null), { cls, foot: voet });
   }
 
@@ -210,7 +210,7 @@ export default async function netwerk(params, ctx) {
       h('.row', tag('OPNsense: ' + ((v.opnsense || []).join(', ') || '—')), ...Object.entries(v.switches || {}).map(([n, l]) => tag(n + ': ' + l.join(', ')))),
       ver.length ? h('ul.lst', { style: { marginTop: '8px' } }, ver.map(x => h('li', dot(x.info ? 'off' : 'mid'), h('.g', h('b', { style: { fontWeight: 400, whiteSpace: 'normal' } }, x.tekst)))))
         : h('p.muted', { style: { fontSize: '12px' } }, v.fout ? 'Vergelijking mislukt: ' + v.fout : 'Geen verschillen gevonden (of nog geen switch met 802.1Q uitgelezen).'),
-      h('p.muted', { style: { fontSize: '11px' } }, 'De VLAN-rollen komen uit 🧱 VLAN-beleid; de VLAN-tags uit OPNsense. Markeer de poort naar de firewall als "uplink" in de poortkaart, dan wordt ook gecontroleerd of ze alle VLAN\'s getagd draagt.')),
+      h('p.muted', { style: { fontSize: 'max(11px,var(--klein))' } }, 'De VLAN-rollen komen uit 🧱 VLAN-beleid; de VLAN-tags uit OPNsense. Markeer de poort naar de firewall als "uplink" in de poortkaart, dan wordt ook gecontroleerd of ze alle VLAN\'s getagd draagt.')),
       { cls: 's12' });
   }
 
@@ -284,7 +284,7 @@ export default async function netwerk(params, ctx) {
         O.pauze ? callout('mid', 'Gepauzeerd tot ' + dagTijd(O.pauze.tot) + (O.pauze.reden ? ' — ' + O.pauze.reden : '')) : null,
         h('.row', { style: { marginTop: '8px' } }, pauze, h('button.btn.alt', { type: 'button', onclick: () => zetPauze(Number(pauze.value)) }, '⏸ Pauzeer'),
           O.pauze ? h('button.btn.alt', { type: 'button', onclick: () => zetPauze(0) }, '▶ Hervat') : null, O.actief ? h('button.btn', { type: 'button', onclick: nuLezen }, '↻ Nu lezen') : null),
-        h('p.muted', { style: { fontSize: '11.5px' } }, 'Pauzeer als je zelf in de webinterface van de switch wilt werken: een Easy Smart-switch laat maar een paar sessies tegelijk toe.')), { cls: 's6' }),
+        h('p.muted', { style: { fontSize: 'max(11.5px,var(--klein))' } }, 'Pauzeer als je zelf in de webinterface van de switch wilt werken: een Easy Smart-switch laat maar een paar sessies tegelijk toe.')), { cls: 's6' }),
       card('switches', (O.switches || []).length ? h('ul.lst', O.switches.map(s => h('li', dot(s.config_fout ? 'err' : s.status === 'ok' ? 'ok' : 'mid'), h('.g', h('b', s.naam + ' · ' + s.host),
         h('span', s.config_fout || s.fout || (s.ts ? 'gelezen ' + rel(s.ts) : 'nog niet gelezen'))), stTag(s.config_fout ? 'fout' : s.status))))
         : h('p.muted', 'Geen switch ingesteld (V5_SWITCHES).'), { cls: 's6' }),
@@ -294,7 +294,7 @@ export default async function netwerk(params, ctx) {
           ['schrijven', om.schrijf ? 'AAN (V5_OMADA_SCHRIJF=1): blokkeren kan, met bevestiging' + (om.schrijf_app ? ', via een aparte app met schrijfrecht' : ' — liefst met een aparte app (V5_OMADA_SCHRIJF_CLIENT_ID/_SECRET), zodat het leestoken alleen-lezen blijft') : 'uit (alleen lezen)']].filter(x => x[1]).flatMap(([k, v]) => [h('dt', k), h('dd', String(v))])),
         om.fout ? callout(om.status === 'certificaat' ? 'err' : 'mid', { style: { marginTop: '8px' } }, rich(om.fout)) : null,
         om.fp_nieuw ? h('.row', { style: { marginTop: '8px' } }, h('button.btn', { type: 'button', onclick: () => pin(om.fp_nieuw) }, '📌 Nieuwe vingerafdruk bevestigen')) : null,
-        Object.keys(om.werkt || {}).length ? h('p.muted', { style: { fontSize: '11px' } }, 'Eindpunten: ' + Object.entries(om.werkt).map(([k, v]) => `${k} ${v === false ? '✗' : '✓'}`).join(' · ')) : null), { cls: 's6' }),
+        Object.keys(om.werkt || {}).length ? h('p.muted', { style: { fontSize: 'max(11px,var(--klein))' } }, 'Eindpunten: ' + Object.entries(om.werkt).map(([k, v]) => `${k} ${v === false ? '✗' : '✓'}`).join(' · ')) : null), { cls: 's6' }),
       card('wat je instelt', h('ol.steps', [['Omada (Docker)', 'Global View › Settings › Platform Integration › Open API › Add New App: Client-modus, een rol met alleen leesrechten → V5_OMADA_URL=https://<docker-host>:8043, V5_OMADA_CLIENT_ID, V5_OMADA_CLIENT_SECRET (en eventueel V5_OMADA_ID = omadacId, V5_OMADA_SITE).'],
         ['Switch', 'vast IP voor de TL-SG116E (en straks de TL-SG1016PE): V5_SWITCHES=TL-SG116E@192.168.x.y,TL-SG1016PE@192.168.x.z en V5_SWITCH_PASS=<admin-wachtwoord> (nooit in V5_SWITCHES zelf). HTTP zonder TLS: alleen privé-adressen. De kabeltest (de enige handeling die meer doet dan lezen) zet je uit met V5_SWITCH_KABELTEST=0.'],
         ['Poortkaart', 'klik op elke poort met link (Switches) en kies het toestel; de poort naar OPNsense krijgt de rol "uplink", die naar de EAP650 "access point".'],

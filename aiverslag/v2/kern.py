@@ -5,7 +5,7 @@ import os, re, sys, json, math, time, fcntl, sqlite3, ipaddress, contextlib
 from collections import Counter
 
 APPVERSIE = "67.0"                     # ext42–ext44: export/bijsturing, AI-analist, inspecteur · ext45 switch/AP · ext46 Android · ext47 afronding · ext48 toegang van buitenaf, AI-pijplijn · ext49 onderhoud en bewaking · ext50 verdieping · ext51 lessen uit de export · ext52 naspeeltests en consolidatie · ext53 bewaking (WhatsUp Gold fase 1) · ext54 prestaties (fase 2) · ext55 ontdekking, rollen en kaart (fase 3), AI-wachter · ext56 configuratiebeheer (fase 4) · ext57 IP-analyse (aanmeldingen en verbindingen) · ext58 minder vals alarm (beheertoestellen, HA-VIP's, verhaalcontrole) · ext59 meldingsbeleid en passieve monitors · ext60 derde nazicht (claims, CDN-lijsten, kortere AI-stappen, schijfwachter) · ext61 toegang na Authentik, vlotte herstart · ext62 rustige meldingen (meldfilter) · ext63 minder troep (tegelijk plat, al lang plat, geleerde ruis) · ext64 klaar voor publiek (Over & updates, EN/NL) · ext66 🔄 Updates en 🐞 Crashrapporten · ext67 schakelaar V1/V2
-SCHEMAVERSIE = 3
+SCHEMAVERSIE = 4
 
 BASE = os.environ.get("AIV_DIR", "/opt/aiverslag")
 ENVBESTAND = os.environ.get("AIV_ENV", "/etc/aiverslag.env")
@@ -205,6 +205,7 @@ CREATE TABLE IF NOT EXISTS dns_dag(dag TEXT, dev TEXT, n INTEGER DEFAULT 0, nx I
 CREATE TABLE IF NOT EXISTS fw_log(uur INTEGER, src TEXT, dst TEXT, dport INTEGER, proto TEXT, actie TEXT, richting TEXT, intf TEXT, label TEXT,
   n INTEGER DEFAULT 0, eerst INTEGER, laatst INTEGER, PRIMARY KEY(uur, src, dst, dport, proto, actie)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS fw_log_src ON fw_log(src, uur);
+CREATE INDEX IF NOT EXISTS fw_log_laatst ON fw_log(laatst);
 CREATE TABLE IF NOT EXISTS cs_alert(id TEXT PRIMARY KEY, ts INTEGER, scenario TEXT, ip TEXT, land TEXT, asn TEXT, n INTEGER, beslissing TEXT,
   eigen INTEGER DEFAULT 0, bericht TEXT);
 CREATE INDEX IF NOT EXISTS cs_alert_ip ON cs_alert(ip);

@@ -20,11 +20,12 @@
 #   --forceer            update even if files of the application were changed locally
 #   --snel               update without the slow tests
 #   --host=name          the DNS name you will open it with (WEB_HOSTS and the certificate)
-#   --login              new install: create a web login (user admin, random password in /root/aiverslag-login.txt)
+#   --login              create a web login when there is none (user admin, random password in /root/aiverslag-login.txt)
+#   --uninstall          remove AI-verslag and all its data (asks first; add --keep-data to keep data and settings)
 #   --yes                answer every question with its default (same as NONINTERACTIVE=1)
 #
 # Environment variables:
-#   AIVERSLAG_VERSION    a release tag such as v1.4.0 (default: the latest release)
+#   AIVERSLAG_VERSION    a release tag, v1.2.3 (default: the latest release)
 #   AIV_TAAL             language of a new install: en or nl (default: ask; Enter = en, or nl with a Dutch system language)
 #   AIV_LOGIN            1: web login on a new install; 0: none (default: ask, Enter = create the login)
 #   AIV_NGINX            0: no nginx/HTTPS (the web service listens on 127.0.0.1:8088 only)
@@ -196,7 +197,7 @@ port_taken_by_other() {
 
 main() {
   local repo=${AIVERSLAG_REPO:-jbogaert-labs/aiverslag} version=${AIVERSLAG_VERSION:-latest}
-  local new_install=0 pass=() info_only=0 login=${AIV_LOGIN:-} taal=${AIV_TAAL:-} nginx=${AIV_NGINX:-1}
+  local new_install=0 uninstall=0 pass=() info_only=0 login=${AIV_LOGIN:-} taal=${AIV_TAAL:-} nginx=${AIV_NGINX:-1}
   local ollama_local=${AIV_OLLAMA:-0} ollama_url=${OLLAMA:-} host="" opn_url=${OPN_URL:-} opn_key=${OPN_KEY:-}
   local opn_secret=${OPN_SECRET:-} base tmpdir arg sys_lang
 
@@ -206,6 +207,8 @@ main() {
       --forceer | --snel) pass+=("$arg") ;;
       --host=*) host=${arg#--host=}; pass+=("$arg") ;;
       --login) login=1 ;;
+      --uninstall) info_only=1; uninstall=1; pass+=("$arg") ;;
+      --keep-data) pass+=("$arg") ;;
       --yes) export NONINTERACTIVE=1 ;;
       -h | --help)
         sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]:-/dev/null}" 2>/dev/null | sed 's/^# \{0,1\}//; /^set -euo/d' ||
@@ -215,6 +218,9 @@ main() {
       *) die "unknown option: $arg (see the top of install.sh or $DOCS_URL)" ;;
     esac
   done
+
+  # an uninstall asks its own question; --yes answers it
+  if [ "$uninstall" = 1 ] && [ "${NONINTERACTIVE:-0}" = 1 ]; then pass+=(--yes); fi
 
   command -v curl >/dev/null 2>&1 || die "curl is needed (apt-get install curl)."
   command -v sha256sum >/dev/null 2>&1 || die "sha256sum is needed (coreutils)."
@@ -302,20 +308,23 @@ main() {
 
   local envs=()
   if [ "$new_install" = 1 ] && [ "$info_only" = 0 ]; then
-    envs=("AIV_TAAL=$taal" "AIV_LOGIN=$login" "AIV_NGINX=$nginx" "AIV_OLLAMA=$ollama_local")
+    # The answers go through a file only root and you can read, not through the command line (visible to every local user).
+    (umask 077; printf 'OPN_URL=%s\nOPN_KEY=%s\nOPN_SECRET=%s\nOLLAMA=%s\n' "$opn_url" "$opn_key" "$opn_secret" "$ollama_url" >"$tmpdir/answers")
+    envs=("AIV_TAAL=$taal" "AIV_LOGIN=$login" "AIV_NGINX=$nginx" "AIV_OLLAMA=$ollama_local" "AIV_ANTWOORDEN=$tmpdir/answers")
+  elif [ "$info_only" = 0 ] && [ "$login" = 1 ]; then
+    envs=("AIV_LOGIN=1")                 # an update adds the login when there is none
   fi
   say "Running the installer${pass[*]:+ (${pass[*]})}"
   # The installer is not piped: its own Ctrl+C handling and the detached update keep working.
   as_root env "${envs[@]}" bash "$KEEP_DIR/aiverslag_install.sh" "${pass[@]}" </dev/null || die "the installer stopped (see above)."
 
+  [ "$uninstall" = 0 ] || return 0
   if [ "$new_install" = 1 ] && [ "$info_only" = 0 ] && as_root test -e "$ENVF"; then
-    local changed=0
-    if [ -n "$opn_url" ]; then
-      env_set OPN_URL "$opn_url"; changed=1
-      [ -z "$opn_key" ] || env_set OPN_KEY "$opn_key"
-      [ -z "$opn_secret" ] || env_set OPN_SECRET "$opn_secret"
-    fi
-    if [ -n "$ollama_url" ]; then env_set OLLAMA "$ollama_url"; changed=1; fi
+    # The installer writes the answers itself; an older release (AIVERSLAG_VERSION) does not, then it happens here.
+    local changed=0 key value
+    while IFS='=' read -r key value; do
+      if [ -n "$value" ] && ! as_root grep -qxF "$key=$value" "$ENVF"; then env_set "$key" "$value"; changed=1; fi
+    done <"$tmpdir/answers"
     if [ "$changed" = 1 ]; then
       say "Saved your answers in $ENVF"
       as_root systemctl restart aiverslag-web.service || warn "restarting aiverslag-web failed (journalctl -u aiverslag-web)"

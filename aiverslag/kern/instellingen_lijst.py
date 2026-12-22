@@ -22,13 +22,13 @@ GROEPEN = [("opnsense", "OPNsense: API, sleutels, aliassen en logs"), ("ai", "AI
            ("meldingen", "Meldingen en rapporten: push, ntfy, Telegram, webhook"), ("web", "Webdienst en beveiliging"),
            ("app", "Android-app en koppeling"), ("export", "Export en bijsturing (V5)"), ("analist", "AI-analist, bronnen en verrijking (V5)"),
            ("pcap", "Packet capture (V5)"), ("inspecteur", "Inspecteur (V5)"), ("netwerk", "Switch en AP (V5)"),
-           ("bewaking", "Bewaking: monitors, beschikbaarheid en meldingen (ext53)"),
-           ("prestaties", "Prestaties: cpu, geheugen, schijf en poorten van je toestellen, SNMP en drempels (ext54)"),
-           ("ontdekking", "Ontdekking, rollen en kaart (ext55)"),
-           ("configuratie", "Configuratiebeheer: versies, verschillen en regels (ext56)"),
-           ("ipanalyse", "IP-analyse: aanmeldingen en verbindingen per IP, CSV (ext57)"),
-           ("meldbeleid", "Meldingsbeleid: escalatie, schema's, e-mail, syslogregels en SNMP-traps (ext59)"),
-           ("over", "Over & updates: versie, zelf bijwerken, ClusterForge, Buy Me a Coffee (ext64)"),
+           ("bewaking", "Bewaking: monitors, beschikbaarheid en meldingen"),
+           ("prestaties", "Prestaties: cpu, geheugen, schijf en poorten van je toestellen, SNMP en drempels"),
+           ("ontdekking", "Ontdekking, rollen en kaart"),
+           ("configuratie", "Configuratiebeheer: versies, verschillen en regels"),
+           ("ipanalyse", "IP-analyse: aanmeldingen en verbindingen per IP, CSV"),
+           ("meldbeleid", "Meldingsbeleid: escalatie, schema's, e-mail, syslogregels en SNMP-traps"),
+           ("over", "Over & updates: versie, zelf bijwerken, ClusterForge, Buy Me a Coffee"),
            ("werker", "Werker, wachtrij en metingen (V5)"), ("backup", "Back-ups"), ("systeem", "Paden, dienst en interne hulpvariabelen")]
 # namen die de code leest maar die bewust niet in het register staan (de scanner slaat ze over)
 # ext59: PATH (de regexproef van kern/passief draait in een apart proces met alleen PATH) en de socketactivatie van systemd
@@ -118,7 +118,7 @@ O("AI_WACHTER", "aan", "1", "ai", "AI-wachter (ext55): elke uurrun proeft eerst 
 O("AI_BREKER_TTL_S", "getal", "900", "ai", "Zo lang slaan webdienst, werker en briefing het model over na een mislukte proef of een CUDA-fout; daarna proeft de eerste die het nodig heeft opnieuw (één proces tegelijk). De uurrun proeft altijd bij haar start.", eenheid="s", bereik=(60, 86400))
 O("AI_PROBE_S", "getal", "60", "ai", "Tijdslimiet van de proef van de AI-wachter: een kleine vraag aan het grote model (met de echte num_ctx), plus /api/version en /api/ps. Geen antwoord binnen deze tijd = het model antwoordt niet.", eenheid="s", bereik=(10, 300))
 O("AI_MIN_TPS", "kommagetal", "8", "ai", "Trager dan zoveel tokens per seconde in de proef = 'te traag' (of 'draait op de CPU' als het model ook niet volledig in het GPU-geheugen staat): de AI-wachter zet het model uit. 0 = de snelheid niet nagaan.", eenheid="tok/s", bereik=(0, 1000))
-O("AI_MIN_VRAM_PCT", "getal", "90", "ai", "Staat minder van het model in het GPU-geheugen (/api/ps), dan draait het deels op de CPU: alleen een waarschuwing in het Stappenplan, behalve samen met een te lage snelheid (AI_MIN_TPS).", eenheid="%", bereik=(0, 100))
+O("AI_MIN_VRAM_PCT", "getal", "90", "ai", "Staat minder van het model in het GPU-geheugen (/api/ps), dan draait het deels op de CPU: alleen een waarschuwing in Taakbeheer, behalve samen met een te lage snelheid (AI_MIN_TPS).", eenheid="%", bereik=(0, 100))
 O("AI_MELD", "aan", "1", "ai", "De AI-wachter meldt via ntfy, Telegram en webhook als het model wegvalt (met de reden), één keer ter herinnering en als het terug is. 0 = alleen in Taakbeheer. Met een actief meldingsbeleid voor deze bron neemt ext59 het versturen over (V5_MB_OVERNAME).")
 O("AI_MELD_HERINNER_U", "getal", "12", "ai", "Eén herinnering als het AI-model na zoveel uur nog altijd uit staat. 0 = geen herinnering.", eenheid="u", bereik=(0, 168))
 O("AI_MELD_PUSH", "aan", "1", "ai", "Meldingen van de AI-wachter en de schijfwachter ook als pushmelding naar de toestellen die in 🔔 Meldingen ingeschreven zijn, naast ntfy/Telegram/webhook. 0 = niet (ext60).")
@@ -620,7 +620,7 @@ O("V5_ONTDEK", "aan", "1", "ontdekking", "Hoofdschakelaar van de ontdekking (pan
 O("V5_ONTDEK_INTERVAL_S", "getal", "900", "ontdekking", "Tijd tussen twee rondes van de ontdekking in de werker (300 tot 86400 s). 'Nu ontdekken' in 🗺️ Kaart kan hoogstens één keer per 10 min.", eenheid="s", bereik=(300, 86400))
 O("V5_ONTDEK_ACTIEF", "tekst", "eigen", "ontdekking", "Bereik van de actieve netwerkscan: eigen (de netten van deze server), uit, of een komma-lijst van CIDR's of VLAN-nummers. De scan zit niet in deze versie: alleen getoond; uit weigert ook 'Nu scannen'.")
 O("V5_ONTDEK_BEWAAK_ROLLEN", "lijst", "server,nas,camera", "ontdekking", "Rollen die standaard bewaakt worden (vanaf zekerheid 0,6), met monitors volgens de rol (ping, SSH, SMB, HTTPS, RTSP, IPP); nieuwe alleen als het toestel de laatste 24 u gezien werd. Per toestel aan of uit in 🗺️ Kaart; niet vanzelf voor een wisselend MAC-adres.")
-O("V5_ONTDEK_MAX_MON", "getal", "60", "ontdekking", "Hoogstens zoveel rolmonitors in de bewaking (0 tot 300); wat erboven valt, staat als 'niet gemaakt' in het Stappenplan (fase U). 0 = geen rolmonitors.", bereik=(0, 300))
+O("V5_ONTDEK_MAX_MON", "getal", "60", "ontdekking", "Hoogstens zoveel rolmonitors in de bewaking (0 tot 300); wat erboven valt, wordt niet gemaakt. 0 = geen rolmonitors.", bereik=(0, 300))
 O("V5_ONTDEK_VERGEET_D", "getal", "180", "ontdekking", "Een toestel dat zoveel dagen niet gezien werd, verdwijnt uit de inventaris (7 tot 3650); een toestel met een wisselend MAC-adres al na 14 dagen, tenzij je het een rol, naam, keuze of notitie gaf.", eenheid="d", bereik=(7, 3650))
 O("V5_KAART_GROEP_N", "getal", "25", "ontdekking", "Meer dan zoveel losse toestellen in één net worden op de kaart groepen per rol (5 tot 500); toestellen met een wisselend MAC-adres staan altijd samen in één groep.", bereik=(5, 500))
 
@@ -664,7 +664,7 @@ O("V5_MB_APP_DAG", "getal", "3", "meldbeleid", "Plafond voor het luide kanaal ap
 O("V5_MB_HEROPEN_MIN", "getal", "15", "meldbeleid", "Komt een probleem binnen zoveel minuten na het oplossen terug (0 tot 240), dan gaat dezelfde melding weer open en volgt er geen nieuw bericht; het opgelost-bericht wacht zo lang.", eenheid="min", bereik=(0, 240))
 O("V5_BEWAKING_SAMEN_S", "getal", "120", "bewaking", "Monitors die binnen zoveel seconden na elkaar plat gaan, horen bij één storing (host, VLAN, stroom) en worden één melding. 0 = uit (ext63).", eenheid="s", bereik=(0, 900))
 O("V5_BEWAKING_SAMEN_N", "getal", "3", "bewaking", "Vanaf zoveel monitors tegelijk plat: één melding 'n toestellen tegelijk plat' in plaats van één per toestel (ext63).", bereik=(2, 50))
-O("V5_MB_TZ", "tekst", "Europe/Brussels", "meldbeleid", "Tijdzone (IANA-naam) van de schema's voor stilte en onderhoud. Ongeldig = Europe/Brussels, met een let op in het Stappenplan.")
+O("V5_MB_TZ", "tekst", "<TZ>", "meldbeleid", "Tijdzone (IANA-naam) van de schema's voor stilte en onderhoud. Leeg of ongeldig = TZ, en zonder TZ de tijdzone van het systeem.")
 O("V5_MB_VOORLOOP_S", "getal", "300", "meldbeleid", "Zoveel seconden vroeger (0 tot 600) zet een onderhoudsschema de betrokken monitors van de bewaking op onderhoud.", eenheid="s", bereik=(0, 600))
 O("V5_MB_LINK", "url", "<WEB_URL>", "meldbeleid", "Adres van het verslag in de berichten (link naar de melding) en voor de ntfy-knop. Leeg en geen WEB_URL = geen linkregels en geen ntfy-knoppen.")
 O("V5_MB_NTFY_KNOPPEN", "keuze", "auto", "meldbeleid", "ntfy-knop 🔕 1 u stil (eenmalige code). auto = alleen als NTFY_URL naar een privé-adres wijst of NTFY_TOKEN gezet is; aan; uit. Bevestigen gaat alleen via de app, webpush of de GUI.", keuzes=("auto", "aan", "uit"))
@@ -733,7 +733,7 @@ O("AIV_DIR", "pad", "/opt/aiverslag", "systeem", "Map van de code; alleen voor i
 O("AIV_ENV", "pad", "/etc/aiverslag.env", "systeem", "Pad van het instellingenbestand zelf; alleen zinvol als omgevingsvariabele (installer, tests), niet in het bestand.", intern=True)
 O("AIV_NGINX", "pad", "/etc/nginx", "systeem", "Map van de nginx-configuratie; server_name-regels van de AI-verslagsite gelden als toegelaten hostnamen. Gezet door installer en tests.", intern=True)
 O("AIV_SYSTEMCTL", "tekst", "systemctl", "systeem", "Commando waarmee webdienst en werker de systemd-diensten starten of opvragen; testhaak.", intern=True)
-O("AIV_GH_STAAT", "pad", "/var/lib/aiverslag-github", "systeem", "Staatsmap van github_sync.sh (laatste.json); het Stappenplan en de zelftest lezen er de laatste momentopname uit als de dienstgebruiker de map mag lezen. Gezet door tests.", intern=True)
+O("AIV_GH_STAAT", "pad", "/var/lib/aiverslag-github", "systeem", "Staatsmap van github_sync.sh (laatste.json), een script voor de ontwikkelserver. Gezet door tests.", intern=True)
 O("AIV_TIJDENS_INSTALLATIE", "aan", "0", "systeem", "1 = de rooktest loopt tijdens een installatie (gezet door de installer van ext59): de meldwachter staat dan stil, dus --v14 aanvaardt ook 'oud'. Niet in het env-bestand.", intern=True)
 O("AIV_SS", "tekst", "ss", "systeem", "Commando waarmee de meldwachter (ext59) nagaat wie UDP-poort 162 al gebruikt (ss -lunp); testhaak.", intern=True)
 O("AIV_SYSTEMD", "pad", "/etc/systemd/system", "systeem", "Map waarin (naast /lib en /usr/lib/systemd/system) gekeken wordt of een systemd-unit bestaat; testhaak.", intern=True)

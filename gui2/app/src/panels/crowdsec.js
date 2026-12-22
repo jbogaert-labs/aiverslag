@@ -82,7 +82,7 @@ export default async function crowdsec(params, ctx) {
         h('.progress', h('i', { style: { '--w': pct + '%', '--col': pct > 90 ? 'var(--err)' : pct > 70 ? 'var(--mid)' : 'var(--ok)' } })),
         c.geblokkeerd_tot ? h('p.mid', { style: { fontSize: '12px' } }, 'Opzoekingen gepauzeerd tot ' + new Date(c.geblokkeerd_tot * 1000).toLocaleString('nl-BE')) : null), { cls: 's6' }),
       card('zelf opzoeken', h('div', h('.row', ip, h('div', { style: { flex: 1, minWidth: '160px' } }, reden), h('button.btn.sm', { type: 'button', onclick: zoek }, 'Opzoeken')), res,
-        h('p.dim', { style: { fontSize: '11px', margin: '6px 0 0' } }, 'Alleen publieke adressen, niet je WAN-adres, niet wat al op de blocklist staat; de reden moet minstens 8 tekens hebben.')), { cls: 's6' }),
+        h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', margin: '6px 0 0' } }, 'Alleen publieke adressen, niet je WAN-adres, niet wat al op de blocklist staat; de reden moet minstens 8 tekens hebben.')), { cls: 's6' }),
       h('.s12', filt),
       card('resultaten in cache', tCache, { cls: 's12' }),
       card('logboek (ook geweigerde aanvragen)', tLog, { cls: 's12' }));

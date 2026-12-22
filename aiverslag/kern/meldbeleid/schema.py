@@ -8,6 +8,7 @@
 #          "wanneer": {"herhaling": "dag"|"week"|"maand"|"eenmalig", "dagen": [1..7], "maanddagen": [1..31], "nde": {"week", "dag"},
 #                      "van": "UU:MM", "tot": "UU:MM", "van_datum": "JJJJ-MM-DDTUU:MM", "tot_datum": …},
 #          "bereik": {"kanalen", "bronnen", "groepen", "monitors", "toestellen", "alles"}, "samenvatting": bool}
+import os
 import re
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -113,11 +114,30 @@ def valideer(d):
 
 
 # ---------------------------------------------------------------- vensters
-def zone(naam):
+def geldig(naam):
     try:
-        return ZoneInfo(naam or "Europe/Brussels")
+        ZoneInfo(naam)
+        return True
     except Exception:
-        return ZoneInfo("Europe/Brussels")
+        return False
+
+
+def systeemzone():
+    """De IANA-zone van deze server: TZ, anders /etc/timezone of de koppeling /etc/localtime, anders UTC."""
+    kandidaten = [(os.environ.get("TZ") or "").strip().lstrip(":")]
+    try:
+        with open("/etc/timezone", encoding="ascii") as f:
+            kandidaten.append(f.readline().strip())
+    except (OSError, ValueError):
+        pass
+    pad = os.path.realpath("/etc/localtime")
+    if "/zoneinfo/" in pad:
+        kandidaten.append(pad.split("/zoneinfo/", 1)[1])
+    return next((n for n in kandidaten if n and not n.startswith("/") and geldig(n)), "UTC")
+
+
+def zone(naam):
+    return ZoneInfo(naam if naam and geldig(naam) else systeemzone())
 
 
 def _lokaal(ts, tz):

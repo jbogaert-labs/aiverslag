@@ -50,7 +50,7 @@ def routes(app, guard):
     app.state.aiv_ext51 = True
     try:
         import ext19
-        naam = "Stabiele ernst (ext51)"
+        naam = "Stabiele ernst"
         if not any(n == naam for _, n, _ in ext19.CHECKS):
             ext19.CHECKS.append(("AI", naam, t_stabiel))
     except Exception as ex:

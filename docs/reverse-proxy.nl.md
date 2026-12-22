@@ -14,6 +14,7 @@ van een reverse proxy ervoor verwacht, zodat die beslissing op de echte bezoeker
    Wat een bezoeker er zelf in zette, telt nooit.
 4. Een verzoek met `X-Forwarded-For` of `Forwarded` van een privé-adres dat **niet** aangegeven is, telt als buiten. De zelftest (🩺,
    regel *Beveiliging › Webtoegang*) toont zulke adressen: zet je proxy in `WEB_PROXY_IPS`.
+   Wordt zo'n verzoek geweigerd (HTTP 403), dan noemt ook het antwoord `WEB_PROXY_IPS`.
 5. Een aangegeven proxy die het adres van de bezoeker niet doorgeeft, telt ook als buiten: de bezoeker is dan onbekend. De zelftest
    toont ook die proxy. Zet alleen proxy's in `WEB_PROXY_IPS`, geen heel netwerk met gewone toestellen.
 

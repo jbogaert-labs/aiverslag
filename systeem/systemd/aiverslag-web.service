@@ -4,7 +4,7 @@ After=network.target
 [Service]
 WorkingDirectory=/opt/aiverslag
 EnvironmentFile=/etc/aiverslag.env
-ExecStart=/opt/aiverslag/venv/bin/uvicorn app:app --host 127.0.0.1 --port 8088 --no-proxy-headers --no-server-header
+ExecStart=/opt/aiverslag/venv/bin/uvicorn app:app --host 127.0.0.1 --port 8088 --no-proxy-headers --no-server-header --no-access-log
 Restart=always
 [Install]
 WantedBy=multi-user.target

@@ -60,6 +60,6 @@ export default async function aliassen(params, ctx) {
     h('.kpis', { style: { marginBottom: '12px' } }, kAantal, kpi('voorstellen', S.length, { d: 'uit OPNsense (subnetten, interfaces, DHCP)' })),
     h('.grid',
       card('toevoegen of bewerken', h('form', { onsubmit: opslaan }, naam, h('div', { style: { margin: '6px 0' } }, waarde, dl), besch, h('.row', { style: { marginTop: '10px' } }, knop, annuleer), msg,
-        h('p.dim', { style: { fontSize: '11px', margin: '4px 0 0' } }, 'Ook in de chat: "alias: 10.0.30.0/24 = IoT-VLAN, alle slimme stekkers". Namen bij toestellen en VLAN\'s worden ook een alias.')), { cls: 's5' }),
+        h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', margin: '4px 0 0' } }, 'Ook in de chat: "alias: 10.0.30.0/24 = IoT-VLAN, alle slimme stekkers". Namen bij toestellen en VLAN\'s worden ook een alias.')), { cls: 's5' }),
       card('opgeslagen', h('div', h('input.inp', { type: 'search', placeholder: 'Zoeken in aliassen...', 'aria-label': 'Zoeken in aliassen', oninput: e => { filt = e.target.value; teken(); } }), h('div', { style: { marginTop: '8px' } }, lijst)), { cls: 's7' })));
 }

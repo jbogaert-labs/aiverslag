@@ -22,7 +22,7 @@ export default async function chat(params, ctx) {
 
   const bericht = (m, nieuw = true) => {
     const el = m.rol === 'stap' ? h('.msg.step', '🔎 ' + m.tekst) : m.rol === 'fout' ? h('.msg.step.err', '⚠ ' + m.tekst)
-      : h('.msg', { class: m.rol }, m.rol === 'a' ? rich(m.tekst) : m.tekst, h('span.dim', { style: { display: 'block', fontSize: '10px', marginTop: '4px' } }, tijd(m.ts)));
+      : h('.msg', { class: m.rol }, m.rol === 'a' ? rich(m.tekst) : m.tekst, h('span.dim', { style: { display: 'block', fontSize: 'max(10px,var(--klein))', marginTop: '4px' } }, tijd(m.ts)));
     if (nieuw) el.classList.add('in');
     log.append(el); log.scrollTop = log.scrollHeight;
     return el;

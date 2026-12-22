@@ -158,7 +158,7 @@ def routes(app, guard):
     w2.registreer(app, guard, {k: g[v] for k, v in ROUTES.items()}, {k: g[v] for k, v in POSTS.items()})
     try:
         import ext19
-        naam = "Prestaties (ext54)"
+        naam = "Prestaties"
         if not any(n == naam for _, n, _ in ext19.CHECKS):
             ext19.CHECKS.append(("Netwerk", naam, t_prestaties))
     except Exception as ex:

@@ -107,8 +107,8 @@ export function bewijsLijst(B) {
   return h('ul.bewijs', sorteer(B).map(b => h('li', { class: EVK[b.teken] || 'o' },
     h('span.sym', { 'aria-hidden': 'true' }, SYM[b.teken] || '•'),
     h('div', h('b', famNaam(b.fam)), b.hard ? h('span.tag.hard', { style: { marginLeft: '6px' } }, 'hard bewijs') : null,
-      b.id ? h('span.dim', { style: { marginLeft: '6px', fontSize: '10.5px' } }, b.id) : null,
-      b.w != null ? h('span.dim', { style: { marginLeft: '6px', fontSize: '10.5px' } }, (b.teken === '-' ? '−' : b.teken === '+' ? '+' : '') + Number(b.w).toFixed(1).replace('.', ',')) : null,
+      b.id ? h('span.dim', { style: { marginLeft: '6px', fontSize: 'max(10.5px,var(--klein))' } }, b.id) : null,
+      b.w != null ? h('span.dim', { style: { marginLeft: '6px', fontSize: 'max(10.5px,var(--klein))' } }, (b.teken === '-' ? '−' : b.teken === '+' ? '+' : '') + Number(b.w).toFixed(1).replace('.', ',')) : null,
       h('.uitleg', rich(b.tekst || ''))))));
 }
 

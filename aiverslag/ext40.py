@@ -66,7 +66,7 @@ def t_ai_pad():
     except Exception:
         per = {}
     if not per:
-        return "niet ingesteld", "nog geen run met de nieuwe koppeling (volgt bij de volgende uurlijkse analyse)", ""
+        return "nog niet gebeurd", "nog geen analyse", ""
     sam = per.get("samenvatting", 0)
     tekst = "gecontroleerde context per rol: " + ", ".join(f"{k} {v}" for k, v in sorted(per.items()))
     return ("ok" if sam else "let op"), tekst, ("" if sam else "De samenvatting kreeg nog geen Inzicht-context: kijk na de volgende run opnieuw.")
@@ -83,7 +83,7 @@ def routes(app, guard):
     sw_kop()
     try:
         import ext19
-        for groep, naam, fn in (("Beveiliging", "Webbeveiliging (ext40)", t_beveiliging), ("AI", "Eén AI-pad (ext40)", t_ai_pad)):
+        for groep, naam, fn in (("Beveiliging", "Webbeveiliging", t_beveiliging), ("AI", "Eén AI-pad", t_ai_pad)):
             if not any(n == naam for _, n, _ in ext19.CHECKS):
                 ext19.CHECKS.append((groep, naam, fn))
     except Exception as ex:

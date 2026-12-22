@@ -12,7 +12,7 @@
 #    sleutel nooit de waarde (en ook de naam niet als die op een geplakte waarde lijkt).
 #  - GEVOELIG (geen geheim, wel wat de export ook maskeert of wat een aanvaller helpt): gebruikersnamen, de Omada-id's en de
 #    uitzonderingslijsten van de detecties ("blinde vlekken") — alleen "ingesteld" en het aantal waarden.
-# Waarom niet bewerken in de interface: het verslag heeft geen login en is van overal bereikbaar — wie de pagina bereikt, zou dan
+# Waarom niet bewerken in de interface: een weblogin is niet verplicht — wie de pagina zonder login bereikt, zou dan
 # OPN_URL of OLLAMA naar zijn eigen server kunnen zetten en zo de API-sleutels en gegevens wegleiden. Wijzigen blijft dus
 # `sudo nano /etc/aiverslag.env` (root), daarna `python -m kern.instellingen --controle` en een herstart van de webdienst.
 #   python -m kern.instellingen --controle [--env PAD] [--json]   → bevindingen; exit 1 bij een fout
@@ -25,7 +25,7 @@ SCHAKEL_JA = ("1", "ja", "aan", "true", "yes", "on")
 SCHAKEL_NEE = ("0", "nee", "uit", "false", "no", "off")
 BASH_SPECIAAL = re.compile(r"[\s|&;<>()$`\\\"']")       # breekt of verandert een onbeschermde waarde als bash het bestand inleest
 DIENST = {"aan": False}                                  # True in de webdienst (ext47): dan betekent "gewijzigd" = herstart nodig
-# geen geheim, maar ook niet voor iedereen die de pagina bereikt (het verslag heeft geen login): gebruikersnamen, wat de export als
+# geen geheim, maar ook niet voor iedereen die de pagina bereikt (een weblogin is niet verplicht): gebruikersnamen, wat de export als
 # identificerend maskeert (kern/export/bouw.py MASKEER) en de uitzonderingen van de detecties — alleen "ingesteld" + het aantal waarden
 GEVOELIG = {"OPN_API_USER", "CFG_USERS", "MALTRAIL_USER", "WEB_USER", "V5_SWITCH_USER", "V5_OMADA_CLIENT_ID", "V5_OMADA_SCHRIJF_CLIENT_ID",
             "V5_SNMP_GEBRUIKER", "V5_OMADA_ID", "V5_OMADA_SITE", "INTERNAL_IGNORE", "INV_SKIP", "DGA_BENIGN", "BEACON_SKIP", "P2P_DEVS", "ZX_UP_OK",
@@ -463,9 +463,16 @@ def overzicht(pad=None, intern=True):
             "bijsturing": {"versie": bver, "sleutels": sorted(overlay)} if overlay else None, "herstart": sorted(herstart),
             "hoe": {"bewerken": f"sudo nano {b['pad']}", "controle": f"cd /opt/aiverslag && sudo {py} -m kern.instellingen --controle",
                     "herstart": _herstart_cmd(),
-                    "uitleg": "De analyse, de 10-minutentaak en de werker lezen het bestand bij elke start opnieuw; de webdienst pas na een herstart"
-                              + (" en de meldwachter (aiverslag-meldwachter) ook" if _meldwachter() else "") + ". "
-                              "Bewerken kan bewust niet in de interface: het verslag heeft geen login en is van overal bereikbaar."}}
+                    "uitleg": _uitleg()}}
+
+
+def _uitleg():
+    """Hoe je de instellingen wijzigt, zin per zin (de interface vertaalt per zin); met of zonder weblogin klopt de reden."""
+    login = bool(os.environ.get("WEB_USER") and os.environ.get("WEB_PASS"))
+    return ["De analyse, de 10-minutentaak en de werker lezen het bestand bij elke start opnieuw; de webdienst pas na een herstart."] \
+        + (["De meldwachter (aiverslag-meldwachter) leest het ook pas na een herstart."] if _meldwachter() else []) \
+        + ["Wijzigen kan nog niet op dit scherm: pas /etc/aiverslag.env aan op de server, als root." if login else
+           "Wijzigen kan niet op dit scherm zolang er geen weblogin is (WEB_USER en WEB_PASS): iedereen die de pagina bereikt, zou het dan kunnen."]
 
 
 def _meldwachter():
@@ -543,6 +550,26 @@ def _markdown(en=False):
     return "\n".join(regels) + "\n"
 
 
+def _bestand_taal(pad):
+    """AIV_TAAL in het instellingenbestand, anders uit de omgeving ('en' of iets anders)."""
+    try:
+        with open(pad, encoding="utf-8", errors="replace") as f:
+            w = [r.split("=", 1)[1].strip().strip("\"'") for r in f if r.startswith("AIV_TAAL=")]
+        if w:
+            return w[-1].lower()[:2]
+    except OSError:
+        pass
+    return os.environ.get("AIV_TAAL", "nl").strip().lower()[:2]
+
+
+def _vt_regel(tekst):
+    try:
+        from kern import taal
+        return taal.vt(tekst)
+    except Exception:
+        return tekst
+
+
 def main(argv):
     pad = argv[argv.index("--env") + 1] if "--env" in argv and argv.index("--env") + 1 < len(argv) else None
     if "--lijst" in argv:
@@ -559,18 +586,25 @@ def main(argv):
         print(f"{b['pad']}: {b['fout']}")
         return 1
     t = o_["tellers"]
-    print(f"{b['pad']}: {b['sleutels']} sleutels, {t['ingesteld']} van {t['totaal']} instellingen ingesteld — "
-          f"{t['fout']} fout(en), {t['waarschuwing']} waarschuwing(en), {t['info']} opmerking(en)")
+    # de taal van de server: AIV_TAAL in het nagekeken bestand (de installer geeft de omgeving niet mee)
+    en = _bestand_taal(b["pad"]) == "en"
+    if en:
+        print(f"{b['pad']}: {b['sleutels']} keys, {t['ingesteld']} of {t['totaal']} settings set — "
+              f"errors: {t['fout']}, warnings: {t['waarschuwing']}, notes: {t['info']}")
+    else:
+        print(f"{b['pad']}: {b['sleutels']} sleutels, {t['ingesteld']} van {t['totaal']} instellingen ingesteld — "
+              f"fouten: {t['fout']}, waarschuwingen: {t['waarschuwing']}, opmerkingen: {t['info']}")
     teken = {"fout": "✗", "waarschuwing": "!", "info": "·"}
     toon_info = "--alles" in argv
     for niv, naam, tekst in bv:
         if niv == "info" and not toon_info:
             continue
-        print(f"  {teken.get(niv, '?')} {naam}: {tekst}")
+        print(f"  {teken.get(niv, '?')} {naam}: {_vt_regel(tekst) if en else tekst}")
     if o_["herstart"]:
-        print(f"  gewijzigd sinds de webdienst startte: {', '.join(o_['herstart'][:12])}{' …' if len(o_['herstart']) > 12 else ''} — {_herstart_cmd()}")
+        print(f"  {'changed since the web service started' if en else 'gewijzigd sinds de webdienst startte'}: {', '.join(o_['herstart'][:12])}{' …' if len(o_['herstart']) > 12 else ''} — {_herstart_cmd()}")
     if not toon_info and t["info"]:
-        print(f"  ({t['info']} opmerking(en) verborgen: --alles)")
+        tip = "sudo bash aiverslag_install.sh --controle"
+        print(f"  ({'notes not shown' if en else 'opmerkingen niet getoond'}: {t['info']} — {tip})")
     return 1 if t["fout"] else 0
 
 

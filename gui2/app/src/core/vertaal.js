@@ -25,6 +25,7 @@ export function nietVertalen(n) {
   return n;
 }
 
+const NAAM = /\S*(?:[._/@]|\d)\S*/g;      // domeinen, paden, adressen en namen met een cijfer: geen woorden van een zin
 const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export function laad(cat) {
@@ -41,8 +42,8 @@ export function laad(cat) {
     // lettergrens; alleen met een vaste tekst vooraan van minstens 6 letters (zelfde regel als kern/taal.py)
     const staart = delen.length >= 3 && delen[delen.length - 1] === '' && delen[delen.length - 3].endsWith(': ') && delen[0] !== '' &&
       (delen[0].match(/\p{L}/gu) || []).length >= 6;
-    return { re: new RegExp(bron + '$', 's'), en, volg, stuk, letters, staart };
-  });
+    return { re: new RegExp(bron + '$', 's'), en, volg, stuk, letters, staart, naam: delen[0] === '' && delen.length > 2 && delen[2].startsWith(': ') };
+  }).sort((a, b) => b.letters - a.letters);      // het meest bepaalde patroon eerst ('laatste ronde {0} ok' voor 'laatste ronde {0}')
   const stukken = Object.keys(cat.exact || {}).filter(k => k.length <= 120 && (k.length >= 5 || k.includes(' ')) && /\p{L}{3}/u.test(k)).sort((a, b) => b.length - a.length);
   STUK_EN = new Map(stukken.map(k => [k.toLowerCase(), cat.exact[k]]));
   STUK = stukken.length ? new RegExp('(?<![\\p{L}\\p{N}])(' + stukken.map(escRe).join('|') + ')(?![\\p{L}\\p{N}])', 'giu') : null;
@@ -74,8 +75,11 @@ export function serverTekst(tekst) {
   return n;
 }
 
+const som = l => l.reduce((a, b) => a + b, 0);
+const bekend = (x, diep) => AL_EN.has(x.trim()) || (diep < 3 && vt(x, diep + 1) !== x);
+
 /** Eén tekst vertalen (zonder de witruimte errond). Niets gevonden: de tekst zelf. */
-export function vt(tekst) {
+export function vt(tekst, diep = 0) {
   if (!EXACT || !tekst) return tekst;
   const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(tekst);
   const kern = m[2];
@@ -86,11 +90,16 @@ export function vt(tekst) {
       if (p.stuk && !kern.includes(p.stuk)) continue;
       const r = p.re.exec(kern);
       // de ingevulde waarden mogen niet meer letters hebben dan de vaste tekst: '{0} van {1}' vertaalt geen hele zin van de server
-      if (r && r.slice(1, p.staart ? -1 : undefined).reduce((n, x) => n + (x.match(/\p{L}/gu) || []).length, 0) > p.letters) continue;
-      if (r) { en = p.en.replace(/\{(\d+)\}/g, (x, n) => { const i = p.volg.indexOf(+n); return i < 0 ? x : vt(r[i + 1]); }); break; }
+      // (een vaste tekst van 20 letters of meer is eigen genoeg: daar mogen de waarden, zoals toestelnamen, langer zijn);
+      // een waarde die zelf te vertalen of al Engels is telt niet mee, en ook niet de ene naam vóór een dubbelepunt ('camera-tuin: …')
+      if (r && p.letters < 20) {
+        const lang = r.slice(1, p.staart ? -1 : undefined).map((x, i) => i === 0 && p.naam && !/\s/.test(x) ? 0 : (x.replace(NAAM, '').match(/\p{L}/gu) || []).length);
+        if (som(lang) > p.letters && som(lang.map((n, i) => n && bekend(r[i + 1], diep) ? 0 : n)) > p.letters) continue;
+      }
+      if (r) { en = p.en.replace(/\{(\d+)\}/g, (x, n) => { const i = p.volg.indexOf(+n); return i < 0 ? x : vt(r[i + 1], diep + 1); }); break; }
     }
   }
-  if (en == null && STUK && kern.length <= 120) {
+  if (en == null && STUK && kern.length <= 120 && !kern.includes(' · ')) {      // losse delen: opgesplitst()
     // alleen als de bekende stukken (bijna) alle letters dekken (samengestelde labels zoals 'Goedgekeurd: 3');
     // een zin van de server met toevallig één bekend stuk blijft liever helemaal Nederlands dan half vertaald
     const letters = s => (s.match(/\p{L}/gu) || []).length;
@@ -103,7 +112,26 @@ export function vt(tekst) {
     });
     if (uit !== kern && gedekt >= letters(kern) - 4) en = uit;     // (bijna) alles gedekt: anders liever niets dan half
   }
+  if (en == null && diep < 4) en = opgesplitst(kern, diep);
   return en == null ? tekst : m[1] + en + m[3];
+}
+
+const ZIN = /(?<=[.!?]) (?=\p{Lu})/u;
+const LOS = new Set([ZIN, ' · ', ' | ', '; ']);              // echt losse delen: ook goed als maar één deel bekend is (de rest schreef de AI)
+const SCHEIDING = [ZIN, ' · ', ' — ', '; ', ' | ', ', '];
+/** Een regel uit losse zinnen of delen ('3 op · laatste ronde 12:07'): elk deel apart. Bij een komma of streepje moet minstens de helft van de letters vertaald raken. */
+function opgesplitst(kern, diep) {
+  const letters = s => (s.match(/\p{L}/gu) || []).length;
+  const rand = /^((?:· )?)([\s\S]*?)((?: ·)?)$/.exec(kern);       // 'meting elke 10 min · GeoIP: … ·': de regel loopt door in een ander element
+  if (rand[1] || rand[3]) { const e = vt(rand[2], diep + 1); return e === rand[2] ? null : rand[1] + e + rand[3]; }
+  for (const s of SCHEIDING) {
+    const delen = kern.split(s);
+    if (delen.length < 2) continue;
+    let gedekt = 0;
+    const uit = delen.map(d => { const e = vt(d, diep + 1); if (e !== d || AL_EN.has(d.trim())) gedekt += letters(d); return e; }).join(s === ZIN ? ' ' : s);
+    if (uit !== kern && (LOS.has(s) || gedekt * 2 >= letters(kern))) return uit;
+  }
+  return null;
 }
 
 function knoop(n) {
@@ -129,6 +157,9 @@ export const vertaalBoom = (root = document.body) => { if (EXACT && root) knoop(
 
 /** In het Engels: de catalogus ophalen en vanaf dan elke nieuwe tekst vertalen. Nederlands: niets. */
 export async function startVertaling() {
+  try { return await vertaling(); } finally { document.documentElement.classList.remove('taal-wacht'); }      // vooraf.js verborg de pagina tot nu
+}
+async function vertaling() {
   // de schermtaal ook als cookie: wat de server zelf aan de browser toont (foutpagina's, kern/taal.verzoek_taal) volgt ze dan
   try { document.cookie = 'aiv_taal=' + taal() + '; path=/; max-age=31536000; SameSite=Lax'; } catch { /* geen cookies */ }
   if (bezig || taal() !== 'en') return false;

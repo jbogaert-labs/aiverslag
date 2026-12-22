@@ -144,7 +144,7 @@ export default async function prestaties(params, ctx) {
     dialog('drempels: ' + r.naam, h('div', h('.row', velden.slice(0, 3)), h('.row', m('6px 0 0'), velden.slice(3)),
       h('.row', m('6px 0 0'), groep, notitie),
       h('label.chk', m('8px 0 0'), aanv, ' aan'),
-      mu({ style: { fontSize: '11.5px' } }, (nee ? 'Geen drempel voor ' + nee + (r.bron === 'omada' ? ' (een AP: een momentopname van de controller). ' : ' bij dit toestel. ') : '') + `Leeg = algemeen, 0 = uit. Af na ${s.drempel_n || 3} rondes erboven, weer normaal onder de grens − 5 (fouten: de helft).`),
+      mu({ style: { fontSize: 'max(11.5px,var(--klein))' } }, (nee ? 'Geen drempel voor ' + nee + (r.bron === 'omada' ? ' (een AP: een momentopname van de controller). ' : ' bij dit toestel. ') : '') + `Leeg = algemeen, 0 = uit. Af na ${s.drempel_n || 3} rondes erboven, weer normaal onder de grens − 5 (fouten: de helft).`),
       voet(btn('btn.alt', 'Annuleer', () => sluit()), btn('btn', '💾 Bewaren', bewaar))), { breed: true });
   }
 

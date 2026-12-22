@@ -204,7 +204,7 @@ def investigate_item(cat: str, i: int, r: Request):
             try:                                   # ext55: AI uit → de reden in het item (zonder onderzoek_ts: later gewoon opnieuw),
                 from kern import aiwachter         # ACHTER het vorige onderzoek: de opruiming (triage) leest daar het 'Oordeel:'
                 if aiwachter.is_uit(e):
-                    melding = f"[{time.strftime('%d/%m %H:%M')}] Het AI-model is nu niet beschikbaar ({e.reden}). Zie Stappenplan › AI-wachter."
+                    melding = f"[{time.strftime('%d/%m %H:%M')}] Het AI-model is nu niet beschikbaar ({e.reden}). Zie Taakbeheer › AI-wachter."
                     c2 = collect.db()
                     try:
                         c2.execute(f"UPDATE f_{cat} SET onderzoek = CASE WHEN COALESCE(onderzoek, '') = '' THEN ? "
@@ -245,7 +245,7 @@ async def chat_start(r: Request):
                     j["answer"] = chat.run(collect, q, hist, j["steps"].append)
         except Exception as e:
             if aiwachter is not None and aiwachter.is_uit(e):
-                j["answer"] = f"Het AI-model is nu niet beschikbaar ({e.reden}). Zie Stappenplan › AI-wachter."
+                j["answer"] = f"Het AI-model is nu niet beschikbaar ({e.reden}). Zie Taakbeheer › AI-wachter."
             else: j["error"] = repr(e)[:200]
         finally: j["done"] = True
     threading.Thread(target=work, daemon=True).start()

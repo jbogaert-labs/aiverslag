@@ -145,7 +145,7 @@ export default async function meldingen(params, ctx) {
       card('niveau (voor iedereen)', h('div', niveau, h('p.muted', { style: { fontSize: '12px', margin: '8px 0 0' } }, 'Rampen: virus, besmetting, inbraak, phishing, beacon … Kritieke storingen: bescherming of infrastructuur die wegvalt, het verslag dat stilvalt.')), { cls: 's4' }),
       card('beslissing', h('div', h('label.optie', h('input', { type: 'checkbox', checked: !!c.ai, onchange: e => zet({ ai: e.target.checked }) }), h('span', 'AI controleert eerst of het echt nu actie vraagt', h('small', 'virus en bevestigde besmetting gaan altijd door'))),
         num('max_day', 'Maximum noodmeldingen per 24 uur'), num('burst', '"Veel nieuwe meldingen" vanaf (hoog-items in 2 uur)'), num('stale_h', '"AI-verslag draait niet" na (uren)', .5),
-        pw ? h('p.dim', { style: { fontSize: '11px', margin: '8px 0 0' } }, `De Poortwachter beslist uiteindelijk: hooguit ${pw.max_dag} per dag, vanaf score ${pw.min_score}/10, zelfde incident niet binnen ${pw.dedup_dagen} dagen.`) : null), { cls: 's8' }),
+        pw ? h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', margin: '8px 0 0' } }, `De Poortwachter beslist uiteindelijk: hooguit ${pw.max_dag} per dag, vanaf score ${pw.min_score}/10, zelfde incident niet binnen ${pw.dedup_dagen} dagen.`) : null), { cls: 's8' }),
       card('rampen', h('div', regels.filter(r => r.niveau === 'ramp').map(regelEl)), { cls: 's6' }),
       card('kritieke storingen (enkel bij niveau "Rampen + kritieke storingen")', h('div', regels.filter(r => r.niveau === 'kritiek').map(regelEl)), { cls: 's6' }),
       card('vertrouwde regelmatige verbindingen', h('div', h('p.muted', { style: { margin: '0 0 8px', fontSize: '12px' } }, 'Verbindingen die als een klok terugkomen (beacons) en die je kent, bv. je eigen RustDesk-server: die geven geen noodmelding.'),
@@ -159,7 +159,7 @@ export default async function meldingen(params, ctx) {
     const log = info.log || [];
     const open = log.some(x => x.alarm && !x.ack);
     return card('geschiedenis', h('div', log.length ? h('ul.lst', log.map(x => h('li', h('span.muted.num', { style: { minWidth: '92px' } }, dagTijd(x.ts)), h('.g', h('b', { style: { whiteSpace: 'normal' }, title: x.tekst }, (x.alarm ? '🚨 ' : '') + x.titel), x.tekst ? h('span', rich(x.tekst)) : null),
-      h('span.muted', { style: { fontSize: '11px', textAlign: 'right' } }, x.status, x.alarm ? h('span', { class: x.ack ? 'ok' : 'err' }, x.ack ? ' · gezien' : ' · open') : null)))) : empty('nog geen meldingen (gelukkig)'),
+      h('span.muted', { style: { fontSize: 'max(11px,var(--klein))', textAlign: 'right' } }, x.status, x.alarm ? h('span', { class: x.ack ? 'ok' : 'err' }, x.ack ? ' · gezien' : ' · open') : null)))) : empty('nog geen meldingen (gelukkig)'),
     open ? h('.row', { style: { marginTop: '10px' } }, h('button.btn.sm', { type: 'button', onclick: () => doe(async () => { await post('/api/push/ack', { alle: true }); toast('Alles als gezien gemarkeerd', 'ok'); }, 'geschiedenis') }, 'Alles als gezien markeren')) : null), { cls: 's12' });
   }
 
@@ -169,7 +169,7 @@ export default async function meldingen(params, ctx) {
       h('.kpis', kpi('vandaag verstuurd', pw.vandaag_verstuurd, { cls: pw.vandaag_verstuurd ? 'err' : '' }), kpi('max per dag', pw.max_dag), kpi('drempel', pw.min_score, { klein: '/10' }), kpi('zelfde incident', `${pw.dedup_dagen} d`, { d: 'niet opnieuw binnen' })),
       (pw.laatste || []).length ? h('ul.tl', { style: { marginTop: '12px' } }, pw.laatste.map(x => h('li', { class: x.verstuurd ? 'hoog' : 'ok' }, h('span.t', `${dagTijd(x.ts)} · ${x.kandidaten} kandida(a)t(en)` + (x.ai && typeof x.ai === 'object' ? ` · score ${x.ai.score}` : '')), h('br'),
         x.verstuurd ? 'verstuurd' : 'niet verstuurd', x.ai?.reden ? h('span.muted', ' — ', rich(x.ai.reden)) : null,
-        (x.weggefilterd || []).length ? h('div.dim', { style: { fontSize: '11px' } }, 'weggefilterd: ' + x.weggefilterd.map(([t2, r]) => `${t2} (${r})`).join(' · ')) : null))) : empty('Nog geen beslissingen.')),
+        (x.weggefilterd || []).length ? h('div.dim', { style: { fontSize: 'max(11px,var(--klein))' } }, 'weggefilterd: ' + x.weggefilterd.map(([t2, r]) => `${t2} (${r})`).join(' · ')) : null))) : empty('Nog geen beslissingen.')),
     { cls: 's12', foot: [h('span', 'Alleen ernstige aanvallen of firewallproblemen; wat al tegengehouden is of vanzelf herstelt, gaat niet naar je telefoon.')] }));
   }
 

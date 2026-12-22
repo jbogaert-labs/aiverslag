@@ -52,7 +52,7 @@ def routes(app, guard):
     app.state.aiv_ext48 = True
     try:
         import ext19
-        for groep, naam, fn in (("Beveiliging", "Toegang van buitenaf (ext48)", t_wan), ("AI", "Onbruikbare AI-antwoorden (ext48)", t_ai_mislukt)):
+        for groep, naam, fn in (("Beveiliging", "Toegang van buitenaf", t_wan), ("AI", "Onbruikbare AI-antwoorden", t_ai_mislukt)):
             if not any(n == naam for _, n, _ in ext19.CHECKS):
                 ext19.CHECKS.append((groep, naam, fn))
     except Exception as ex:

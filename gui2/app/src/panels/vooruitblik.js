@@ -23,7 +23,7 @@ export default async function vooruitblik(params, ctx) {
     h('.kpis', { style: { marginBottom: '12px' } }, kpi('grenzen in zicht', dreig.length, { cls: dreig.length ? 'mid' : 'ok' }), kpi('meetwaarden', items.length), kpi('herstarts', (d.herstarts || []).length, { cls: (d.herstarts || []).length ? 'mid' : '' }),
       kpi('laatste run', ai ? duur(ai.run_s) : '—', { d: ai ? `AI ${duur(ai.ai_s)} · ${ai.ai_calls ?? 0} oproepen` : 'nog geen run gemeten' })),
     h('.grid',
-      card('wat gaat binnenkort mis?', dreig.length ? h('ul.lst', dreig.map(rij)) : h('div', empty('Geen grenzen in zicht.'), h('p.muted', { style: { fontSize: '11.5px', textAlign: 'center' } }, 'Een voorspelling vraagt minstens 5 dagen metingen en een duidelijke trend (Mann–Kendall, p < 0,05).')), { cls: 's7' }),
+      card('wat gaat binnenkort mis?', dreig.length ? h('ul.lst', dreig.map(rij)) : h('div', empty('Geen grenzen in zicht.'), h('p.muted', { style: { fontSize: 'max(11.5px,var(--klein))', textAlign: 'center' } }, 'Een voorspelling vraagt minstens 5 dagen metingen en een duidelijke trend (Mann–Kendall, p < 0,05).')), { cls: 's7' }),
       card('herstarts', (d.herstarts || []).length ? h('ul.tl', d.herstarts.map(x => h('li', { class: 'midden' }, h('span.t', dagTijd(x.ts)), h('br'), '🔁 ', rich(x.tekst)))) : empty('Geen herstarts gezien.'), { cls: 's5' }),
       card('AI-verslag zelf', h('div',
         runs.length > 1 ? h('div', h('.muted.klein-kop', 'duur laatste runs'), line(runs.map(r => (r.v || 0) / 60), runs.map(r => dagTijd(r.ts)), { h: 120, eenheid: ' min', label: 'duur van de runs in minuten' })) : null,

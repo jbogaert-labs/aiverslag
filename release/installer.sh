@@ -9,6 +9,8 @@
 #   sudo bash aiverslag_install.sh --terug       undo the last update made with this installer (safe to repeat)
 #   sudo bash aiverslag_install.sh --forceer     update even if files of the application were changed locally (they stay in the backup)
 #   sudo bash aiverslag_install.sh --snel        update without the slow tests (one 10-minute task and one worker turn)
+#   sudo bash aiverslag_install.sh --uninstall   remove AI-verslag and all its data (shows the list and asks first; --yes skips the question,
+#                                                --keep-data keeps the data, the backups, the settings and the certificates)
 #
 # New server (Debian 12/13 or Ubuntu 24.04, root): installs python3, venv, nginx and openssl with apt, the code in /opt/aiverslag,
 # a service user 'aiverslag', data in /var/lib/aiverslag, /etc/aiverslag.env from the example, the systemd units (hardened),
@@ -16,6 +18,7 @@
 #   AIV_OLLAMA=1        also install Ollama (https://ollama.com/install.sh) and pull MODEL from the env file
 #   AIV_NGINX=0         no nginx/HTTPS (the web service listens on 127.0.0.1:8088 only)
 #   AIV_HOST=name      (or --host=name) the DNS name you will open it with: added to WEB_HOSTS and to the HTTPS certificate
+#   AIV_LOGIN=1         update: also create a web login when there is none
 #   AIV_LOGIN=0         no web login on a new install (default: user admin with a random password in /root/aiverslag-login.txt)
 #   AIV_GEEN_APT=1      do not run apt-get (you installed python3-venv, nginx, openssl, curl, sqlite3 yourself)
 # Update: stops the timers and waits for a running analysis, makes a backup in /opt/aiverslag/backups/update-<time>/, replaces the
@@ -50,12 +53,13 @@ TS=${AIV_UPD_TS:-$(date +%Y%m%d%H%M%S)}
 BK=$D/backups/update-$TS
 LOGF=$D/backups/update-$TS.log
 NAAM=${AIV_UPD_ZELF:-$0}
-STAND=0; CONTROLE=0; TERUG=0; FORCEER=0; SNEL=0
+UNINSTALL=0; JA=0; HOUD=0; STAND=0; CONTROLE=0; TERUG=0; FORCEER=0; SNEL=0
 HOSTNAAM=${AIV_HOST:-}
 for a in "$@"; do
   case "$a" in
     --host=*) HOSTNAAM=${a#--host=} ;;
     --stand) STAND=1 ;; --controle) CONTROLE=1 ;; --terug) TERUG=1 ;; --forceer) FORCEER=1 ;; --snel) SNEL=1 ;;
+    --uninstall) UNINSTALL=1 ;; --keep-data) HOUD=1 ;; --yes) JA=1 ;;
     -h|--help) sed -n '2,/^# Payload/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $a (see: bash $NAAM --help)"; exit 2 ;;
   esac
@@ -69,6 +73,58 @@ sc() { "$SYSTEMCTL" "$@" 3>&- 4>&- 9>&-; }
 versie() { grep -o 'APPVERSIE = "[^"]*"' "$D/v2/kern.py" 2>/dev/null | cut -d'"' -f2; }
 # versions as numbers: 64.0 → 64000, 64.12 → 64012
 vnum() { awk -F. '{printf "%d", $1 * 1000 + ($2 == "" ? 0 : $2)}' <<< "${1:-0}"; }
+
+# ------------------------------------------------------------------ uninstall (needs nothing from the payload; safe to repeat)
+if [ "$UNINSTALL" = 1 ]; then
+  WEG=(); BLIJFT=()
+  weg() { local p; for p in "$@"; do { [ -e "$p" ] || [ -L "$p" ]; } && WEG+=("$p"); done; return 0; }
+  # a folder of a custom path is only removed when it is clearly ours: its name says so, never / or a top-level folder
+  eigen() { case "$1" in *..*|/|/*/|"") return 1 ;; /*/*aiverslag*) return 0 ;; *) return 1 ;; esac; }
+  DATA=$(sed -n 's/^AIV_DATA=//p' "$ENVF" 2>/dev/null | tail -1 | tr -d "\"'"); DATA=${DATA:-$DATA_NIEUW}
+  UNITS=$( { sc list-unit-files 'aiverslag-*' --no-legend --plain; sc list-units --all 'aiverslag-*' --no-legend --plain; } 2>/dev/null | awk '{print $1}' | sort -u)
+  weg "$SYSD"/aiverslag-* "$SYSD"/*.wants/aiverslag-* /var/lib/systemd/timers/stamp-aiverslag-* \
+    /etc/nginx/sites-enabled/aiverslag /etc/nginx/sites-available/aiverslag /var/log/aiverslag /root/aiverslag-installer
+  if ! eigen "$D"; then BLIJFT+=("$D")
+  elif [ "$HOUD" = 1 ] && [ -d "$D/backups" ]; then                # a later install accepts a folder that holds only backups/
+    while IFS= read -r p; do WEG+=("$p"); done < <(find "$D" -mindepth 1 -maxdepth 1 ! -name backups); BLIJFT+=("$D/backups")
+  else weg "$D"; fi
+  if [ "$HOUD" = 1 ]; then BLIJFT+=("$DATA" "$ENVF" /etc/ssl/aiverslag /root/aiverslag-ca.crt)
+    if [ -e "$LOGINF" ]; then BLIJFT+=("$LOGINF"); fi
+  else
+    weg "$ENVF" "$LOGINF" /etc/ssl/aiverslag /root/aiverslag-ca.crt
+    if eigen "$DATA"; then weg "$DATA"; elif [ -e "$DATA" ]; then BLIJFT+=("$DATA"); fi
+  fi
+  USERWEG=0; [ "$HOUD" = 0 ] && id "$GEBR_NIEUW" >/dev/null 2>&1 && USERWEG=1
+  if [ "${#WEG[@]}" = 0 ] && [ -z "$UNITS" ] && [ "$USERWEG" = 0 ]; then echo ">>> AI-verslag is not installed here: nothing to remove."; exit 0; fi
+  echo ">>> Uninstalling AI-verslag removes:"
+  [ -n "$UNITS" ] && echo "    services and timers: $(wc -w <<< "$UNITS")"
+  [ "${#WEG[@]}" -gt 0 ] && printf '%s\n' "${WEG[@]}" | grep -v -e "^$SYSD/" -e "^/var/lib/systemd/timers/" -e "^$D/" | sed 's/^/    /'
+  [ "$HOUD" = 1 ] && printf '%s\n' "${WEG[@]}" | grep -q "^$D/" && echo "    $D (everything except backups)"
+  [ "$USERWEG" = 1 ] && echo "    user $GEBR_NIEUW"
+  [ "${#BLIJFT[@]}" -gt 0 ] && echo "    kept: ${BLIJFT[*]}"
+  [ "$HOUD" = 1 ] || geel "    This deletes all data, settings and local backups. It cannot be undone (--keep-data keeps them)."
+  if [ "$STAND" = 1 ]; then echo ">>> --stand: nothing was changed."; exit 0; fi
+  if [ "$JA" != 1 ]; then
+    ANTW=""
+    { printf 'Type "yes" to continue: ' > /dev/tty && read -r ANTW < /dev/tty; } 2>/dev/null || { rood ">>> No terminal to ask on: add --yes. Nothing was changed."; exit 1; }
+    [ "$ANTW" = yes ] || { echo ">>> Nothing was changed."; exit 1; }
+  fi
+  if [ -n "$UNITS" ]; then
+    echo ">>> Stopping the services (up to two minutes when an analysis is running)"
+    # timers, sockets and paths first, so nothing starts a service again
+    for u in $(grep -E '\.(timer|path|socket)$' <<< "$UNITS") $(grep -vE '\.(timer|path|socket)$' <<< "$UNITS"); do sc stop "$u" >/dev/null 2>&1; done
+    for u in $UNITS; do sc disable "$u" >/dev/null 2>&1; done
+  fi
+  RC=0
+  if [ "${#WEG[@]}" -gt 0 ]; then rm -rf -- "${WEG[@]}" || RC=1; fi
+  if [ "$USERWEG" = 1 ]; then userdel "$GEBR_NIEUW" || RC=1; fi
+  sc daemon-reload; sc reset-failed 'aiverslag-*' >/dev/null 2>&1
+  if sc is-active --quiet nginx 2>/dev/null; then sc reload nginx || RC=1; fi
+  [ "$RC" = 0 ] || { rood ">>> Not everything could be removed (see above)."; exit 1; }
+  groen ">>> AI-verslag is removed."
+  echo "    nginx, Python and Ollama are still installed. Also remove the AI-verslag CA from the devices where you installed it."
+  exit 0
+fi
 
 # ------------------------------------------------------------------ detach from the terminal for an update (a lost SSH session stops nothing)
 ZELF=$(readlink -f "$0" 2>/dev/null || true)
@@ -111,6 +167,17 @@ ENVCONTROLE() { ( cd "$TMP" && AIV_ENV="$ENVF" AIV_DIR="$D" PYTHONPATH="$X/code"
 metenv() { ( cd "$D" && set -a && { [ -f "$ENVF" ] && . "$ENVF"; true; } && set +a && "$@" ); }
 json() { "${HPY:-$PY}" -c 'import json, sys; v = json.loads(open(sys.argv[1]).read().strip().splitlines()[-1]); print(eval(sys.argv[2], {"v": v}))' "$@"; }
 
+# web login: user admin with a random password, in the settings and in a file only root can read
+maak_login() {
+  local ww
+  ww=$("$PY" -c 'import secrets, string; print("".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(24)))')
+  [ "${#ww}" -ge 20 ] || return 1
+  ( umask 077; printf 'AI-verslag web login\nuser: admin\npassword: %s\nChange it: WEB_USER / WEB_PASS in %s, then systemctl restart aiverslag-web\n' "$ww" "$ENVF" > "$LOGINF" ) \
+    && chmod 600 "$LOGINF" && printf '\n# login for the web interface (installer)\nWEB_USER=admin\nWEB_PASS=%s\n' "$ww" >> "$ENVF"
+}
+# shellcheck disable=SC2016 # expanded by the inner shell, after the settings are read
+heeft_login() { [ "$(metenv bash -c 'echo "${WEB_USER:+u}${WEB_PASS:+p}"' 2>/dev/null)" = up ]; }
+
 if [ "$CONTROLE" = 1 ]; then
   [ -x "$PY" ] || HPY=python3
   echo ">>> Checking $ENVF against the settings of Inzicht $VERSIE (nothing is changed)"
@@ -132,6 +199,19 @@ if [ "$GEINSTALLEERD" = 0 ]; then
   [ "${AIV_OLLAMA:-0}" = 1 ] && echo "    Ollama: installed via https://ollama.com/install.sh, then the model from MODEL is pulled"
   if [ "$STAND" = 1 ]; then echo ">>> --stand: nothing was changed."; exit 0; fi
   NIEUW_FOUT() { rood ">>> ERROR: $*"; rood "    The installation stopped. What was already done stays (run the installer again after fixing the cause)."; exit 1; }
+  # the answers given to install.sh (AIV_ANTWOORDEN = a root-only file with KEY=VALUE lines): straight into the settings file
+  ANTWOORDEN() {
+    local sleutel waarde
+    [ -n "${AIV_ANTWOORDEN:-}" ] && [ -f "$AIV_ANTWOORDEN" ] || return 0
+    while IFS='=' read -r sleutel waarde; do
+      case "$sleutel" in OPN_URL|OPN_KEY|OPN_SECRET|OLLAMA) ;; *) continue ;; esac
+      [ -n "$waarde" ] || continue
+      case "$waarde" in *[!A-Za-z0-9:/.,_+=@%~-]*) echo "    $sleutel: unexpected characters, not saved: fill it in yourself in $ENVF"; continue ;; esac
+      sed -i "/^$sleutel=/d" "$ENVF" && printf '%s=%s\n' "$sleutel" "$waarde" >> "$ENVF" || return 1
+    done < "$AIV_ANTWOORDEN"
+  }
+  WAARDE() { sed -n "s/^$1=//p" "$ENVF" 2>/dev/null | tail -1 | tr -d "\"'"; }
+  INGEVULD() { [ -n "$(WAARDE OPN_URL)" ] && [ -n "$(WAARDE OPN_KEY)" ] && [ -n "$(WAARDE OPN_SECRET)" ]; }
   if [ "${AIV_GEEN_APT:-0}" != 1 ]; then
     command -v apt-get >/dev/null 2>&1 || NIEUW_FOUT "no apt-get: install python3-venv, nginx, openssl, curl and sqlite3 yourself and use AIV_GEEN_APT=1"
     echo ">>> Packages"
@@ -150,18 +230,15 @@ if [ "$GEINSTALLEERD" = 0 ]; then
   install -d -o "$GEBR_NIEUW" -g "$GEBR_NIEUW" -m 750 "$DATA_NIEUW" || NIEUW_FOUT "creating $DATA_NIEUW failed"
   if [ ! -f "$ENVF" ]; then
     { cat "$X/extra/aiverslag.env.example"; printf '\n# installer\nAIV_DATA=%s\nAIV_TAAL=%s\n' "$DATA_NIEUW" "$TAAL_NIEUW"; } > "$ENVF" || NIEUW_FOUT "writing $ENVF failed"
-    echo "    $ENVF created from the example: fill in at least OPN_URL, OPN_KEY and OPN_SECRET"
+    ANTWOORDEN || NIEUW_FOUT "writing $ENVF failed"
+    if INGEVULD; then echo "    $ENVF created, with your OPNsense address and API key"
+    else echo "    $ENVF created from the example: fill in at least OPN_URL, OPN_KEY and OPN_SECRET"; fi
     if [ -n "$HOSTNAAM" ]; then
       case "$HOSTNAAM" in *[!A-Za-z0-9.*-]*) NIEUW_FOUT "invalid host name: $HOSTNAAM" ;; esac
       printf 'WEB_HOSTS=%s\n' "$HOSTNAAM" >> "$ENVF" || NIEUW_FOUT "writing $ENVF failed"
     fi
     if [ "${AIV_LOGIN:-1}" != 0 ]; then                       # first admin: a random password in a root-only file, never "first visitor"
-      WW=$("$PY" -c 'import secrets, string; print("".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(24)))')
-      [ "${#WW}" -ge 20 ] || NIEUW_FOUT "generating the admin password failed"
-      printf '# login for the web interface (installer)\nWEB_USER=admin\nWEB_PASS=%s\n' "$WW" >> "$ENVF" || NIEUW_FOUT "writing $ENVF failed"
-      ( umask 077; printf 'AI-verslag web login\nuser: admin\npassword: %s\nChange it: WEB_USER / WEB_PASS in %s, then systemctl restart aiverslag-web\n' "$WW" "$ENVF" > "$LOGINF" ) \
-        || NIEUW_FOUT "writing $LOGINF failed"
-      chmod 600 "$LOGINF"; unset WW
+      maak_login || NIEUW_FOUT "creating the web login failed"
       echo "    web login: user admin, password in $LOGINF (root only)"
     fi
   elif ! grep -q '^AIV_DATA=' "$ENVF"; then
@@ -198,14 +275,16 @@ if [ "$GEINSTALLEERD" = 0 ]; then
     curl -fsSL --proto '=https' https://ollama.com/install.sh | sh || geel "    installing Ollama failed: see https://ollama.com/download"
   fi
   if command -v ollama >/dev/null 2>&1; then
-    M=$(sed -n 's/^MODEL=//p' "$ENVF" | tail -1 | tr -d "\"'")
+    M=$(WAARDE MODEL)
     [ -n "$M" ] && { echo "    ollama pull $M (can take a while)"; ollama pull "$M" >/dev/null 2>&1 || geel "    ollama pull $M failed: run it yourself"; }
+  elif case "$(WAARDE OLLAMA)" in ''|*//127.*|*//localhost*) false ;; esac; then
+    echo "    AI model: Ollama at $(WAARDE OLLAMA)"
   else
     geel "    No Ollama on this server: install it (https://ollama.com/download) or set OLLAMA= in $ENVF to another server (for example OLLAMA=http://192.168.1.20:11434)."
   fi
   if [ "${AIV_NGINX:-1}" != 0 ]; then
     echo ">>> HTTPS (nginx with a local CA)"
-    NAME="${HOSTNAAM#\*.}" bash "$D/https_setup.sh" > "$TMP/https.txt" 2>&1 || { tail -20 "$TMP/https.txt"; geel "    https_setup.sh failed: the web service still runs on 127.0.0.1:8088"; }
+    AIV_TAAL="$TAAL_NIEUW" NAME="${HOSTNAAM#\*.}" bash "$D/https_setup.sh" > "$TMP/https.txt" 2>&1 || { tail -20 "$TMP/https.txt"; geel "    https_setup.sh failed: the web service still runs on 127.0.0.1:8088"; }
   fi
   echo ">>> Starting"
   sc enable --now aiverslag-web.service aiverslag-run.timer aiverslag-inzicht.timer aiverslag-run-nu.path aiverslag-inzicht-nu.path \
@@ -221,12 +300,15 @@ if [ "$GEINSTALLEERD" = 0 ]; then
   [ "$OK" = 1 ] || { journalctl -u aiverslag-web.service -n 30 --no-pager 2>/dev/null | tail -30; NIEUW_FOUT "the web service does not answer on 127.0.0.1:$POORT"; }
   PORT=$(grep -oE 'listen [0-9]+ ssl' /etc/nginx/sites-available/aiverslag 2>/dev/null | head -1 | grep -oE '[0-9]+')
   groen ">>> Done: AI-verslag $RELEASE (Inzicht $VERSIE) is running."
-  echo "    1. Fill in $ENVF (at least OPN_URL, OPN_KEY, OPN_SECRET; every setting is explained in the Settings panel)"
-  echo "       then: systemctl restart aiverslag-web"
+  if INGEVULD; then echo "    1. Your OPNsense address and API key are in $ENVF (every setting is explained in the Settings panel)."
+  else
+    echo "    1. Fill in $ENVF (at least OPN_URL, OPN_KEY, OPN_SECRET; every setting is explained in the Settings panel)"
+    echo "       then: systemctl restart aiverslag-web"
+  fi
   if [ -n "$HOSTNAAM" ]; then echo "       Host name $HOSTNAAM is allowed (WEB_HOSTS)."
   else echo "       Opening it through a DNS name? Add that name to WEB_HOSTS in $ENVF (or install with --host=name)."; fi
   [ -f "$LOGINF" ] && echo "       Login: user admin, password in $LOGINF (cat $LOGINF)."
-  echo "    2. Open https://${IP:-<address>}$([ -n "$PORT" ] && [ "$PORT" != 443 ] && echo ":$PORT")/ → 🗺️ Roadmap shows what is still missing."
+  echo "    2. Open https://${IP:-<address>}$([ -n "$PORT" ] && [ "$PORT" != 443 ] && echo ":$PORT")/ → 🩺 Self-test shows what works and what is still missing."
   echo "       Install https://${IP:-<address>}/aiverslag-ca.crt once on each device to get rid of the browser warning."
   echo "    3. Updates: ℹ️ About & updates, or run a newer aiverslag_install.sh. No telemetry; licence AGPL-3.0-or-later."
   exit 0
@@ -555,4 +637,14 @@ mw_aan "$MWSTART" || geel "    the alert watcher did not start (journalctl -u ai
 sc enable aiverslag-meldwachter.service >/dev/null 2>&1
 MWAAN=""
 groen ">>> Done: AI-verslag $RELEASE (Inzicht $OUD → $VERSIE). Backup: $BK (undo: bash $NAAM --terug)"
+if ! heeft_login; then
+  if [ "${AIV_LOGIN:-}" = 1 ]; then
+    if maak_login && sc restart aiverslag-web.service; then echo "    web login created: user admin, password in $LOGINF (root only)"
+    else rood "    creating the web login failed: set WEB_USER and WEB_PASS in $ENVF, then: systemctl restart aiverslag-web"; fi
+  else
+    geel "    Warning: there is no web login. Everyone on your network who can reach this server can open AI-verslag."
+    geel "    Add one: AIV_LOGIN=1 bash $NAAM   (user admin, random password in $LOGINF),"
+    geel "    or set WEB_USER and WEB_PASS in $ENVF, then: systemctl restart aiverslag-web"
+  fi
+fi
 exit 0

@@ -73,7 +73,7 @@ def routes(app, guard):
     app.state.aiv_ext52 = True
     try:
         import ext19
-        naam = "Analist zonder herhalingen (ext52)"
+        naam = "Analist zonder herhalingen"
         if not any(n == naam for _, n, _ in ext19.CHECKS):
             ext19.CHECKS.append(("AI", naam, t_analist))
     except Exception as ex:

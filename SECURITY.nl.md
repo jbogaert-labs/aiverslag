@@ -13,6 +13,11 @@ Open **geen publieke issue** voor een beveiligingsprobleem. Gebruik de privémel
 als het kan, een minimaal proof of concept. Je krijgt binnen 7 dagen antwoord; een fix voor een bevestigd probleem verschijnt
 normaal binnen 30 dagen, en je wordt in de changelog vermeld tenzij je dat liever niet hebt.
 
+## Controles
+
+De recente vrijgaven zijn nagekeken in aparte securityreviews met AI; elke wijziging doorloopt securitytests, CodeQL en `pip-audit`.
+Er heeft nog geen menselijke derde partij een audit van dit project gedaan.
+
 ## Reikwijdte en ontwerp
 
 AI-verslag bewaart een OPNsense-API-sleutel en kan, met een schrijfsleutel, adressen blokkeren op je firewall. Behandel de server

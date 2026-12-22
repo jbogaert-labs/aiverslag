@@ -223,7 +223,7 @@ def cs_get(path, params=None):
         _CS.pop("tok", None); ERRORS.append(f"crowdsec LAPI {path}: {str(e)[:70]}")
         if isinstance(e, (requests.exceptions.ConnectionError, requests.exceptions.ConnectTimeout)):
             _CS["dood"] = True
-            ERRORS.append("crowdsec LAPI: geen verbinding, de rest van deze run overgeslagen (ext58)")
+            ERRORS.append("crowdsec LAPI: geen verbinding, de rest van deze run overgeslagen")
         return None
 
 def col_crowdsec(c, since):
