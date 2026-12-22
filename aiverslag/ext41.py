@@ -574,8 +574,13 @@ def routes(app, guard):
 
     @app.get("/v2/assets/{naam}", include_in_schema=False)
     def asset(naam: str, r: Request):
-        p = os.path.join(STATIC_V2, "assets", os.path.basename(naam))
-        if not os.path.isfile(p):
+        # Het pad komt uit de lijst van de map zelf, nooit uit de naam in het verzoek
+        try:
+            with os.scandir(os.path.join(STATIC_V2, "assets")) as lijst:
+                p = next((e.path for e in lijst if e.name == naam and e.is_file()), None)
+        except OSError:
+            p = None
+        if not p:
             return Response(status_code=404)
         kop = {"Cache-Control": "public, max-age=31536000, immutable"}
         soort = GZIP_SOORT.get(os.path.splitext(p)[1])
