@@ -31,11 +31,20 @@ def routes(app, guard):
         guard(request)
         return Response(uiterlijk.stijl(), media_type="text/css; charset=utf-8", headers={"Cache-Control": "no-store"})
 
-    @app.get("/api/inzicht/uiterlijk/{naam}", include_in_schema=False)
-    def beeld(naam: str, request: Request):
-        guard(request)
+    def beeld(naam):
         b = uiterlijk.beeld(naam)
         if not b:
             return Response(status_code=404)
         # het adres bevat de versie van het beeld (?v=…)
         return Response(b[0], media_type=b[1], headers={"Cache-Control": "private, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"})
+
+    # vaste adressen: de bestandsnaam komt nooit uit het verzoek
+    @app.get("/api/inzicht/uiterlijk/logo", include_in_schema=False)
+    def logo(request: Request):
+        guard(request)
+        return beeld("logo")
+
+    @app.get("/api/inzicht/uiterlijk/achtergrond", include_in_schema=False)
+    def achtergrond(request: Request):
+        guard(request)
+        return beeld("achtergrond")
