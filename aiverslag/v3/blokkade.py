@@ -90,6 +90,17 @@ def _adr(el):
     return (el.findtext("address") or el.findtext("network") or "any").strip(), niet
 
 
+def _proto(protocol, ipversie):
+    """protocol ('' = alle) en alleen6 (de regel raakt geen IPv4)."""
+    p, v = str(protocol or "").strip(), str(ipversie or "").strip().lower()
+    return {"protocol": "" if p.lower() in ("any", "*") else p, "alleen6": v in ("inet6", "ipv6")}
+
+
+def _alles(r):
+    """Houdt deze regel al het IPv4-verkeer naar eender waar tegen? Een regel voor één bestemming, poort of protocol (bv. ICMP) niet."""
+    return r["doel"] in ("any", "") and not r["doel_niet"] and not r.get("poort") and not r.get("protocol") and not r.get("alleen6")
+
+
 def _regels_uit_xml(pad):
     import xml.etree.ElementTree as ET
     root = ET.parse(pad).getroot()
@@ -105,7 +116,7 @@ def _regels_uit_xml(pad):
         out.append({"uuid": el.get("uuid") or "", "mvc": False, "auto": False, "intf": intf, "intf_niet": False,
                     "floating": _waar(el.findtext("floating")), "richting": (el.findtext("direction") or "in").strip() or "in",
                     "bron": b, "bron_niet": bn, "doel": d, "doel_niet": dn, "poort": ((dst.findtext("port") if dst is not None else "") or "").strip(),
-                    "naam": (el.findtext("descr") or "").strip(), "actie": act})
+                    "naam": (el.findtext("descr") or "").strip(), "actie": act, **_proto(el.findtext("protocol"), el.findtext("ipprotocol"))})
     for el in root.iterfind("OPNsense/Firewall/Filter/rules/rule"):
         act = (el.findtext("action") or "pass").strip().lower()
         if act not in ("block", "reject") or (el.findtext("enabled") or "1").strip() == "0":
@@ -115,7 +126,8 @@ def _regels_uit_xml(pad):
                     "floating": len(intf) != 1, "richting": (el.findtext("direction") or "in").strip() or "in",
                     "bron": (el.findtext("source_net") or "any").strip(), "bron_niet": _waar(el.findtext("source_not")),
                     "doel": (el.findtext("destination_net") or "any").strip(), "doel_niet": _waar(el.findtext("destination_not")),
-                    "poort": (el.findtext("destination_port") or "").strip(), "naam": (el.findtext("description") or "").strip(), "actie": act})
+                    "poort": (el.findtext("destination_port") or "").strip(), "naam": (el.findtext("description") or "").strip(), "actie": act,
+                    **_proto(el.findtext("protocol"), el.findtext("ipprotocol"))})
     return out
 
 
@@ -145,7 +157,8 @@ def _norm_live(r):
             "richting": str(r.get("direction") or "in"), "bron": schoon(r.get("source_net")), "bron_niet": _waar(r.get("source_not")),
             "doel": schoon(r.get("destination_net")), "doel_niet": _waar(r.get("destination_not")),
             "poort": str(r.get("destination_port") or ""), "naam": str(r.get("description") or "")[:120],
-            "actie": str(r.get("action") or "pass").lower(), "aan": str(r.get("enabled") if r.get("enabled") is not None else "1") != "0"}
+            "actie": str(r.get("action") or "pass").lower(), "aan": str(r.get("enabled") if r.get("enabled") is not None else "1") != "0",
+            **_proto(r.get("protocol"), r.get("ipprotocol"))}
 
 
 def regels(c, client=None, max_oud=3600):
@@ -185,7 +198,7 @@ def regel_tekst(r, cfg=None):
     waar = ", ".join(_intf_naam(i, cfg) for i in r["intf"]) or "alle interfaces"
     if r.get("intf_niet"):
         waar = "alle interfaces behalve " + waar
-    s = (f"'{r['naam'] or '(zonder omschrijving)'}': {r['actie']} van {'niet ' if r['bron_niet'] else ''}{r['bron']} naar "
+    s = (f"'{r['naam'] or '(zonder omschrijving)'}': {r['actie']} {(r.get('protocol') or '') + ' ' if r.get('protocol') else ''}van {'niet ' if r['bron_niet'] else ''}{r['bron']} naar "
          f"{'niet ' if r['doel_niet'] else ''}{r['doel']}{(':' + r['poort']) if r['poort'] else ''} op {waar}")
     if r["floating"]:
         s += " (zwevende regel)"
@@ -227,7 +240,7 @@ def effect(tabel, rs, rbron, cfg):
     wan = _wan(cfg)
     intern = [r for r in als_bron if not r["intf"] or r.get("intf_niet") or any(i not in wan for i in r["intf"])]
     # alles = naar eender waar (geen bestemming of poort); anders houdt de regel maar een deel van het verkeer tegen (bv. IoT → LAN)
-    volledig = [r for r in intern if r["doel"] in ("any", "") and not r["doel_niet"] and not r.get("poort")]
+    volledig = [r for r in intern if _alles(r)]
     if volledig:
         return "alles", volledig + [r for r in als_bron if r not in volledig]
     if intern:
@@ -552,7 +565,7 @@ def vaststellen(c, c1, bron=None, topo=None, alleen=None):
     eigen_regels = defaultdict(list)                       # blokkeerregel met het toestel zelf als bron (naar alles)
     for r in rs:
         b = r["bron"][:-3] if r["bron"].endswith("/32") else r["bron"]
-        if kern.is_ip(b) and not r["bron_niet"] and r["doel"] in ("any", "") and not r["poort"]:
+        if kern.is_ip(b) and not r["bron_niet"] and _alles(r):
             eigen_regels[b].append(r)
     kandidaten = set(pf) | set(besl) | set(quar) | set(eigen_regels) | {ip for ip, ev in mt.items() if any(e["f2b"] for e in ev)}
     regels_dev = {r[0] for r in c.execute("SELECT src FROM fw_log WHERE actie='block' AND uur>=? GROUP BY src HAVING SUM(n)>=?",
@@ -1202,6 +1215,7 @@ def vrijhouden_een_keer(c=None, cl=None):
     eigen = c is None
     if eigen:
         c = kern.db()
+    fout = ""
     try:
         vrij = {ip: x for ip, x in vrijgegeven(c).items() if x.get("vrijhouden", True)}
         if not vrij:
@@ -1220,7 +1234,7 @@ def vrijhouden_een_keer(c=None, cl=None):
             try:
                 tabellen_ = [t for t in find_references(cl, ip) if tabel_soort(t) == "maltrail"]
             except Exception as ex:
-                _LUS["fout"] = bronnen._fout_tekst(ex)
+                fout = bronnen._fout_tekst(ex)
                 break
             weg = []
             for t in tabellen_:
@@ -1251,6 +1265,7 @@ def vrijhouden_een_keer(c=None, cl=None):
         c.commit()
         return n
     finally:
+        _LUS["fout"] = fout                                      # een geslaagde ronde wist de fout van de vorige
         if eigen:
             c.close()
 

@@ -4,7 +4,8 @@
 # Opnieuw draaien mag: de CA blijft behouden, het servercertificaat wordt vernieuwd (bv. na IP- of naamwijziging).
 set -e
 IP="${IP:-$(hostname -I 2>/dev/null | awk '{print $1}')}"                     # adres waarop je het verslag opent
-NAME="${NAME:-}"                                           # optionele naam (Unbound host override), mag ook niet bestaan
+NAME_GEGEVEN=${NAME+ja}
+NAME="${NAME:-}"                                           # optionele naam (Unbound host override); niet meegegeven = de naam van het vorige certificaat
 UPSTREAM="${UPSTREAM:-127.0.0.1:8088}"          # uvicorn
 # HSTS: standaard aan (alleenstaande server). Staat er een reverse proxy voor die zelf HSTS zet (NPM, Traefik …), draai dan met
 # AIV_HSTS=0, anders krijgt de browser de kop dubbel.
@@ -22,6 +23,10 @@ command -v nginx >/dev/null 2>&1 && command -v openssl >/dev/null 2>&1 \
   || { T "nginx en openssl zijn nodig: installeer ze eerst." "nginx and openssl are needed: install them first." >&2; exit 1; }
 mkdir -p $D && cd $D
 HOST=$(hostname)
+if [ -z "$NAME_GEGEVEN" ] && [ -f server.crt ]; then       # een nieuwe run zonder NAME= mag de naam niet uit het certificaat halen (NAME= leeg doet dat wel)
+  NAME=$(openssl x509 -in server.crt -noout -ext subjectAltName 2>/dev/null | tr ',' '\n' | sed -n 's/^ *DNS://p' \
+    | grep -E '^[A-Za-z0-9.*-]+$' | grep -vxF -e localhost -e "$HOST" | tr '\n' ' ' | sed 's/ *$//' || true)
+fi
 
 # Past een naam of adres binnen wat de CA mag ondertekenen (nameConstraints)? Een CA van vóór 1.8.4 heeft geen beperking.
 privaat() { case "$1" in 10.*|192.168.*|127.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*|100.6[4-9].*|100.[7-9][0-9].*|100.1[01][0-9].*|100.12[0-7].*) return 0 ;; esac; return 1; }

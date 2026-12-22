@@ -1,16 +1,17 @@
 import hashlib, os, re, sys, json, time, math, statistics, collections
+from kern import getal_uit, komma_uit
 import chat
 import investigate as I
 from kern import aiwachter as _aiw                  # ext55: AI uit → de jacht stopt zonder sporen (geen mislukt, geen last_checked)
 
 THINK = os.environ.get("HUNT_THINK", "0") == "1"
-HUNT_LEADS = int(os.environ.get("HUNT_LEADS", 5))
-HUNT_FOLLOW = int(os.environ.get("HUNT_FOLLOW", 4))
-HUNT_STEPS = int(os.environ.get("HUNT_STEPS", 5))
-HUNT_BUDGET = int(os.environ.get("HUNT_BUDGET_S", 1500))
-HUNT_MISLUKT_S = int(os.environ.get("HUNT_MISLUKT_S", 6 * 3600))   # ext48: wachttijd na twee onbruikbare AI-antwoorden (x het aantal keer, max. 4)
-HUNT_ONVERANDERD_S = int(os.environ.get("HUNT_ONVERANDERD_S", 6 * 3600))   # ext49: open hypothese met dezelfde feiten pas na zoveel s opnieuw (0 = elk uur)
-WIN_H = float(os.environ.get("HUNT_WINDOW_H", 2))
+HUNT_LEADS = getal_uit("HUNT_LEADS", 5)
+HUNT_FOLLOW = getal_uit("HUNT_FOLLOW", 4)
+HUNT_STEPS = getal_uit("HUNT_STEPS", 5)
+HUNT_BUDGET = getal_uit("HUNT_BUDGET_S", 1500)
+HUNT_MISLUKT_S = getal_uit("HUNT_MISLUKT_S", 6 * 3600)   # ext48: wachttijd na twee onbruikbare AI-antwoorden (x het aantal keer, max. 4)
+HUNT_ONVERANDERD_S = getal_uit("HUNT_ONVERANDERD_S", 6 * 3600)   # ext49: open hypothese met dezelfde feiten pas na zoveel s opnieuw (0 = elk uur)
+WIN_H = komma_uit("HUNT_WINDOW_H", 2)
 COMMON = {53, 67, 68, 80, 123, 137, 138, 443, 853, 1900, 5353, 5355, 8080, 8443}
 BAD = {23, 2323, 445, 3389, 4444, 5900, 6667, 1080, 31337, 9001, 9050, 1433, 3306, 5432, 6379, 27017}
 SEVN = {"hoog": 3, "midden": 2, "laag": 1}
@@ -303,7 +304,7 @@ def focus_run(C, c, now, deadline):
         c.commit()
         print(f"focus {r['id']} onderzocht", file=sys.stderr)
 
-EXPL_N = int(os.environ.get("EXPLORE_N", 3))
+EXPL_N = getal_uit("EXPLORE_N", 3)
 VRAAG_SCHEMA = {"type": "object", "required": ["vragen"], "properties": {"vragen": {"type": "array", "maxItems": 6, "items": {
     "type": "object", "required": ["titel", "vraag"], "properties": {"titel": {"type": "string"}, "vraag": {"type": "string"}}}}}}
 

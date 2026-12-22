@@ -42,6 +42,15 @@ def test_same_names_keep_the_ca(draai):
     assert geldig(draai.ssl, "report.example.org") and geldig(draai.ssl, "server1")
 
 
+def test_run_without_name_keeps_the_name(draai):
+    assert draai(NAME="report.example.org").returncode == 0
+    r = draai()
+    assert r.returncode == 0, r.stderr
+    assert geldig(draai.ssl, "report.example.org")
+    assert draai(NAME="").returncode == 0
+    assert not geldig(draai.ssl, "report.example.org")
+
+
 def test_new_name_is_refused_without_changes(draai):
     assert draai(NAME="report.example.org").returncode == 0
     oud = (draai.ssl / "server.crt").read_bytes()

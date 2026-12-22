@@ -9,10 +9,11 @@
 # Laden:  onderaan collect.py (na ext26): import ext27; ext27.install(sys.modules[__name__])
 #         onderaan app.py (na ext26):     import ext27; ext27.routes(app, guard)
 import os, re, sys, json, time, datetime, threading, collections
+from kern import getal_uit
 
 E = os.environ.get
 C = None
-WEEK_UUR = int(E("WEEK_UUR", 8))
+WEEK_UUR = getal_uit("WEEK_UUR", 8)
 SQL = "CREATE TABLE IF NOT EXISTS week_m(dag TEXT, k TEXT, v REAL, PRIMARY KEY(dag, k))"
 IPRE = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\d)(?!\.\w)")
 

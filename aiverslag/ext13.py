@@ -12,6 +12,7 @@
 #  - eenmalig: de oude losse DNS-omzeilingsitems en -onderzoeken opruimen
 # Laden:  onderaan collect.py (na ext12):  import ext13; ext13.install(sys.modules[__name__])
 import os, re, sys, json, time, threading
+from kern import getal_uit
 
 E = os.environ.get
 C = None
@@ -63,7 +64,7 @@ def install(mod):
 
     # --- categorie-analyse: minder bestaande items herbeoordelen ---
     oab = C.analyse_batch
-    C.analyse_batch = lambda cat, facts, existing: oab(cat, facts, list(existing)[:int(E("ANALYSE_EXISTING", 5))])
+    C.analyse_batch = lambda cat, facts, existing: oab(cat, facts, list(existing)[:getal_uit("ANALYSE_EXISTING", 5)])
 
     # --- verkenning minder vaak (tenzij zelf ingesteld) ---
     if not E("EXPLORE_EVERY"): ext12.EXPLORE_EVERY = 6

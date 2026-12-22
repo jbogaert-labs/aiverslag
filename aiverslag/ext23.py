@@ -14,13 +14,14 @@
 # Laden:  onderaan collect.py (na ext22): import ext23; ext23.install(sys.modules[__name__])
 #         onderaan app.py (na ext22):     import ext23; ext23.routes(app, guard)
 import os, re, sys, json, time, bisect, ipaddress, collections, threading
+from kern import komma_uit
 import requests
 
 E = os.environ.get
 C = None
 DIR = E("FEED_DIR", "/opt/aiverslag/feeds")
-FEED_H = float(E("FEED_H", 6))
-SHODAN_H = float(E("SHODAN_H", 12))
+FEED_H = komma_uit("FEED_H", 6)
+SHODAN_H = komma_uit("SHODAN_H", 12)
 KEY = E("ABUSECH_KEY", "")
 UA = {"User-Agent": "aiverslag/1.0 (thuisnetwerk)"}
 RISKY = {21: "FTP", 22: "SSH", 23: "Telnet", 25: "SMTP", 80: "HTTP", 110: "POP3", 139: "NetBIOS", 445: "SMB", 1433: "MSSQL", 1883: "MQTT", 2375: "Docker-API",
@@ -297,9 +298,11 @@ def col_dreiging(c, since):
             ports = [int(p) for p in d.get("ports") or []]
             for p in ports:
                 if p in fw or p in exp: continue
-                out.append(C.F(f"wan:poort:{p}", "hoog" if p in RISKY else "midden", f"Poort {p}{' (' + RISKY[p] + ')' if p in RISKY else ''} is van buitenaf zichtbaar op {ip}",
+                onb = getattr(fw, "onbekend", None)            # een regel met een onleesbare poortalias kan deze poort doorsturen
+                out.append(C.F(f"wan:poort:{p}", "hoog" if p in RISKY and not onb else "midden", f"Poort {p}{' (' + RISKY[p] + ')' if p in RISKY else ''} is van buitenaf zichtbaar op {ip}",
                                f"Shodan zag poort {p} open op je WAN, maar er is geen port-forward voor en hij staat niet in je lijst 'verwachte poorten'. "
-                               "Mogelijk luistert de firewall zelf (GUI, SSH, VPN) op WAN, of is dit oude Shodan-data (wekelijks ververst).", 1,
+                               "Mogelijk luistert de firewall zelf (GUI, SSH, VPN) op WAN, of is dit oude Shodan-data (wekelijks ververst)."
+                               + (f" Niet gecontroleerd: poortalias {', '.join(onb[:3])} in een port-forward was niet te lezen." if onb else ""), 1,
                                actie="Firewall > Rules > WAN nakijken; GUI/SSH nooit op WAN. Bewust open (VPN)? Zet de poort bij 'verwachte poorten' in 🌍 WAN & dreiging."))
             for cve in (d.get("vulns") or [])[:10]:
                 out.append(C.F(f"wan:cve:{cve}", "hoog", f"Shodan ziet kwetsbaarheid {cve} op je WAN ({ip})",
@@ -401,6 +404,9 @@ def routes(app, guard):
         finally: c.close()
         try: fw = forwards()
         except Exception: fw = {}
+        for ip in ((sh or {}).get("ips") or {}).values():      # ook een open poort in een breed doorgestuurd bereik
+            for p in ip.get("ports") or []:
+                if int(p) in fw: fw.setdefault(int(p), fw.get(int(p)))
         st = status()
         return {"wan": sh, "verwacht": exp, "forwards": fw, "risky": RISKY, "sleutel": bool(KEY), "items": items,
                 "feeds": [{"id": f["id"], "naam": f["naam"], **(st.get(f["id"]) or {})} for f in FEEDS]}

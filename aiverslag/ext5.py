@@ -1,8 +1,9 @@
 # ext5: lokale Zenarmor-events (push vanaf de firewall), tools zen/zen_top, pf-tabelgrootte, snapshots
-import os, re, json, time, collections
+import re, json, time, collections
+from kern import komma_uit
 
 C = X = X2 = I = E4 = None
-ZS_H = float(os.environ.get("ZS_H", 6))
+ZS_H = komma_uit("ZS_H", 6)
 _P = {"t": 0, "v": []}
 _M = {}
 

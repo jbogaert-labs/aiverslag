@@ -1,15 +1,16 @@
 # Opruimen: regels eerst, daarna LLM voor twijfelgevallen. Alles in triage_log.
-import os, re, json, sys
+import re, json, sys
+from kern import getal_uit, komma_uit
 import llm
 
-SUPPRESS = int(os.environ.get("TRIAGE_SUPPRESS_H", 24))
-LAAG_H = float(os.environ.get("TRIAGE_LAAG_H", 2))
-MID_H = float(os.environ.get("TRIAGE_MID_H", 4))
-MID_EV = int(os.environ.get("TRIAGE_MID_EV", 20))
-LLM_N = int(os.environ.get("TRIAGE_LLM_N", 8))
-LEER_N = int(os.environ.get("TRIAGE_LEER_N", 3))             # ext63: na zoveel keer opgeruimd = geleerde ruis (0 = uit)
-LEER_D = int(os.environ.get("TRIAGE_LEER_D", 14))            # ext63: over zoveel dagen triage_log
-LEER_SUPPRESS_H = int(os.environ.get("TRIAGE_LEER_SUPPRESS_H", 168))   # ext63: zo lang onderdrukt na een geleerde wis
+SUPPRESS = getal_uit("TRIAGE_SUPPRESS_H", 24)
+LAAG_H = komma_uit("TRIAGE_LAAG_H", 2)
+MID_H = komma_uit("TRIAGE_MID_H", 4)
+MID_EV = getal_uit("TRIAGE_MID_EV", 20)
+LLM_N = getal_uit("TRIAGE_LLM_N", 8)
+LEER_N = getal_uit("TRIAGE_LEER_N", 3)             # ext63: na zoveel keer opgeruimd = geleerde ruis (0 = uit)
+LEER_D = getal_uit("TRIAGE_LEER_D", 14)            # ext63: over zoveel dagen triage_log
+LEER_SUPPRESS_H = getal_uit("TRIAGE_LEER_SUPPRESS_H", 168)   # ext63: zo lang onderdrukt na een geleerde wis
 # ext52 (kern-consolidatie 7.1): items die de opruiming nooit wist. Alle prefixen staan hier; vroeger voegden ext2–ext6, ext8,
 # ext10, ext14–ext16, ext21–ext24, ext29 en ext30 ze toe bij het laden.
 KEEP = ("svc:", "gw:", "gwq:", "sys:", "disk:", "temp:", "mem", "fw:", "cs:status", "cs:lapi", "csx:", "zen:svc", "agg:",

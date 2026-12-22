@@ -10,6 +10,31 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
   everyone who opens this installation. The background can be dimmed or switched off without losing the image. Colours are adjusted per
   theme so text stays readable. Without a choice nothing changes. The light, dark and automatic theme can be chosen there too.
 
+### Changed
+- The gatekeeper judges every candidate for an emergency alert separately. Only what is named in the message counts as reported; the
+  others are assessed again instead of staying silent for a week.
+- An empty or wrong number in `/etc/aiverslag.env` no longer stops the web service and the analysis: the default applies, and Settings
+  shows the wrong value.
+
+### Fixed
+- **"Marked as normal" reached other devices.** Addresses were compared as text, so marking 192.0.2.10 as normal also lowered threats of
+  192.0.2.1. Whole addresses are compared now.
+- An emergency push that reached no device was not tried again for 24 hours. It is now sent again in the next runs.
+- A fix that the firewall or CrowdSec refused was recorded as done and the item disappeared for a day. The item stays open.
+- With more than 12 configuration changes in one run the newest were never recorded. The rest now follows in the next run.
+- Blocked devices: a rule for one protocol (such as ICMP) or for IPv6 only no longer counts as a full block, and the tooltip of the
+  keep-free loop no longer shows an error that has been resolved.
+- VLAN policy: a block rule for one port no longer hides the pass rule below it, a pass rule for one port says which part it allows, and
+  floating rules go before interface rules.
+- Exposed ports: port forwards with a wide range, a port alias or a service name are recognised.
+- A monitored device that is switched off is reported in time, instead of when its DHCP lease expires.
+- "CrowdSec does not block it" is no longer said when the blocklist could not be read.
+- A device that talks to more than 60 countries is not reported as new in the same countries every run.
+- The evidence check no longer asks the AI about the same lowered item every run, and no longer repeats its note.
+- The live event list no longer skips events when many arrive at once.
+- Running `https_setup.sh` again without `NAME=` keeps the name of the current certificate.
+- A network score of 0 now raises the threat level like any other low score.
+
 ## [1.9.2]
 
 A reliability release: what happens when an installation, a backup, a notification or an analysis is interrupted.

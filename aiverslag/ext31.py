@@ -8,12 +8,13 @@
 # Laden:  onderaan collect.py (na ext30): import ext31; ext31.install(sys.modules[__name__])
 #         onderaan app.py (na ext30):     import ext31; ext31.routes(app, guard)
 import os, sys, json, time, glob, shutil, errno, sqlite3, tarfile, tempfile, subprocess, threading
+from kern import getal_uit
 
 E = os.environ.get
 C = None
 DIR = E("BACKUP_DIR", "/opt/aiverslag/backups")
-KEEP = max(1, int(E("BACKUP_HOUDEN", 14)))       # 0 zou alles bewaren: minstens de laatste blijft, de rest gaat weg
-UUR = int(E("BACKUP_UUR", 3))
+KEEP = max(1, getal_uit("BACKUP_HOUDEN", 14))       # 0 zou alles bewaren: minstens de laatste blijft, de rest gaat weg
+UUR = getal_uit("BACKUP_UUR", 3)
 PASS = E("BACKUP_WACHTWOORD", "")
 COPY = E("BACKUP_KOPIE", "")
 SCP = E("BACKUP_SCP", "")

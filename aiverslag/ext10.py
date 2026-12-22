@@ -11,6 +11,7 @@
 #  Resultaat: items in de nieuwe categorie 'Gedrag & afwijkingen' en aanwijzingen voor de AI-jacht.
 # Laden:  onderaan collect.py (na ext9):  import ext10; ext10.install(sys.modules[__name__])
 import os, re, json, time, math, statistics, ipaddress, collections
+from kern import getal_uit
 
 E = os.environ.get
 C = I = hunt = ext6 = None
@@ -21,12 +22,12 @@ DOH = {x.strip() for x in E("DOH_IPS", "1.1.1.1,1.0.0.1,8.8.8.8,8.8.4.4,9.9.9.9,
        "94.140.14.14,94.140.15.15,45.90.28.0,45.90.30.0,185.228.168.168,76.76.2.0,76.76.10.0,194.242.2.2,86.54.11.1").split(",") if x.strip()}
 OWN_DNS = {x.strip() for x in E("OWN_DNS", "").split(",") if x.strip()}
 LAT_PORTS = {22, 23, 135, 139, 445, 3389, 5900, 5985, 5986, 2375, 6379, 9200}
-LAT_MIN = int(E("LAT_MIN_DST", 10))
-TUN_SUB = int(E("DNS_TUNNEL_SUBS", 30))
-NEWDOM_MIN = int(E("NEWDOM_MIN", 25))
-NIGHT_MIN = int(E("NIGHT_MIN_CONN", 30))
-AUTH_MIN = int(E("AUTH_FAIL_MIN", 5))
-LEARN_D = int(E("GEDRAG_LEER_DAGEN", 3))
+LAT_MIN = getal_uit("LAT_MIN_DST", 10)
+TUN_SUB = getal_uit("DNS_TUNNEL_SUBS", 30)
+NEWDOM_MIN = getal_uit("NEWDOM_MIN", 25)
+NIGHT_MIN = getal_uit("NIGHT_MIN_CONN", 30)
+AUTH_MIN = getal_uit("AUTH_FAIL_MIN", 5)
+LEARN_D = getal_uit("GEDRAG_LEER_DAGEN", 3)
 COMMON_DOM = re.compile(E("BEACON_SKIP", r"(apple|icloud|google|gstatic|googleapis|microsoft|windows|msftncsi|msedge|azure|office|"
                           r"amazonaws|cloudflare|akamai|ntp|time|pool\.ntp|spotify|netflix|plex|whatsapp|facebook|fbcdn|"
                           r"ubuntu|debian|arpa|local|lan|home|in-addr|ip6|connectivity|samsung|xiaomi|tuya|meross|sonos|steam)"), re.I)

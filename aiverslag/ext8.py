@@ -9,15 +9,16 @@
 # Laden:  onderaan collect.py (na ext7):  import ext8; ext8.install(sys.modules[__name__])
 #         onderaan app.py (na ext7):      import ext8; ext8.routes(app, guard)
 import os, re, sys, json, time, math, calendar, datetime, ipaddress, threading
+from kern import getal_uit
 import requests
 
 E = os.environ.get
 C = I = chat = hunt = ext = ext6 = ext7 = None
 KEY = E("CS_CTI_KEY", "")
-MONTH_MAX = int(E("CTI_MONTH_MAX", 100))
-DAY_MAX = int(E("CTI_DAY_MAX", 6))
-RUN_MAX = int(E("CTI_RUN_MAX", 3))
-RESERVE = int(E("CTI_RESERVE", 10))          # extra ruimte bovenop de maandspreiding, alleen voor prio hoog
+MONTH_MAX = getal_uit("CTI_MONTH_MAX", 100)
+DAY_MAX = getal_uit("CTI_DAY_MAX", 6)
+RUN_MAX = getal_uit("CTI_RUN_MAX", 3)
+RESERVE = getal_uit("CTI_RESERVE", 10)          # extra ruimte bovenop de maandspreiding, alleen voor prio hoog
 AUTO = E("CTI_AUTO", "1") == "1"
 TTL, TTL_UNKNOWN = 14 * 86400, 30 * 86400
 WAN = {x.strip() for x in E("WAN_IP", "").split(",") if x.strip()}

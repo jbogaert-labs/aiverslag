@@ -1,4 +1,5 @@
-import json, os, time, threading, secrets
+import json, os, sys, time, threading, secrets
+import requests
 from urllib.parse import urlparse
 from fastapi import FastAPI, Request, HTTPException
 from pathlib import Path
@@ -163,16 +164,27 @@ def fix_info(cat: str, i: int):
             "curl": d["curl"], "call": d["call"], "note": d["note"],
             "can_run": bool(d["call"] and all(WAUTH))}
 
+def fix_fout(e):
+    """Vaste tekst per soort fout; de details staan alleen in het log en in de tabel actions."""
+    if isinstance(e, requests.exceptions.SSLError): return "FOUT: het certificaat van de firewall wordt niet vertrouwd. Details staan in het log van aiverslag-web."
+    if isinstance(e, requests.exceptions.Timeout): return "FOUT: de firewall antwoordde niet op tijd. Kijk eerst na of de wijziging toch is doorgevoerd."
+    if isinstance(e, requests.exceptions.ConnectionError): return "FOUT: geen verbinding met de firewall. Details staan in het log van aiverslag-web."
+    return "FOUT: de fix kon niet worden uitgevoerd. Details staan in het log van aiverslag-web."
+
 @app.post("/api/fix/{cat}/{i}/run")
 def fix_run(cat: str, i: int, r: Request):
     guard(r); c, row, fx = load_fix(cat, i)
     if not fixes.plan(fx) or not all(WAUTH):
         return JSONResponse({"error": "Geen schrijf-key ingesteld of geen automatische fix."}, 400)
-    try: res = fixes.execute(fx, collect.BASE, WAUTH)
-    except Exception as e: res = f"FOUT: {e}"
+    try: res = uit = fixes.execute(fx, collect.BASE, WAUTH)
+    except Exception as e:
+        res, uit = f"FOUT: {e}", fix_fout(e)
+        print(f"fix {cat}/{i} mislukt: {e!r}", file=sys.stderr)
     c.execute("INSERT INTO actions(ts,cat,key,call,result) VALUES(?,?,?,?,?)", (int(time.time()), cat, row["key"], json.dumps(fx), res))
-    c.execute(f"UPDATE f_{cat} SET status='fix uitgevoerd' WHERE id=?", (i,)); c.commit()
-    return {"result": res}
+    ok = fixes.gelukt(res)
+    if ok: c.execute({k: f"UPDATE f_{k} SET status='fix uitgevoerd' WHERE id=?" for k in collect.CATS}[cat], (i,))       # mislukt: het item blijft open
+    c.commit()
+    return {"result": uit, "ok": ok}
 
 
 

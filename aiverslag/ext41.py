@@ -277,6 +277,7 @@ class Bronnen:
             g0 = self.cur.get("geb")
             q = ("SELECT id, ts, soort, tekst, data FROM gebeurtenis WHERE soort!='detectie' AND " +
                  ("id>? ORDER BY id LIMIT 40" if g0 is not None else "ts>=? ORDER BY id DESC LIMIT 15"))
+            mx = g0 if g0 is not None else c.execute("SELECT MAX(id) FROM gebeurtenis").fetchone()[0] or 0
             rijen = c.execute(q, (g0 if g0 is not None else int(time.time()) - 6 * 3600,)).fetchall()
             for r in (rijen if g0 is not None else reversed(rijen)):
                 d = {}
@@ -288,8 +289,7 @@ class Bronnen:
                 uit.append(("gebeurtenis", {"ts": r["ts"], "bron": _bron_van(r["soort"]) if r["soort"] not in ("herstart", "bloot") else "taak",
                                             "ernst": "midden" if r["soort"] in ("scan_intern", "bloot", "land_nieuw") else "laag",
                                             "tekst": r["tekst"] or r["soort"], "link": f"#toestel/{dev}" if _intern(dev) else ""}, f"geb:{r['id']}"))
-            mx = c.execute("SELECT MAX(id) FROM gebeurtenis").fetchone()[0] or 0
-            self.cur["geb"] = max(mx, g0 or 0)
+            self.cur["geb"] = max([mx] + [r["id"] for r in rijen])       # tot waar echt gelezen is: de rest volgt in de volgende ronde
             # nieuwe detecties
             d0 = self.cur.get("det", int(time.time()) - 6 * 3600)
             for r in c.execute("SELECT sleutel, soort, dev, doel, ernst, vertrouwen, titel, eerst, status FROM detectie WHERE eerst>? "
@@ -317,14 +317,14 @@ class Bronnen:
             b0 = self.cur.get("blog")
             q = "SELECT id, ts, ip, actie, doel, ok, resultaat FROM blokkade_log WHERE " + ("id>? ORDER BY id LIMIT 30" if b0 is not None else
                                                                                            "ts>=? ORDER BY id DESC LIMIT 10")
+            mx = b0 if b0 is not None else c.execute("SELECT MAX(id) FROM blokkade_log").fetchone()[0] or 0
             rijen = c.execute(q, (b0 if b0 is not None else int(time.time()) - 86400,)).fetchall()
             for r in (rijen if b0 is not None else reversed(rijen)):
                 uit.append(("blokkade", {"ip": r["ip"], "actie": r["actie"], "ok": bool(r["ok"])}, f"blok:{r['id']}"))
                 uit.append(("gebeurtenis", {"ts": r["ts"], "bron": "blokkade", "ernst": "ok" if r["ok"] else "hoog",
                                             "tekst": f"{r['actie']} {r['ip']}" + (f" → {r['doel']}" if r["doel"] else "") + ("" if r["ok"] else " (mislukt)"),
                                             "link": "#geblokkeerd"}, f"blogg:{r['id']}"))
-            mx = c.execute("SELECT MAX(id) FROM blokkade_log").fetchone()[0] or 0
-            self.cur["blog"] = max(mx, b0 or 0)
+            self.cur["blog"] = max([mx] + [r["id"] for r in rijen])
             # CrowdSec-alerts
             a0 = self.cur.get("cs", int(time.time()) - 6 * 3600)
             for r in c.execute("SELECT id, ts, scenario, ip, land, n FROM cs_alert WHERE ts>? AND id NOT LIKE 'd:%' ORDER BY ts LIMIT 30", (a0,)):

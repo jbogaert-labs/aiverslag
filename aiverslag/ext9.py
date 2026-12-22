@@ -9,13 +9,14 @@
 # Laden:  onderaan collect.py (na ext8):  import ext9; ext9.install(sys.modules[__name__])
 #         onderaan app.py (na ext8):      import ext9; ext9.routes(app, guard)
 import os, re, sys, json, time, statistics, collections, hashlib
+from kern import komma_uit
 from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import requests
 
 E = os.environ.get
 C = ext6 = ext8 = None
 Counter = collections.Counter
-BL_DROP = float(E("CS_BL_DROP", 0.5))     # waarschuwen als de blocklist onder 50% van het normale niveau zakt
+BL_DROP = komma_uit("CS_BL_DROP", 0.5)     # waarschuwen als de blocklist onder 50% van het normale niveau zakt
 
 
 def bl_size():

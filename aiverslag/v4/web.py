@@ -90,6 +90,7 @@ def niveau(sc, inc, dets, blok, bronfout, leeg=""):
     if leeg and not inc and not dets:                     # niets gelezen is niet hetzelfde als niets gevonden
         return {"niveau": "onbekend", "redenen": ["OPNsense is nog niet gekoppeld" if leeg == "sleutel" else "nog geen meting van de firewall"]}
     redenen = []
+    laag = bool(sc) and sc.get("score") is not None and sc["score"] < 75        # 0 is ook een score
     hoog_inc = [i for i in inc if (i.get("prio") or 0) >= 7]
     dreig = [d for d in dets if d["claim"] in DREIGING and "tegengehouden" not in (d.get("uitleg") or "")]
     def kort(lijst, enkel, meer):
@@ -108,9 +109,9 @@ def niveau(sc, inc, dets, blok, bronfout, leeg=""):
         mid = [d for d in dreig if d["prio"] >= 4]
         if mid:
             redenen.append(kort(mid, "dreiging", "dreigingen"))
-    elif (sc and (sc.get("score") or 100) < 75) or dets or blok.get("volledig") or bronfout:
+    elif laag or dets or blok.get("volledig") or bronfout:
         n = "waakzaam"
-        if sc and (sc.get("score") or 100) < 75:
+        if laag:
             redenen.append(f"netwerkscore {sc.get('score')}/100")
         if dets:
             redenen.append(f"{len(dets)} aandachtspunt(en) van de dreigingsanalyse")

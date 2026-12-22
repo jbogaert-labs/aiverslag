@@ -190,7 +190,7 @@ def _normaal(item, bron):
     k, t = item.get("key") or "", item.get("titel") or ""
     for n in bron.normaal:
         s = (n.get("sleutel") or "").strip()
-        if s and (s == k or (len(s) > 6 and s in k)):
+        if s and (s == k or k.startswith(s.rstrip(":") + ":")):       # hele delen: 'dev:x:10.0.0.1' past niet op 'dev:x:10.0.0.10'
             return bewijs.tegen("normaal", 3.0, f"door jou als normaal gemarkeerd ({kern.clip(n.get('reden') or n.get('titel') or '', 70)})")
         if n.get("titel") and n["titel"] == t:
             return bewijs.tegen("normaal", 3.0, "door jou als normaal gemarkeerd")

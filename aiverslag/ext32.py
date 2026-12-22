@@ -35,17 +35,18 @@
 #    APP_ORIGINS=   (leeg sinds ext40; vroeger capacitor://localhost,https://localhost,http://localhost)
 # Laden:  onderaan collect.py (na ext31): import ext32; ext32.install(sys.modules[__name__])
 #         onderaan app.py (na ext31):     import ext32; ext32.routes(app, guard)
-import os, re, sys, json, time, hashlib, secrets, collections, ipaddress
+import os, re, sys, json, time, hashlib, secrets, socket, collections, ipaddress
+from kern import getal_uit, komma_uit
 import html as _html
 import requests
 
 E = os.environ.get
 C = None
 VERSIE = "1.0"
-STALE_H = float(E("STALE_H", 24))
-STALE_HOOG_H = float(E("STALE_HOOG_H", 72))
+STALE_H = komma_uit("STALE_H", 24)
+STALE_HOOG_H = komma_uit("STALE_HOOG_H", 72)
 OWN_USER = E("OPN_API_USER", "aiverslag").strip().lower() or "aiverslag"
-P2P_MIN = int(E("P2P_MIN", 5))
+P2P_MIN = getal_uit("P2P_MIN", 5)
 P2P_DEVS = {x.strip() for x in E("P2P_DEVS", "").split(",") if x.strip()}
 
 def p2p_mem(c):
@@ -236,8 +237,37 @@ def wan_ips():
 
 AUTO = re.compile(r"captive portal|anti-?lockout|redirect to|automatic|automatisch", re.I)
 
+class Poorten(dict):
+    """poort -> omschrijving. Een breed bereik staat er maar met zijn eerste poorten in; 'in' en get() kennen het hele bereik."""
+    def __init__(s):
+        super().__init__()
+        s.bereiken, s.onbekend = [], []         # onbekend: poortaliassen waarvan de inhoud niet te lezen was
+    def _bereik(s, p): return next((d for a, b, d in s.bereiken if isinstance(p, int) and a <= p <= b), None)
+    def __contains__(s, p): return dict.__contains__(s, p) or s._bereik(p) is not None
+    def get(s, p, d=None): return dict.get(s, p) or s._bereik(p) or d
+
+def poort_bereiken(v, aliassen=None, diep=0):
+    """'80', '10000-20000', '80,443', 'https' of een poortalias → ([(van, tot)], [wat niet te lezen was])."""
+    uit, onbekend = [], []
+    for x in re.split(r"[,\s]+", str(v or "").strip()):
+        if not x or x.lower() == "any": continue
+        m = re.fullmatch(r"(\d{1,5})(?:[-:](\d{1,5}))?", x)
+        if m: uit.append((int(m[1]), int(m[2] or m[1]))); continue
+        inhoud = (aliassen or {}).get(x)
+        if inhoud and diep < 5:
+            u, o = poort_bereiken(inhoud, aliassen, diep + 1); uit += u; onbekend += o; continue
+        try: p = socket.getservbyname(x.lower()); uit.append((p, p))
+        except OSError: onbekend.append(x)
+    return uit, onbekend
+
+def _poortaliassen():
+    try: rows = C.rows_of(C.api("/api/firewall/alias/searchItem", {"current": 1, "rowCount": 2000, "searchPhrase": ""}) or [])
+    except Exception: return {}
+    return {str(a.get("name")): str(a.get("content") or "").replace("\n", ",") for a in rows
+            if str(a.get("type") or "").lower().startswith("port") and str(a.get("enabled", "1")) not in ("0", "false")}
+
 def forwards():
-    out = {}
+    out = Poorten(); aliassen = None
     try: rows = C.rows_of(C.api("/api/firewall/d_nat/searchRule", {"current": 1, "rowCount": 500, "searchPhrase": ""}) or [])
     except Exception: rows = []
     for r in rows:
@@ -247,10 +277,16 @@ def forwards():
         itf = str(r.get("interface") or r.get("interfacenot") or "")
         if itf and "wan" not in itf.lower(): continue
         for k in ("destination_port", "dstport", "destination.port", "local-port", "local_port"):
-            for a, b in re.findall(r"(\d+)(?:\s*[-:]\s*(\d+))?", str(r.get(k) or "")):
-                lo = int(a); hi = int(b) if b else lo
-                for p in range(lo, min(hi, lo + 50) + 1): out.setdefault(p, desc[:50] or "port-forward")
-            if r.get(k): break
+            if not r.get(k): continue
+            v = re.sub(r"\s*([-:])\s*", r"\1", str(r[k]))
+            if aliassen is None and re.search(r"[A-Za-z_]", v): aliassen = _poortaliassen()
+            ber, onb = poort_bereiken(v, aliassen)
+            for lo, hi in ber:
+                naam = desc[:50] or "port-forward"
+                for p in range(lo, min(hi, lo + 50) + 1): out.setdefault(p, naam)
+                if hi > lo + 50: out.bereiken.append((lo, hi, naam))
+            out.onbekend += onb
+            break
     return out
 
 def own(refresh=False):
@@ -698,8 +734,7 @@ _TOUCH = {}
 
 def token_dagen():
     """ext49: een app-token dat zo lang niet gebruikt werd, werkt niet meer (APP_TOKEN_DAGEN, standaard 90; 0 = nooit)."""
-    try: return max(0.0, float(os.environ.get("APP_TOKEN_DAGEN", "90")))
-    except ValueError: return 90.0
+    return max(0.0, komma_uit("APP_TOKEN_DAGEN", 90))
 
 def verlopen(laatst, nu=None):
     d = token_dagen()

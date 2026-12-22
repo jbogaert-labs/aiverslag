@@ -1,15 +1,16 @@
 import os, re, sys, json, time, socket, statistics, datetime, ipaddress, collections
+from kern import getal_uit
 from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import concurrent.futures as cf
 import requests
 from kern import aiwachter as _aiw                  # ext55: zonder AI geen onderzoek, jacht, verdieping of AI-samenvatting
 
-INV_MAX = int(os.environ.get("INV_MAX", 8))
-INV_ROUNDS = int(os.environ.get("INV_ROUNDS", 3))
-INV_COOLDOWN_H = int(os.environ.get("INV_COOLDOWN_H", 3))
-INV_BUDGET_S = int(os.environ.get("INV_BUDGET_S", 1500))
+INV_MAX = getal_uit("INV_MAX", 8)
+INV_ROUNDS = getal_uit("INV_ROUNDS", 3)
+INV_COOLDOWN_H = getal_uit("INV_COOLDOWN_H", 3)
+INV_BUDGET_S = getal_uit("INV_BUDGET_S", 1500)
 INV_MODEL = os.environ.get("INV_MODEL", "")
-INV_PREDICT = int(os.environ.get("INV_PREDICT", 1500))
+INV_PREDICT = getal_uit("INV_PREDICT", 1500)
 IGNORE = [x.strip() for x in os.environ.get("INTERNAL_IGNORE", "").split(",") if x.strip()]
 RISKY = {23, 2323, 445, 3389, 5900, 1433, 3306, 5432, 6379, 27017, 9200}
 TOOLS = ("fw_ip", "states", "dns", "suricata", "crowdsec", "dhcp", "rdns", "history")

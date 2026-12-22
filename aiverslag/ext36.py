@@ -7,12 +7,14 @@
 #  Instellen (optioneel): BEWIJS_MAX=10   BEWIJS=0 (uitzetten)
 # Laden:  onderaan collect.py (na ext35): import ext36; ext36.install(sys.modules[__name__])
 import os, sys, json, time, hashlib
+from kern import getal_uit
 
 E = os.environ.get
 C = None
-MAX = int(E("BEWIJS_MAX", 10))
+MAX = getal_uit("BEWIJS_MAX", 10)
 AAN = E("BEWIJS", "1") == "1"
 HARD = ("av:", "hp:", "tl:", "ov:", "risico:", "q:", "cfg:", "dom:", "vlan:", "cert:", "disk:", "tbl:")
+NOTA = " (Bewijscontrole:"
 FEITEN = {}          # key -> ruwe feiten van deze run
 
 SCHEMA = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": {"type": "object",
@@ -28,6 +30,8 @@ def controle():
     try:
         try: done = json.loads(C.getmeta(c, "bewijs_done") or "{}")
         except Exception: done = {}
+        try: laag = json.loads(C.getmeta(c, "bewijs_laag") or "{}")          # verlaagd: key -> [handtekening, nota]
+        except Exception: laag = {}
         items = []
         for cat in C.CATS:
             try: rows = c.execute(f"SELECT id, key, titel, uitleg FROM f_{cat} WHERE status='open' AND severity='hoog'").fetchall()
@@ -35,8 +39,12 @@ def controle():
             for r in rows:
                 k = r["key"] or ""
                 if k.startswith(HARD) or k not in FEITEN: continue
-                sig = h(k, r["uitleg"], FEITEN[k][:200])
-                if done.get(k) == sig: continue
+                kaal = (r["uitleg"] or "").split(NOTA)[0]                 # zonder de nota van een vorige controle
+                sig = h(k, kaal, FEITEN[k][:200])
+                if done.get(k) == sig:
+                    if (laag.get(k) or [None])[0] == sig:            # de verzamelaar zette hem terug op hoog, met dezelfde feiten
+                        c.execute(f"UPDATE f_{cat} SET severity='midden', uitleg=? WHERE id=?", (kaal + laag[k][1], r["id"])); c.commit()
+                    continue
                 items.append((cat, r, sig))
         items = items[:MAX]
         if not items: return
@@ -55,10 +63,13 @@ def controle():
             except Exception: continue
             done[r["key"]] = sig
             if not x.get("bewezen"):
-                note = f" (Bewijscontrole: niet gestaafd door de feiten — {C.clip(x.get('reden') or '', 140)}; verlaagd naar midden.)"
-                c.execute(f"UPDATE f_{cat} SET severity='midden', uitleg=? WHERE id=?", ((r["uitleg"] or "") + note, r["id"])); n += 1
+                note = f"{NOTA} niet gestaafd door de feiten — {C.clip(x.get('reden') or '', 140)}; verlaagd naar midden.)"
+                c.execute(f"UPDATE f_{cat} SET severity='midden', uitleg=? WHERE id=?", ((r["uitleg"] or "").split(NOTA)[0] + note, r["id"])); n += 1
+                laag[r["key"]] = [sig, note]
+            else: laag.pop(r["key"], None)
         done = dict(list(done.items())[-500:])
         C.setmeta(c, "bewijs_done", json.dumps(done))
+        C.setmeta(c, "bewijs_laag", json.dumps({k: v for k, v in laag.items() if done.get(k) == v[0]}))
         C.setmeta(c, "bewijs_laatste", json.dumps({"ts": int(time.time()), "gecontroleerd": len(items), "verlaagd": n, "s": round(time.time() - t0)}))
         c.commit()
         print(f"bewijscontrole: {len(items)} hoog-items gecontroleerd, {n} verlaagd ({time.time() - t0:.0f}s)", file=sys.stderr, flush=True)

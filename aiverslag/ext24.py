@@ -11,13 +11,15 @@
 # Laden:  onderaan collect.py (na ext23): import ext24; ext24.install(sys.modules[__name__])
 #         onderaan app.py (na ext23):     import ext24; ext24.routes(app, guard)
 import os, re, sys, json, time, glob, hashlib, difflib
+from kern import getal_uit
 from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import requests
 
 E = os.environ.get
 C = None
 BK_DIR = E("CFG_BACKUP_DIR", "/opt/aiverslag/config_backups")
-BK_KEEP = int(E("CFG_BACKUP_KEEP", 30))
+WIJZ_MAX = 12                                          # wijzigingen per run
+BK_KEEP = getal_uit("CFG_BACKUP_KEEP", 30)
 KNOWN_USERS = [x.strip().lower() for x in E("CFG_USERS", "").split(",") if x.strip()]
 NIGHT = (0, 6)
 SQL = """CREATE TABLE IF NOT EXISTS cfg_wijz(id TEXT PRIMARY KEY, ts INTEGER, gebruiker TEXT, besch TEXT, diff TEXT, samenvatting TEXT,
@@ -218,13 +220,16 @@ def col_wijz(c, since):
         last = int(C.getmeta(c, "cfg_hist_ts") or 0)
         if not last:                                   # eerste keer: alleen de laatste 5 tonen als startpunt
             last = hist[-6]["ts"] if len(hist) > 5 else 0
-        prev = None
+        prev, tot = None, hist[-1]["ts"]
         for x in hist:
             if x["ts"] > last and not c.execute("SELECT 1 FROM cfg_wijz WHERE id=?", (x["id"],)).fetchone():
+                if len(new) >= WIJZ_MAX:                # de rest volgt in de volgende run: de cursor blijft bij wat bewaard is
+                    tot = new[-1]["ts"] - 1             # -1: een tweede revisie in dezelfde seconde telt nog mee
+                    break
                 d = hdiff(prev["id"], x["id"]) if prev else None
                 new.append({**x, "diff": mask(d or "(geen verschil beschikbaar)")[:6000], "bron": "geschiedenis"})
             prev = x
-        if hist: C.setmeta(c, "cfg_hist_ts", hist[-1]["ts"])
+        C.setmeta(c, "cfg_hist_ts", tot)
     # dagelijkse kopie + eigen diff als de geschiedenis niet werkt
     lastbk = int(C.getmeta(c, "cfg_bk_ts") or 0)
     if not hist or now - lastbk > 86400:
@@ -252,7 +257,7 @@ def col_wijz(c, since):
     t0 = float(C.getmeta(c, "cfg_t0") or 0) or now
     if not C.getmeta(c, "cfg_t0"): C.setmeta(c, "cfg_t0", now)
     learning = now - t0 < 7 * 86400
-    for x in new[:12]:
+    for x in new:
         u = re.split(r"[@\s]", x["gebruiker"].lower())[0]
         x["onbekend"] = bool(u and u != "?" and not learning and u not in users and u not in KNOWN_USERS)
         x["nacht"] = NIGHT[0] <= time.localtime(x["ts"]).tm_hour < NIGHT[1]
@@ -262,14 +267,14 @@ def col_wijz(c, since):
     aw = _wachter()
     if new:
         if aw and aw.uit():                            # ext55: zonder AI bewaren zoals altijd; de uitleg volgt in een run met AI
-            _achter_bij(c, [x["id"] for x in new[:12]]); aw.overgeslagen("config-uitleg", len(new[:6]))
+            _achter_bij(c, [x["id"] for x in new]); aw.overgeslagen("config-uitleg", len(new[:6]))
         else:
             try: expl = explain(c, new[:6])
             except Exception as ex:
                 if aw and (aw.is_uit(ex) or aw.uit()):  # ext55: ook als deze oproep de AI-wachter net deed openen
-                    _achter_bij(c, [x["id"] for x in new[:12]]); aw.overgeslagen("config-uitleg", len(new[:6]))
+                    _achter_bij(c, [x["id"] for x in new]); aw.overgeslagen("config-uitleg", len(new[:6]))
                 else: print("ext24 AI-uitleg:", repr(ex), file=sys.stderr)
-    for x in new[:12]:
+    for x in new:
         e = expl.get(x["id"]) or {}
         risico = e.get("risico") if e.get("risico") in ("laag", "midden", "hoog") else "laag"
         verdacht = bool(e.get("verdacht")) or x["onbekend"]
