@@ -9,13 +9,14 @@
 # Laden:  onderaan collect.py (na ext24): import ext25; ext25.install(sys.modules[__name__])
 #         onderaan app.py (na ext24):     import ext25; ext25.routes(app, guard)
 import os, re, sys, time, secrets, ipaddress, threading
+from kern import komma_uit
 from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import requests
 
 E = os.environ.get
 C = None
 ALIAS = E("QUAR_ALIAS", "AI_Quarantaine")
-QUAR_H = float(E("QUAR_H", 4))
+QUAR_H = komma_uit("QUAR_H", 4)
 DESC = "AI-verslag quarantaine"
 SQL = """CREATE TABLE IF NOT EXISTS quarantaine(ip TEXT PRIMARY KEY, sinds INTEGER, tot INTEGER, reden TEXT, door TEXT, actief INTEGER DEFAULT 1);
   CREATE TABLE IF NOT EXISTS acties(token TEXT PRIMARY KEY, ts INTEGER, soort TEXT, ip TEXT, label TEXT, gebruikt INTEGER DEFAULT 0, resultaat TEXT);"""

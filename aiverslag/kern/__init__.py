@@ -65,6 +65,22 @@ def EF(k, d):
     return f if f == f and f not in (float("inf"), float("-inf")) else d
 
 
+def getal_uit(k, d):
+    """Geheel getal uit de omgeving, voor het opstarten: leeg of geen getal → de standaard. Eén tikfout in het env-bestand hield anders
+    de webdienst en de analyse tegen; de foute waarde staat bij Instellingen en in de zelftest."""
+    f = komma_uit(k, d)
+    return d if f == d else int(f)
+
+
+def komma_uit(k, d):
+    """Zoals getal_uit, met decimalen."""
+    try:
+        f = float(os.environ.get(k) or d)
+    except ValueError:
+        return d
+    return f if f == f and abs(f) != float("inf") else d
+
+
 def ip_strikt(x):
     """Eén IP-adres, genormaliseerd. Werpt ValueError — ook voor een IPv6-scope ('fe80::1%…'): ipaddress aanvaardt na de % willekeurige
     tekst, en die mag nooit in een capturefilter, een opdracht of een profiel terechtkomen."""

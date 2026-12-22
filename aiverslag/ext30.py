@@ -9,13 +9,14 @@
 # Laden:  onderaan collect.py (na ext29): import ext30; ext30.install(sys.modules[__name__])
 #         onderaan app.py (na ext29):     import ext30; ext30.routes(app, guard)
 import os, json, time, ssl, socket, datetime
+from kern import komma_uit
 import requests
 
 E = os.environ.get
 C = None
 DOMS = [d.strip().lower() for d in E("DOMEINEN", "").split(",") if d.strip()]
 OK_ISSUERS = [x.strip().lower() for x in E("CERT_UITGEVERS", "Let's Encrypt,ZeroSSL,Google Trust Services,Sectigo,DigiCert,Cloudflare").split(",") if x.strip()]
-CHECK_H = float(E("DOMEIN_H", 12))
+CHECK_H = komma_uit("DOMEIN_H", 12)
 RES = ["1.1.1.1", "8.8.8.8"]
 RTYPES = ["A", "AAAA", "MX", "NS", "TXT", "CAA"]
 

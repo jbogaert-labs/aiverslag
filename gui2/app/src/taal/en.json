@@ -7213,7 +7213,9 @@
 "rood": "red",
 "roze": "pink",
 "paars": "purple",
-"Een eigen afbeelding achter alle pagina's. Uit: de achtergrond van het thema; je afbeelding blijft bewaard.": "Your own image behind all pages. Off: the background of the theme; your image is kept."
+"Een eigen afbeelding achter alle pagina's. Uit: de achtergrond van het thema; je afbeelding blijft bewaard.": "Your own image behind all pages. Off: the background of the theme; your image is kept.",
+"Er is nog geen verkeer gezien, maar het kan wel.": "No traffic has been seen yet, but it is possible.",
+"Mogelijk luistert de firewall zelf (GUI, SSH, VPN) op WAN, of is dit oude Shodan-data (wekelijks ververst).": "The firewall itself may be listening on WAN (GUI, SSH, VPN), or this is old Shodan data (refreshed weekly)."
 },
 "patronen": {
 "'{0}' laat {1} → {2} toe": "'{0}' allows {1} → {2}",
@@ -9605,6 +9607,20 @@
 "{0} — advies: {1}": "{0} — advice: {1}",
 "Ernst: {0}": "Severity: {0}",
 "melding boven {0} %": "alert above {0} %",
-"de afbeelding is te groot (hoogstens {0} kB)": "the image is too large (at most {0} kB)"
+"de afbeelding is te groot (hoogstens {0} kB)": "the image is too large (at most {0} kB)",
+"Firewallregel '{0}' laat {1} naar {2} toe ({3})": "Firewall rule '{0}' allows {1} to {2} ({3})",
+"Op de interface van {0} is de eerste regel die een deel van het verkeer ({1}) naar {2} raakt een pass-regel (bron {3}, bestemming {4})": "On the interface of {0} the first rule that hits part of the traffic ({1}) to {2} is a pass rule (source {3}, destination {4})",
+"{0} poort {1}": "{0} port {1}",
+"Niet gecontroleerd: poortalias {0} in een port-forward was niet te lezen.": "Not checked: port alias {0} in a port forward could not be read.",
+"verzonden naar {0} (poging {1})": "sent to {0} (attempt {1})",
+"push niet gelukt na {0} pogingen ({1})": "push failed after {0} attempts ({1})",
+"Ook: {0}.": "Also: {0}.",
+"Shodan zag poort {0} open op je WAN, maar er is geen port-forward voor en hij staat niet in je lijst 'verwachte poorten'.": "Shodan saw port {0} open on your WAN, but there is no port forward for it and it is not in your 'expected ports' list.",
+"Op de interface van {0} is de eerste regel die een deel van het verkeer ({1}) naar {2} raakt een pass-regel (bron {3}, bestemming {4}).": "On the interface of {0} the first rule that hits part of the traffic ({1}) to {2} is a pass rule (source {3}, destination {4}).",
+"Op de interface van {0} is de eerste regel die verkeer naar {1} raakt een pass-regel (bron {2}, bestemming {3}).": "On the interface of {0} the first rule that hits traffic to {1} is a pass rule (source {2}, destination {3}).",
+"'{0}': block van {1} naar {2} op {3}": "'{0}': block from {1} to {2} on {3}",
+"'{0}': block {1} van {2} naar {3} op {4}": "'{0}': block {1} from {2} to {3} on {4}",
+"'{0}': reject van {1} naar {2} op {3}": "'{0}': reject from {1} to {2} on {3}",
+"'{0}': reject {1} van {2} naar {3} op {4}": "'{0}': reject {1} from {2} to {3} on {4}"
 }
 }

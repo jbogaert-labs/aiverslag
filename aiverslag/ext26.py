@@ -10,6 +10,7 @@
 # Laden:  onderaan collect.py (na ext25): import ext26; ext26.install(sys.modules[__name__])
 #         onderaan app.py (na ext25):     import ext26; ext26.routes(app, guard)
 import os, sys, json, time, collections
+from kern import getal_uit
 import requests
 
 E = os.environ.get
@@ -24,7 +25,7 @@ PLAKT = {x.strip() for x in E("MODEL_KLEIN_PLAKT", "triage,cti-keuze,dagrapport,
 # de hele vraag gaat opnieuw naar het grote model (twee keer laden, twee keer schrijven). Draait de analyse op het kleine model, dan
 # hoogstens ANALYSE_BATCH_KLEIN bevindingen per oproep (standaard 5, zoals vóór ext40). 0 = ANALYSE_BATCH volgen.
 try:
-    KLEIN_BATCH = max(0, int(E("ANALYSE_BATCH_KLEIN", "5") or 5))
+    KLEIN_BATCH = max(0, getal_uit("ANALYSE_BATCH_KLEIN", 5))
 except ValueError:
     KLEIN_BATCH = 5
 OLL = E("OLLAMA", "http://127.0.0.1:11434")

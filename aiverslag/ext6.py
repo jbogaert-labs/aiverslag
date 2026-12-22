@@ -9,6 +9,7 @@
 # Laden:  onderaan collect.py (na ext5):  import ext6; ext6.install(sys.modules[__name__])
 #         onderaan app.py:                import ext6; ext6.routes(app, guard)
 import os, re, sys, json, time, math, base64, hashlib, datetime, ipaddress, collections, ssl, tempfile
+from kern import getal_uit
 from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import requests
 
@@ -24,13 +25,13 @@ LOGMODS = [x.strip() for x in E("LOG_MODULES_EXTRA", "system,audit,configd,light
 CS_WANT = [x.strip() for x in E("CS_WANT", "crowdsecurity/opnsense,crowdsecurity/sshd,crowdsecurity/http-cve,"
                                  "crowdsecurity/base-http-scenarios,crowdsecurity/whitelist-good-actors").split(",") if x.strip()]
 CS_ALIASES = [x.strip() for x in E("CS_ALIASES", "crowdsec_blocklists,crowdsec6_blocklists").split(",") if x.strip()]
-CS_STALE_MIN = int(E("CS_STALE_MIN", 15))
+CS_STALE_MIN = getal_uit("CS_STALE_MIN", 15)
 CS_BAN_DUR = E("CS_BAN_DURATION", "24h")
-ZEN_BAN_MIN = int(E("ZEN_BAN_MIN", 5))
-ZEN_MAX = int(E("ZEN_MAX_EVENTS", 30000))
-CERT_DAYS = int(E("CERT_WARN_DAYS", 30))
-DNSQ_NX = int(E("DNSQ_NX", 20))
-DNSQ_RND = int(E("DNSQ_RND", 5))
+ZEN_BAN_MIN = getal_uit("ZEN_BAN_MIN", 5)
+ZEN_MAX = getal_uit("ZEN_MAX_EVENTS", 30000)
+CERT_DAYS = getal_uit("CERT_WARN_DAYS", 30)
+DNSQ_NX = getal_uit("DNSQ_NX", 20)
+DNSQ_RND = getal_uit("DNSQ_RND", 5)
 MALLIST = re.compile(E("DNS_MAL_RE", r"mal|phish|threat|abuse|ransom|botnet|c2|urlhaus|scam|fraud"), re.I)
 THREAT = re.compile(r"malware|phish|botnet|\bc2\b|command.?and.?control|ransom|spyware|cryptomin|exploit|trojan|hack|threat|"
                     r"spam|\bdga\b|newly.?registered|parked|suspicious|intrusion", re.I)
@@ -231,7 +232,7 @@ def alias_entries(name):
     return [str(x.get("ip") or x.get("address") or x.get("value") or "").strip() for x in rows if isinstance(x, dict)]
 
 def banned():
-    if _BAN["v"] is not None and time.time() - _BAN["ts"] < 600: return _BAN["v"]
+    if _BAN["v"] and time.time() - _BAN["ts"] < 600: return _BAN["v"]
     b, nets = BanSet(), []
     for al in CS_ALIASES:
         for e in alias_entries(al):
@@ -356,8 +357,8 @@ def col_zen2(c, since):
         out.append(C.F(f"zenp:thr:{dev}", sev, f"Zenarmor: {len(L)} dreigingsevents bij {dev}",
                        f"Categorieen {C.top(cn('cat'), 4) or '-'}; meldingen {C.top(cn('msg'), 3) or '-'}; bestemmingen {C.top(cn('host') or cn('dst'), 4)}; "
                        f"acties {C.top(cn('act'), 3)}; externe IP's {C.top(ex, 4)}."
-                       + (f" Op de CrowdSec-blocklist: {', '.join(hit[:5])}." if hit else " Geen van die IP's staat op de CrowdSec-blocklist."), len(L)))
-    for ip, n in exts.most_common(5):
+                       + (f" Op de CrowdSec-blocklist: {', '.join(hit[:5])}." if hit else " Geen van die IP's staat op de CrowdSec-blocklist." if ban else ""), len(L)))
+    for ip, n in exts.most_common(5) if ban else ():           # lege blocklist = niet gelezen: dan weten we niet of CrowdSec blokkeert
         if n < ZEN_BAN_MIN or ip in ban or ip in ext.PROTECT: continue
         cats = C.top(Counter(e["cat"] or e["msg"] for e in thr if ip in (e["src"], e["dst"])), 3)
         out.append(C.F(f"zenp:ext:{ip}", "midden", f"Zenarmor ziet dreiging met {ip}, CrowdSec blokkeert het niet",

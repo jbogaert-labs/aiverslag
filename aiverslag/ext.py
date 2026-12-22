@@ -1,10 +1,11 @@
 # Uitbreidingen: CrowdSec-extra, Zenarmor, samenvoegen, extra tools. Haakt in via collect.py (ext.install)
 import os, re, sys, json, time, ipaddress, collections
+from kern import getal_uit
 
 E = os.environ.get
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROTECT = {x.strip() for x in E("PROTECT_IPS", "").split(",") if x.strip()}
-AGG_MIN = int(E("AGG_MIN", 3))
+AGG_MIN = getal_uit("AGG_MIN", 3)
 CS_WANT = [x for x in E("CS_WANT", "crowdsecurity/linux,crowdsecurity/sshd,crowdsecurity/base-http-scenarios,"
                         "crowdsecurity/http-cve,crowdsecurity/whitelist-good-actors").split(",") if x]
 # ext52 (kern-consolidatie 7.1): items die hun uitleg uit de feiten krijgen (niet naar het model). Alle prefixen staan hier; vroeger

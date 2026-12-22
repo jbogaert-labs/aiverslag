@@ -12,14 +12,15 @@
 # Laden:  onderaan collect.py (na ext20): import ext21; ext21.install(sys.modules[__name__])
 #         onderaan app.py (na ext20):     import ext21; ext21.routes(app, guard)
 import os, re, sys, json, time, datetime, ipaddress, statistics, collections
+from kern import getal_uit, komma_uit
 
 E = os.environ.get
 C = None
-LEARN_D = float(E("APP_LEER_DAGEN", 7))        # zoveel dagen profiel nodig voor 'ongewoon uur' / 'veel upload'
-UUR_MIN = int(E("APP_UUR_MIN", 150))           # min. verbindingen in een uur om 'ongewoon actief' te melden
-UP_MIN_MB = float(E("APP_UP_MIN_MB", 500))
-BEWAAK_H = float(E("APP_BEWAAK_H", 2))
-APP_MIN = int(E("APP_NIEUW_MIN", 5))
+LEARN_D = komma_uit("APP_LEER_DAGEN", 7)        # zoveel dagen profiel nodig voor 'ongewoon uur' / 'veel upload'
+UUR_MIN = getal_uit("APP_UUR_MIN", 150)           # min. verbindingen in een uur om 'ongewoon actief' te melden
+UP_MIN_MB = komma_uit("APP_UP_MIN_MB", 500)
+BEWAAK_H = komma_uit("APP_BEWAAK_H", 2)
+APP_MIN = getal_uit("APP_NIEUW_MIN", 5)
 SQL = """CREATE TABLE IF NOT EXISTS apparaat(sleutel TEXT PRIMARY KEY, mac TEXT, ip TEXT, naam TEXT, vendor TEXT, os TEXT, soort TEXT,
     intf TEXT, eerst INTEGER, laatst INTEGER, bekend INTEGER DEFAULT 0, bewaken INTEGER DEFAULT 0, notitie TEXT);
   CREATE TABLE IF NOT EXISTS app_uur(sleutel TEXT, dag TEXT, uur INTEGER, conns INTEGER, uit INTEGER, PRIMARY KEY(sleutel, dag, uur));
@@ -72,7 +73,10 @@ def sources(c=None):
     for x in C.rows_of(C.api("/api/kea/leases4/search") or []):
         ip = str(x.get("address") or x.get("ip") or ""); mac = mac_of(x.get("hwaddr") or x.get("mac"))
         if not priv(ip) or ip in own: continue
-        d = out.setdefault(ip, {"mac": mac, "naam": "", "vendor": "", "intf": x.get("if_descr") or x.get("if") or ""})
+        # een lease blijft staan tot hij verloopt, ook van een toestel dat uit is: dan telt het tijdstip van de laatste verlenging
+        try: verlengd = int(float(x.get("expire")) - float(x.get("valid_lifetime")))
+        except (TypeError, ValueError): verlengd = 0
+        d = out.setdefault(ip, {"mac": mac, "naam": "", "vendor": "", "intf": x.get("if_descr") or x.get("if") or "", "lease": verlengd})
         if not d["mac"] and mac: d["mac"] = mac
         if x.get("hostname") and not d["naam"]: d["naam"] = str(x["hostname"]).rstrip(".")
     return out
@@ -93,6 +97,7 @@ def col_apparaten(c, since):
     if not C.getmeta(c, "app_t0"): C.setmeta(c, "app_t0", now)
     # 1. inventaris bijwerken
     seen_ips = set(src) | {ip for ip, d in zen.items() if priv(ip) and d.get("n") and ip not in own}
+    online = {ip for ip in seen_ips if not src.get(ip, {}).get("lease") or (zen.get(ip) or {}).get("n")}
     for ip in seen_ips:
         s, z = src.get(ip, {}), zen.get(ip) or {}
         mac = s.get("mac") or ""
@@ -103,11 +108,11 @@ def col_apparaten(c, since):
                 "os": z.get("os") or "", "soort": z.get("cat") or "", "intf": s.get("intf") or ""}
         if r:
             upd = {k: v for k, v in vals.items() if v and (k == "ip" or not r[k] or k in ("intf",) or (k == "naam" and (" (VM " in v or " (CT " in v)))}
-            upd["laatst"] = now
+            upd["laatst"] = now if ip in online else max(r["laatst"] or 0, min(now, s["lease"]))
             c.execute(f"UPDATE apparaat SET {', '.join(k + '=?' for k in upd)} WHERE sleutel=?", (*upd.values(), key))
         else:
             c.execute("INSERT INTO apparaat(sleutel,mac,ip,naam,vendor,os,soort,intf,eerst,laatst) VALUES(?,?,?,?,?,?,?,?,?,?)",
-                      (key, mac, ip, vals["naam"], vals["vendor"], vals["os"], vals["soort"], vals["intf"], now, now))
+                      (key, mac, ip, vals["naam"], vals["vendor"], vals["os"], vals["soort"], vals["intf"], now, now if ip in online else min(now, s["lease"])))
     keymap = {r["ip"]: r["sleutel"] for r in c.execute("SELECT ip, sleutel FROM apparaat")}
     # 2. uurprofiel uit de pushes die nog niet verwerkt zijn
     last_ts = float(C.getmeta(c, "app_push_ts") or 0); mx = last_ts
@@ -177,7 +182,7 @@ def col_apparaten(c, since):
     unk = sum(1 for r in names.values() if not r["bekend"])
     learning = max(0, LEARN_D - (now - t0) / 86400)
     out.append(C.F("ov:apparaten", "laag", f"Apparaten: {tot} gekend, {new7} nieuw deze week, {unk} nog niet als bekend gemarkeerd",
-                   f"Online nu: {len(seen_ips)}." + (f" Leerperiode voor 'normaal gedrag': nog ~{learning:.0f} dag(en)." if learning > 0 else "")))
+                   f"Online nu: {len(online)}." + (f" Leerperiode voor 'normaal gedrag': nog ~{learning:.0f} dag(en)." if learning > 0 else "")))
     c.commit()
     return out
 

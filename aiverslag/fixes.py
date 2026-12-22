@@ -40,3 +40,8 @@ def execute(fix, base, auth):
     m, path, body = plan(fix)
     r = requests.request(m, base + path, json=body, auth=auth, verify=_tlsv.opn(), timeout=30)
     return f"HTTP {r.status_code}: {r.text[:400]}"
+
+
+def gelukt(res):
+    """Heeft de firewall of CrowdSec de fix aanvaard? OPNsense geeft een weigering soms met HTTP 200 en result: failed."""
+    return bool(re.match(r"HTTP 2\d\d\b", res or "")) and not re.search(r'"(?:result|status)"\s*:\s*"(?:fail|error)', res, re.I)

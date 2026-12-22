@@ -12,17 +12,18 @@
 #  - parallel ophalen (ext7) haalt nu precies de calls op die ext2/ext3 doen (zelfde parameters = cache-treffers)
 # Laden:  onderaan collect.py (na ext11):  import ext12; ext12.install(sys.modules[__name__])
 import os, re, sys, json, time, traceback, collections
+from kern import getal_uit, komma_uit
 from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import requests
 
 E = os.environ.get
 C = None
-HERCHECK_H = float(E("JACHT_HERCHECK_H", 6))
-EXPLORE_EVERY = int(E("EXPLORE_EVERY", 2))
-LEARN_EVERY = int(E("LEARN_EVERY", 4))
+HERCHECK_H = komma_uit("JACHT_HERCHECK_H", 6)
+EXPLORE_EVERY = getal_uit("EXPLORE_EVERY", 2)
+LEARN_EVERY = getal_uit("LEARN_EVERY", 4)
 HUNT_TOOLS = set(E("HUNT_TOOLS", "fw,fw_ip,fw_zoek,states,dns,dnsq,crowdsec,cs_alerts,zenarmor,zen,hostinfo,apparaat,dhcp,arp,rdns,"
                      "history,log,cti,cti_lookup,sql,risico").split(","))
-LLM_CTX = int(E("LLM_CTX", 12288))       # geldt voor ALLE AI-calls (anders herlaadt Ollama het model bij elke wissel 8192 ↔ 12288 van
+LLM_CTX = getal_uit("LLM_CTX", 12288)       # geldt voor ALLE AI-calls (anders herlaadt Ollama het model bij elke wissel 8192 ↔ 12288 van
                                          # de analist); ext48: standaard 12288 i.p.v. 0, ook ruimte voor prompt + dubbele num_predict. 0 = uit
 INV_SKIP = tuple(x for x in E("INV_SKIP", "hd:,ntp:,cert:,up:,cpu:,inv:,aud:cfg,svc:,csx:,disk:,mem,temp:,fw:,gw,sys:,zen:svc,zen:engine,zen:node,exp:wan,tbl:,dnsq:blk,boot:,ifdown:").split(",") if x)
 STATS = collections.defaultdict(lambda: {"calls": 0, "prompt_tok": 0, "gen_tok": 0, "laden_s": 0.0, "prompt_s": 0.0, "gen_s": 0.0, "afgekapt": 0, "max_prompt": 0})

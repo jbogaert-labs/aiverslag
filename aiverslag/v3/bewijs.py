@@ -381,6 +381,12 @@ def entiteiten(*teksten):
 DREIG_DAGEN = 30                  # zo lang tellen contacten met lijst-IP's (dreiging_contact) mee als bewijs
 REP_DAGEN = 7                     # contact met een reputatielijst (Spamhaus, ET …) zegt na zoveel dagen niets meer over C2 of besmetting
 
+def noemt_adres(tekst, adres):
+    """Staat dit adres als heel adres in de tekst? 192.168.1.1 staat niet in '192.168.1.10' of '10.192.168.1.1'."""
+    na = r"(?![\w:])" if ":" in adres else r"(?!\w|\.\d)"      # na een IPv4-adres mag een poort volgen
+    return re.search((r"(?<![\w:])" if ":" in adres else r"(?<![\w.])") + re.escape(adres) + na, tekst) is not None
+
+
 class Bron:
     """Alle bewijsbronnen in het geheugen, voor één ronde oordelen (run of timer)."""
 
@@ -759,7 +765,7 @@ class Bron:
         if dev in self.quar:
             B.append(info("label", "staat in quarantaine", ref=f"quar:{dev}"))
         for n in self.normaal:
-            if dev and dev in f"{n.get('ent') or ''} {n.get('sleutel') or ''} {n.get('bereik') or ''}":
+            if dev and noemt_adres(f"{n.get('ent') or ''} {n.get('sleutel') or ''}", dev):
                 B.append(tegen("normaal", 3.0, f"door jou als normaal gemarkeerd: {kern.clip(n.get('titel') or n.get('reden') or '', 90)}",
                                ref=f"normaal:{dev}"))
                 break

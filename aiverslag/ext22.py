@@ -11,10 +11,11 @@
 # Laden:  onderaan collect.py (na ext21): import ext22; ext22.install(sys.modules[__name__])
 #         onderaan app.py (na ext21):     import ext22; ext22.routes(app, guard)
 import os, re, sys, json, time, ipaddress, collections
+from kern import getal_uit
 
 E = os.environ.get
 C = None
-STATES_MAX = int(E("VLAN_STATES_MAX", 8000))
+STATES_MAX = getal_uit("VLAN_STATES_MAX", 8000)
 BEHEER_PORTS = {int(x) for x in E("VLAN_BEHEER_POORTEN", "22,80,443,8443,4443").split(",") if x.strip().isdigit()}
 DIENST_PORTS = {53, 67, 68, 123, 853, 5353, 1900, 5351}        # DNS/DHCP/NTP/... naar de firewall zelf: altijd ok
 SQL = """CREATE TABLE IF NOT EXISTS vlan_net(id TEXT PRIMARY KEY, naam TEXT, rol TEXT, notitie TEXT);
@@ -123,24 +124,39 @@ def rules_check(NN, meta, bel):
                 hit = any(x.overlaps(net) for x in al) if al is not None else None   # onbekende alias: misschien
         return (not hit) if (neg and hit is not None) else hit
     out = []
-    def seq(r):
-        try: return float(r.get("sequence") or r.get("sort_order") or 0)
-        except ValueError: return 0
+    def seq(r):                                                # zwevende regels en groepen gaan voor de regels van één interface
+        try: nr = float(r.get("sequence") or r.get("sort_order") or 0)
+        except ValueError: nr = 0
+        try: groep = float(r.get("prio_group") or 0)
+        except ValueError: groep = 0
+        intf = [x for x in str(r.get("interface") or "").split(",") if x]
+        return groep or (200000 if len(intf) != 1 or str(r.get("floating")) in ("1", "true", "True") else 400000), nr
+    def deel(r):
+        """Het protocol en de poort waartoe de regel zich beperkt, of '' voor een regel die alles raakt."""
+        proto, poort = str(r.get("protocol") or "").strip(), str(r.get("destination_port") or "").strip()
+        if r.get("source_port") and str(r["source_port"]).lower() != "any": poort = poort or f"van {r['source_port']}"
+        return " ".join(x for x in ("" if proto.lower() in ("any", "*") else proto, f"poort {poort}" if poort and poort.lower() != "any" else "") if x)
     for n in NN:
-        mine = [r for r in rules if n["id"] in str(r.get("interface") or "").split(",") and str(r.get("enabled", "1")) in ("1", "true", "True")
+        mine = [r for r in rules if (not r.get("interface") or n["id"] in str(r["interface"]).split(",")) and str(r.get("enabled", "1")) in ("1", "true", "True")
                 and str(r.get("direction") or "in").lower() in ("in", "")]
         mine.sort(key=seq)
         for t in NN:
             if t["id"] == n["id"] or bel.get((n["id"], t["id"])) != "nee": continue
+            eerst = None                                       # de eerste pass-regel voor maar een deel van het verkeer
             for r in mine:
+                if str(r.get("ipprotocol") or "").lower() in ("inet6", "ipv6"): continue
                 if covers(r.get("source_net"), str(r.get("source_not")) in ("1", "true"), n) is False: continue
                 d = covers(r.get("destination_net"), str(r.get("destination_not")) in ("1", "true"), t)
                 if d is False: continue
-                act = str(r.get("action") or "").lower()
-                if act == "pass":
-                    out.append({"van": n["id"], "naar": t["id"], "regel": r.get("description") or r.get("uuid") or "?", "zeker": d is True,
-                                "bron": r.get("source_net") or "any", "doel": r.get("destination_net") or "any"})
+                dl, door = deel(r), str(r.get("action") or "").lower() == "pass"
+                x = {"van": n["id"], "naar": t["id"], "regel": r.get("description") or r.get("uuid") or "?", "zeker": d is True,
+                     "bron": r.get("source_net") or "any", "doel": r.get("destination_net") or "any", "deel": dl}
+                if dl:                                         # beslist alleen over die poort of dat protocol: verder zoeken
+                    if door and not eerst: eerst = x
+                    continue
+                if door: eerst = x
                 break
+            if eerst: out.append(eerst)
     return out, len(rules)
 
 
@@ -212,8 +228,8 @@ def col_vlan(c, since):
         if any(v["van"] == r["van"] and v["naar"] == r["naar"] for v in res["schendingen"]): continue
         A, B = label(r["van"], res, meta), label(r["naar"], res, meta)
         out.append(C.F(f"vlan:regel:{r['van']}:{r['naar']}", "midden" if r["zeker"] else "laag",
-                       f"Firewallregel '{C.clip(r['regel'], 40)}' laat {A} naar {B} toe",
-                       f"Op de interface van {A} is de eerste regel die verkeer naar {B} raakt een pass-regel (bron {r['bron']}, bestemming {r['doel']})"
+                       f"Firewallregel '{C.clip(r['regel'], 40)}' laat {A} naar {B} toe" + (f" ({r['deel']})" if r.get("deel") else ""),
+                       f"Op de interface van {A} is de eerste regel die {('een deel van het verkeer (' + r['deel'] + ')') if r.get('deel') else 'verkeer'} naar {B} raakt een pass-regel (bron {r['bron']}, bestemming {r['doel']})"
                        + ("" if r["zeker"] else ", via een alias die ik niet kon uitlezen") + ". Er is nog geen verkeer gezien, maar het kan wel.", 1,
                        actie=f"Zet boven die regel een Block-regel naar {B}, of beperk de bestemming van de regel (bv. '!RFC1918'-alias i.p.v. any)."))
     pairs = res["paren"]

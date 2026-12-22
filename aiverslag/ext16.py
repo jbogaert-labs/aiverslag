@@ -12,6 +12,7 @@
 #  - Fasetijden ook voor 'diensten' en 'opndiensten'; statusachtige feiten gaan zonder model het verslag in.
 # Laden:  onderaan collect.py (na ext15):  import ext16; ext16.install(sys.modules[__name__])
 import os, re, sys, json, time, collections
+from kern import komma_uit
 
 E = os.environ.get
 C = None
@@ -53,10 +54,10 @@ NOTE = (" Apparaten met een vast IP die zelf een externe DNS-server gebruiken (1
 def is_byp(*txt): return bool(DNSBYP.search(" ".join(str(t or "") for t in txt)))
 
 # ---------- Zenarmor-extra's ----------
-ZX_H = float(E("ZX_H", 6))
-UP_MB = float(E("ZX_UP_MB", 300))
+ZX_H = komma_uit("ZX_H", 6)
+UP_MB = komma_uit("ZX_UP_MB", 300)
 RISK_CTY = [x.strip().lower() for x in E("ZX_RISK_CTY", "russia,russian federation,china,north korea,iran,belarus").split(",") if x.strip()]
-CTY_LEARN_D = float(E("ZX_CTY_LEARN_D", 3))
+CTY_LEARN_D = komma_uit("ZX_CTY_LEARN_D", 3)
 RISKY_IN = {21, 22, 23, 25, 445, 1433, 2323, 3306, 3389, 5432, 5900, 6379, 8291, 9200, 27017}
 BAD_OUT = {23, 2323, 445, 1080, 1433, 3306, 3389, 4444, 5432, 5900, 6379, 6667, 9001, 9050, 27017, 31337}
 SCRIPT_UA = re.compile(r"powershell|certutil|bitsadmin|wget|curl|python-requests|python-urllib|go-http-client|libwww|winhttp|nmap|masscan|zgrab", re.I)
@@ -218,7 +219,7 @@ def col_zx(c, since):
             risk = [k for k in new if k.lower() in RISK_CTY]
             out.append(C.F(f"zx:land:{ip}", "midden" if risk else "laag", f"{lab(ip)} praat voor het eerst met {', '.join(new[:4])}",
                            f"Nieuwe landen: {C.top(Counter({k: cn[k] for k in new}), 5)}. Eerder gekend: {len(old)} landen.", sum(cn[k] for k in new)))
-        seen[ip] = sorted(old | set(cn))[:60]
+        seen[ip] = sorted(old | set(cn))              # niet afkappen: een weggevallen land leek de volgende run weer nieuw
     C.setmeta(c, "zx_cty", json.dumps(seen)); C.setmeta(c, "zx_cty_t0", str(t0))
     out.append(C.F("ov:zx", "laag", f"Zenarmor-extra's: {len(m['beacon'])} regelmatige verbindingen, {len(m['inb'])} inkomende diensten, "
                    f"{sum(1 for v in m['up'].values() if v >= UP_MB * 1e6)} grote uploads",

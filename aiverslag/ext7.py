@@ -9,6 +9,7 @@
 # Laden:  onderaan collect.py (na ext6):  import ext7; ext7.install(sys.modules[__name__])
 #         onderaan app.py (na ext6):      import ext7; ext7.routes(app, guard)
 import os, re, sys, json, time, base64, datetime, ipaddress, threading, collections, secrets
+from kern import getal_uit, komma_uit
 from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import concurrent.futures as cf
 import requests
@@ -18,15 +19,15 @@ C = I = hunt = chat = ext = None
 Counter = collections.Counter
 T = {}
 
-TARGET_S = float(E("RUN_TARGET_MIN", 12)) * 60          # ext50: standaard 12 (kern.runtijd); ext50 zet dit opnieuw
+TARGET_S = komma_uit("RUN_TARGET_MIN", 12) * 60          # ext50: standaard 12 (kern.runtijd); ext50 zet dit opnieuw
 ADAPT = E("ADAPT", "1") == "1"
-PREFETCH_N = int(E("PREFETCH_THREADS", 6))
+PREFETCH_N = getal_uit("PREFETCH_THREADS", 6)
 NOTIFY_MIN = E("NOTIFY_MIN", "hoog")            # hoog | midden (midden = ook midden met actie nodig)
 WEB_URL = E("WEB_URL", "")
-DAG_UUR = int(E("DAGRAPPORT_UUR", 7))
+DAG_UUR = getal_uit("DAGRAPPORT_UUR", 7)
 CTI_KEY = E("CS_CTI_KEY", "")
-CTI_DAY_MAX = int(E("CTI_DAY_MAX", 30))
-RISK_MIN = int(E("RISK_MIN", 15))
+CTI_DAY_MAX = getal_uit("CTI_DAY_MAX", 30)
+RISK_MIN = getal_uit("RISK_MIN", 15)
 SEVW = {"hoog": 10, "midden": 4, "laag": 1}
 IPRE = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\d)(?!\.\w)")
 ALL = {"current": 1, "rowCount": -1, "searchPhrase": ""}
@@ -461,7 +462,7 @@ def routes(app, guard):
         want = ("Basic " + base64.b64encode(f"{user}:{pw}".encode()).decode()).encode()
         fout = {}                                   # 1.8.4 (AV-10): mislukte logins per adres (tijdstippen, laatste 5 min)
         fout_lock = threading.Lock()
-        MAX_FOUT = max(3, int(E("WEB_LOGIN_MAX_FOUT", 10) or 10))
+        MAX_FOUT = max(3, getal_uit("WEB_LOGIN_MAX_FOUT", 10))
 
         def _adres(request):
             # per bezoeker: via de Cloudflare-tunnel (verbinding van de server zelf) telt het Cloudflare-adres, anders deelt iedereen

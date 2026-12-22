@@ -1,8 +1,9 @@
 import os, re, sys, json, time, collections
+from kern import getal_uit
 import investigate as I
 from kern import aiwachter as _aiw                  # ext55: AI uit → AIUit naar boven (app.py geeft dan het antwoord)
 
-MAXSTEPS = int(os.environ.get("CHAT_STEPS", 6))
+MAXSTEPS = getal_uit("CHAT_STEPS", 6)
 CHAT_MODEL = os.environ.get("CHAT_MODEL", "")
 TERM = re.compile(r"^[\w.:@/\- ]{1,60}$")
 LOGMODS = ("system", "audit", "resolver", "filter", "routing", "dhcpd", "ntpd", "configd")

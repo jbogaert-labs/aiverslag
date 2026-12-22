@@ -171,8 +171,10 @@ def fix_run(cat: str, i: int, r: Request):
     try: res = fixes.execute(fx, collect.BASE, WAUTH)
     except Exception as e: res = f"FOUT: {e}"
     c.execute("INSERT INTO actions(ts,cat,key,call,result) VALUES(?,?,?,?,?)", (int(time.time()), cat, row["key"], json.dumps(fx), res))
-    c.execute(f"UPDATE f_{cat} SET status='fix uitgevoerd' WHERE id=?", (i,)); c.commit()
-    return {"result": res}
+    ok = fixes.gelukt(res)
+    if ok: c.execute(f"UPDATE f_{cat} SET status='fix uitgevoerd' WHERE id=?", (i,))       # mislukt: het item blijft open
+    c.commit()
+    return {"result": res, "ok": ok}
 
 
 

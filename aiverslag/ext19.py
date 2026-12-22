@@ -6,6 +6,7 @@
 #  Resultaat als lijst met ok / let op / fout / niet ingesteld + wat je moet doen. 'Kopieer als tekst' om door te sturen.
 # Laden:  onderaan app.py (na ext18): import ext19; ext19.routes(app, guard)
 import os, re, json, time, shutil, datetime, subprocess, threading, concurrent.futures as cf
+from kern import getal_uit
 from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import requests, urllib3
 
@@ -360,7 +361,7 @@ def t_cti():
     try: n = c.execute("SELECT COUNT(*) FROM cti_log WHERE http IS NOT NULL AND ts>=?", (m0,)).fetchone()[0]
     except Exception: n = 0
     finally: c.close()
-    mx = int(E("CTI_MONTH_MAX", 100))
+    mx = getal_uit("CTI_MONTH_MAX", 100)
     return (OK if n < mx * 0.9 else WARN), f"{n} van {mx} opzoekingen deze maand gebruikt", ""
 
 

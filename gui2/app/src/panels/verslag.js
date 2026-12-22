@@ -368,7 +368,7 @@ export async function fixDialoog(cat, it, klaar) {
     schrijf('c', 'root@labsentry:~# ' + (f.curl || '(handmatige stap)'));
     await wacht(350); schrijf('d', 'verbinden met OPNsense…');
     let t = '', goed = false;
-    try { const r = await post(`/api/fix/${cat}/${it.id}/run`); t = r?.result || ''; goed = /^HTTP 2/.test(t) && !/fail|error/i.test(t); }
+    try { const r = await post(`/api/fix/${cat}/${it.id}/run`); t = r?.result || ''; goed = !!r?.ok; }
     catch (e) { t = e.message; }
     await wacht(250);
     t.split('\n').forEach(l => schrijf(goed ? 'o' : 'e', l));

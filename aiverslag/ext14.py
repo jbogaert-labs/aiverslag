@@ -6,6 +6,7 @@
 #  Resultaat: categorie 'Andere diensten', items die de AI analyseert, tools proxmox/zabbix/syslog voor chat en jacht.
 # Laden:  onderaan collect.py (na ext13):  import ext14; ext14.install(sys.modules[__name__])
 import os, re, sys, json, time, glob, hashlib, collections
+from kern import getal_uit
 from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import requests
 
@@ -14,7 +15,7 @@ C = None
 PVE_URL, PVE_TOKEN = E("PVE_URL", "").rstrip("/"), E("PVE_TOKEN", "")
 ZBX_URL, ZBX_TOKEN = E("ZBX_URL", ""), E("ZBX_TOKEN", "")
 SYSLOG_DIR = E("SYSLOG_DIR", "/var/log/remote")
-SYSLOG_MAX = int(E("SYSLOG_MAX_BYTES", 20_000_000))
+SYSLOG_MAX = getal_uit("SYSLOG_MAX_BYTES", 20_000_000)
 IPRE = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\d)(?!\.\w)")
 BAD = re.compile(r"fail|error|denied|invalid user|refused|unauthori[sz]ed|attack|critical|panic|segfault|out of memory|oom-kill|i/o error|"
                  r"smart|degraded|corrupt|timeout|unreachable", re.I)

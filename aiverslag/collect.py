@@ -1,4 +1,5 @@
 import os, sys, re, json, time, sqlite3, hashlib, ipaddress, collections, datetime
+from kern import getal_uit, komma_uit
 from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
 import requests, urllib3
 import fixes, llm
@@ -12,11 +13,11 @@ AUTH = (os.environ.get("OPN_KEY", ""), os.environ.get("OPN_SECRET", ""))
 MODEL = os.environ.get("MODEL", "qwen2.5:7b")
 OLLAMA = os.environ.get("OLLAMA", "http://127.0.0.1:11434")
 DB = os.environ.get("DB", "/opt/aiverslag/verslag2.db")
-CAP = int(os.environ.get("CAP", 20))
-MIN_BLOCKS = int(os.environ.get("MIN_BLOCKS", 20))
-LOG_LIMIT = int(os.environ.get("LOG_LIMIT", 20000))
-SUPPRESS_H = int(os.environ.get("SUPPRESS_H", 6))
-FIRST_H = int(os.environ.get("FIRST_WINDOW_H", 1))
+CAP = getal_uit("CAP", 20)
+MIN_BLOCKS = getal_uit("MIN_BLOCKS", 20)
+LOG_LIMIT = getal_uit("LOG_LIMIT", 20000)
+SUPPRESS_H = getal_uit("SUPPRESS_H", 6)
+FIRST_H = getal_uit("FIRST_WINDOW_H", 1)
 LOG_MODULES = os.environ.get("LOG_MODULES", "system,audit").split(",")
 SEV = {"hoog": 3, "midden": 2, "laag": 1}
 CRIT = {"unbound", "pf", "suricata", "crowdsec", "dhcpd", "kea-dhcp4"}
@@ -148,9 +149,9 @@ def col_services(c, since):
         c.commit()
     return out
 
-INTBLK_MIN = int(os.environ.get("INTBLK_MIN", 5))            # ext63: vanaf zoveel blokkades van één intern toestel een item
-INTBLK_POORTEN = int(os.environ.get("INTBLK_POORTEN", 10))   # ext63: vanaf zoveel verschillende poorten midden (het toestel zoekt)
-INTBLK_DOELEN = int(os.environ.get("INTBLK_DOELEN", 15))     # ext63: vanaf zoveel verschillende doelen midden
+INTBLK_MIN = getal_uit("INTBLK_MIN", 5)            # ext63: vanaf zoveel blokkades van één intern toestel een item
+INTBLK_POORTEN = getal_uit("INTBLK_POORTEN", 10)   # ext63: vanaf zoveel verschillende poorten midden (het toestel zoekt)
+INTBLK_DOELEN = getal_uit("INTBLK_DOELEN", 15)     # ext63: vanaf zoveel verschillende doelen midden
 
 def col_firewall(c, since):
     by = collections.defaultdict(lambda: {"n": 0, "ports": collections.Counter(), "dst": collections.Counter(), "if": set()})
@@ -332,13 +333,13 @@ def col_dns(c, since):
     if dq >= 50 and dbl / dq >= 0.10:
         out.append(F("dns:blockrate", "midden", "Veel geblokkeerde DNS-queries",
                      f"{int(dbl)} van {int(dq)} queries ({dbl/dq*100:.0f}%) sinds de vorige run werden door de blocklist geblokkeerd.", int(dbl)))
-    lim = int(os.environ.get("DNS_TOP_DELTA", 300))
+    lim = getal_uit("DNS_TOP_DELTA", 300)
     # ext63: per domein een gewoon niveau (lopend gemiddelde van de toename per run). Een domein dat altijd veel gevraagd wordt
     # (synchronisatie, CDN, updates, je eigen diensten) is na een paar runs gewoon en komt alleen nog terug als het ineens
     # DNS_TOP_FACTOR keer meer is dan anders.
     try: base = json.loads(getmeta(c, "dnsbase") or "{}")
     except Exception: base = {}
-    fac = float(os.environ.get("DNS_TOP_FACTOR", 3))
+    fac = komma_uit("DNS_TOP_FACTOR", 3)
     for dom, n in cur["top"].items():
         d = n - prev["top"].get(dom, 0)
         b = base.get(dom) or {}
@@ -385,7 +386,7 @@ COLL = {"services": col_services, "firewall": col_firewall, "ids": col_ids, "cro
 
 # ---------- cache + overzichtsitems ----------
 _api_raw = api
-API_CACHE_S = float(os.environ.get("API_CACHE_S", 30))
+API_CACHE_S = komma_uit("API_CACHE_S", 30)
 _CACHE = _kcache.TTLDict(API_CACHE_S)     # ext40: houdbaarheid in de webdienst (vroeger bevroren tot een chat of /api/run); tijdens een run geen verval
 _MIS = object()
 def api(path, body=None):
@@ -518,7 +519,7 @@ def lessons(c, max_tekens=None):
     delen = _passend([clip(r[0], 80).replace("<", "(") for r in rows], "; ", None if max_tekens is None else max_tekens - len(kop) - len(staart))
     return (kop + "; ".join(delen) + staart) if delen else ""
 
-L_MAX_TEKENS = int(os.environ.get("L_MAX_TEKENS", 1200))
+L_MAX_TEKENS = getal_uit("L_MAX_TEKENS", 1200)
 def context_tekst(c, budget=None):
     """Weggeklikte items + focus + geheugen voor de prompts van de run, samen hoogstens L_MAX_TEKENS tekens (ext40, prompt-dieet:
     vroeger ±4 500 tekens in elke categorie-, jacht- en verkenningsprompt). De focus van de beheerder gaat altijd mee; de rest
@@ -604,7 +605,7 @@ ITEM_SCHEMA = {"type": "object", "required": ["items"], "properties": {"items": 
         "status": {"enum": ["open", "mogelijk opgelost"]},
         "fix_type": {"enum": ["geen", "block_ip", "restart_service", "manueel"]}, "fix_param": {"type": "string"}}}}}}
 
-ANALYSE_BATCH = max(1, int(os.environ.get("ANALYSE_BATCH", 10)))   # ext40: 10 i.p.v. 5 per AI-oproep (minder herhaalde systeemprompt)
+ANALYSE_BATCH = max(1, getal_uit("ANALYSE_BATCH", 10))   # ext40: 10 i.p.v. 5 per AI-oproep (minder herhaalde systeemprompt)
 def analyse(cat, facts, existing):
     facts = sorted(facts, key=lambda f: (-SEV[f["sev"]], -f["n"]))[:25]
     out, oks = {}, []
@@ -622,8 +623,8 @@ def analyse(cat, facts, existing):
     return out, ("OK" if out and "OK" in oks else "FOUT")
 
 # ---------- opslaan ----------
-STALE_H = {"laag": int(os.environ.get("STALE_LAAG_H", 3)), "midden": int(os.environ.get("STALE_MIDDEN_H", 12)),
-           "hoog": int(os.environ.get("STALE_HOOG_H", 48))}
+STALE_H = {"laag": getal_uit("STALE_LAAG_H", 3), "midden": getal_uit("STALE_MIDDEN_H", 12),
+           "hoog": getal_uit("STALE_HOOG_H", 48)}
 SCORE = ("(CASE severity WHEN 'hoog' THEN 300 WHEN 'midden' THEN 200 ELSE 100 END + actie_nodig*50"
          " + CASE WHEN first_seen > ? THEN 80 ELSE 0 END - (? - last_seen)/1800.0 + MIN(events,200)/10.0)")
 
@@ -717,7 +718,7 @@ def run():
         achter = achterstand_lees(c); achter0 = json.dumps(achter, sort_keys=True)
         last = float(getmeta(c, "last_ok") or 0)
         # na een stilstand: het log inhalen tot RUN_INHAAL_U; is het gat groter, dan zegt de zelftest dat
-        inhaal = max(3, int(os.environ.get("RUN_INHAAL_U") or 24)) * 3600
+        inhaal = max(3, getal_uit("RUN_INHAAL_U", 24)) * 3600
         since = max(last, now - inhaal) if last else now - FIRST_H * 3600
         if last and now - last > inhaal:
             setmeta(c, "log_gat", json.dumps({"van": int(last), "tot": int(since), "ts": now}))
