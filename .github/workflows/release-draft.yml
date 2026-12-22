@@ -1,0 +1,46 @@
+# Prepares the next release as a draft, so publishing it is one click for the maintainer.
+#  - runs when the version (RELEASE in aiverslag/kern/over.py) or CHANGELOG.md changes on main
+#  - the notes are the section of that version in CHANGELOG.md; while the draft is not published, later changes update it
+#  - a published version is never touched
+# Publishing the draft starts release.yml, which builds the installer and attaches it.
+name: release draft
+
+on:
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md, aiverslag/kern/over.py, .github/workflows/release-draft.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-draft
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: version and notes
+        run: python3 release/release_notes.py > notes.md
+      - name: create or update the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(python3 release/release_notes.py --version)
+          tag="v$version"
+          state=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq ".[] | select(.tag_name == \"$tag\") | .draft")
+          case "${state%%$'\n'*}" in
+            false) echo "$tag is already published: nothing to do" ;;
+            true)  gh release edit "$tag" --draft --title "LabSentry $version" --notes-file notes.md --target "$GITHUB_SHA" ;;
+            *)     gh release create "$tag" --draft --title "LabSentry $version" --notes-file notes.md --target "$GITHUB_SHA" ;;
+          esac
