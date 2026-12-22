@@ -5,6 +5,11 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Added
+- **Your own look**, in Settings › Appearance: an accent colour from the palette or any other colour, a background image and a logo, for
+  everyone who opens this installation. The background can be dimmed or switched off without losing the image. Colours are adjusted per
+  theme so text stays readable. Without a choice nothing changes. The light, dark and automatic theme can be chosen there too.
+
 ## [1.9.2]
 
 A reliability release: what happens when an installation, a backup, a notification or an analysis is interrupted.

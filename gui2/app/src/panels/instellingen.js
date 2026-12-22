@@ -4,7 +4,7 @@
 // server instellen gebeurt in het bestand zelf (de commando's staan erbij). Geheime waarden komen
 // hier nooit binnen — alleen "ingesteld". Tabblad Deze browser: thema, effecten, startpaneel en het alarm op dit toestel.
 import { h } from '../core/dom.js';
-import { get, vergeet } from '../core/api.js';
+import { get, post, vergeet } from '../core/api.js';
 import { rel } from '../core/fmt.js';
 import { card, hd, tag, callout, fout } from '../ui/kaart.js';
 import { tabs } from '../ui/tabs.js';
@@ -67,6 +67,83 @@ function browser() {
         ['#updates', '🔄 Updates', 'huidige en nieuwe versie, changelog, zelf bijwerken met live logboek, ClusterForge'],
         ['#crash', '🐞 Crashrapporten', 'fouten bijhouden (aan/uit), exporteren en een bug melden op GitHub']]
         .map(([href, t, u]) => h('li.click', { onclick: () => { location.hash = href; } }, h('.g', h('b', h('a', { href }, t)), h('span', u)))))), { cls: 's12' }));
+}
+
+// ------------------------------------------------------------------ tabblad Uiterlijk
+const KLEUREN = [['#9fd0ff', 'blauw'], ['#2dd4bf', 'turkoois'], ['#4ade80', 'groen'], ['#facc15', 'geel'], ['#fb923c', 'oranje'], ['#f87171', 'rood'], ['#f472b6', 'roze'], ['#a78bfa', 'paars']];
+const themaKeuze = () => keuze('Licht of donker', 'Geldt voor deze browser; "automatisch" volgt je systeem.', 'thema', [['donker', '🌙 donker'], ['licht', '☀️ licht'], ['auto', '🌓 automatisch']], () => fx.ververs());
+
+/** Verkleint een afbeelding in de browser tot ze klein genoeg is om te bewaren; geeft base64 terug. */
+async function verklein(bestand, zijde, maximum, soorten) {
+  let beeld;
+  try { beeld = await createImageBitmap(bestand); } catch { throw new Error('Deze afbeelding kan de browser niet lezen: kies PNG, JPEG of WebP.'); }
+  const cv = document.createElement('canvas');
+  for (let z = zijde; z >= 64; z = Math.round(z * .75)) {
+    const f = Math.min(1, z / Math.max(beeld.width, beeld.height));
+    cv.width = Math.max(1, Math.round(beeld.width * f)); cv.height = Math.max(1, Math.round(beeld.height * f));
+    cv.getContext('2d').drawImage(beeld, 0, 0, cv.width, cv.height);
+    for (const [soort, kwaliteit] of soorten) {
+      const blob = await new Promise(ok => cv.toBlob(ok, soort, kwaliteit));
+      if (!blob || blob.type !== soort || blob.size > maximum) continue;
+      const url = await new Promise(ok => { const l = new FileReader(); l.onload = () => ok(l.result); l.readAsDataURL(blob); });
+      return url.slice(url.indexOf(',') + 1);
+    }
+  }
+  throw new Error('Deze afbeelding is te groot.');
+}
+
+async function uiterlijk() {
+  let U;
+  try { U = await get('/api/inzicht/uiterlijk', { vers: true }); } catch (e) { return fout(e, () => location.reload()); }
+  const wortel = h('.grid');
+  const bewaar = async (wijziging, wat) => {
+    try { U = await post('/api/inzicht/uiterlijk/zet', wijziging); } catch (e) { toast(e.message, 'err'); teken(); return; }
+    // de nieuwe stijl naast de oude laden en dan pas wisselen: geen flits
+    const oud = document.getElementById('eigen-stijl'), nieuw = oud.cloneNode();
+    nieuw.href = '/api/inzicht/uiterlijk/stijl.css?' + Date.now();
+    nieuw.onload = nieuw.onerror = () => oud.remove();
+    oud.after(nieuw);
+    toast(wat, 'ok');
+    teken();
+  };
+  const kies = (label, naam, ...maat) => {
+    const inp = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true, onchange: async () => {
+      const f = inp.files[0];
+      if (!f) return;
+      try { await bewaar({ [naam]: await verklein(f, ...maat), ...(naam === 'achtergrond' ? { achtergrond_aan: true } : {}) }, 'Bewaard'); } catch (e) { toast(e.message, 'err'); }
+    } });
+    return [inp, h('button.mini', { type: 'button', onclick: () => inp.click() }, label)];
+  };
+  const voorbeeld = (naam, stijl) => U[naam] ? h('img', { src: `/api/inzicht/uiterlijk/${naam}?v=${U[naam]}`, alt: '', style: { display: 'block', marginBottom: '8px', borderRadius: '8px', ...stijl } }) : null;
+  function teken() {
+    const kleur = h('input', { type: 'color', value: U.accent || '#9fd0ff', 'aria-label': 'Eigen kleur kiezen', style: { width: '56px', height: '32px', padding: 0, border: 0, background: 'none', cursor: 'pointer' },
+      onchange: e => bewaar({ accent: e.target.value }, 'Kleur bewaard') });
+    const aan = h('input', { type: 'checkbox', checked: U.achtergrond_aan && !!U.achtergrond, disabled: !U.achtergrond, onchange: () => bewaar({ achtergrond_aan: aan.checked }, aan.checked ? 'Achtergrond aan' : 'Achtergrond uit') });
+    const dek = h('input', { type: 'range', min: 0, max: 95, step: 5, value: U.dekking, 'aria-label': 'Achtergrond dimmen', onchange: e => bewaar({ dekking: +e.target.value }, 'Bewaard') });
+    wortel.replaceChildren(
+      card('kleur en thema', h('div',
+        themaKeuze(),
+        h('fieldset.pref', h('legend', 'Accentkleur'), h('p.muted', 'De kleur van links, knoppen en de actieve pagina. Ze wordt per thema wat lichter of donkerder gemaakt als ze anders slecht leesbaar is.'),
+          h('.row', { style: { gap: '8px', flexWrap: 'wrap', alignItems: 'center' } },
+            KLEUREN.map(([k, n]) => h('button', { type: 'button', title: n, 'aria-label': n, 'aria-pressed': String(U.accent === k), onclick: () => bewaar({ accent: k }, 'Kleur bewaard'),
+              style: { width: '28px', height: '28px', borderRadius: '50%', cursor: 'pointer', background: k, border: U.accent === k ? '3px solid var(--text-h)' : '1px solid var(--line-h)' } })),
+            h('label.row', { style: { gap: '6px', alignItems: 'center' } }, kleur, h('span', 'Eigen kleur')),
+            U.accent ? h('button.mini', { type: 'button', onclick: () => bewaar({ accent: null }, 'Standaardkleur') }, 'Standaardkleur') : null))), { cls: 's6' }),
+      card('achtergrond', h('div',
+        h('p.muted', { style: { margin: '0 0 8px' } }, 'Een eigen afbeelding achter alle pagina\'s. Uit: de achtergrond van het thema; je afbeelding blijft bewaard.'),
+        voorbeeld('achtergrond', { width: '100%', maxHeight: '140px', objectFit: 'cover' }),
+        h('label.optie', aan, h('span', 'Eigen achtergrond tonen')),
+        U.achtergrond && U.achtergrond_aan ? h('fieldset.pref', h('legend', 'Dimmen'), h('p.muted', 'Hoger = rustiger en beter leesbaar.'), dek) : null,
+        h('.row', { style: { gap: '8px', marginTop: '8px' } }, kies(U.achtergrond ? 'Andere afbeelding' : 'Afbeelding kiezen', 'achtergrond', 2560, 1_150_000, [['image/webp', .82], ['image/jpeg', .8]]),
+          U.achtergrond ? h('button.mini', { type: 'button', onclick: () => bewaar({ achtergrond: null, achtergrond_aan: false }, 'Achtergrond verwijderd') }, 'Verwijderen') : null)), { cls: 's6' }),
+      card('logo', h('div',
+        h('p.muted', { style: { margin: '0 0 8px' } }, 'Komt linksboven, naast de naam. Het liefst vierkant met een doorzichtige achtergrond.'),
+        voorbeeld('logo', { width: '64px', height: '64px', objectFit: 'contain' }),
+        h('.row', { style: { gap: '8px' } }, kies(U.logo ? 'Ander logo' : 'Logo kiezen', 'logo', 256, 290_000, [['image/png'], ['image/webp', .9]]),
+          U.logo ? h('button.mini', { type: 'button', onclick: () => bewaar({ logo: null }, 'Logo verwijderd') }, 'Verwijderen') : null)), { cls: 's6' }));
+  }
+  teken();
+  return h('div', h('p.muted', { style: { margin: '0 0 10px' } }, 'Kleur, achtergrond en logo gelden voor iedereen die deze LabSentry opent.'), wortel);
 }
 
 // ------------------------------------------------------------------ tabblad Server
@@ -172,7 +249,7 @@ async function server() {
 }
 
 export default async function instellingen(params) {
-  const t = tabs([['server', '🖧 Server (/etc/aiverslag.env)', server], ['browser', '🖥️ Deze browser', async () => browser()]], params?.[0] === 'browser' ? 'browser' : 'server');
+  const t = tabs([['server', '🖧 Server (/etc/aiverslag.env)', server], ['uiterlijk', '🎨 Uiterlijk', uiterlijk], ['browser', '🖥️ Deze browser', async () => browser()]], ['browser', 'uiterlijk'].includes(params?.[0]) ? params[0] : 'server');
   return h('div',
     hd('Instellingen', 'Alle instellingen van de server met hun uitleg en de controle van /etc/aiverslag.env (alleen lezen: wijzigen gebeurt in het bestand), en de voorkeuren van deze browser.'),
     t);

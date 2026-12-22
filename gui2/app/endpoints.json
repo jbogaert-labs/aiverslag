@@ -1,6 +1,6 @@
 {
  "bron": "gui2/app/src",
- "aantal": 249,
+ "aantal": 251,
  "oproepen": [
   {
    "methode": "POST",
@@ -1417,6 +1417,20 @@
    "bestanden": [
     "panels/toestellen.js",
     "ui/palet.js"
+   ]
+  },
+  {
+   "methode": "GET",
+   "pad": "/api/inzicht/uiterlijk",
+   "bestanden": [
+    "panels/instellingen.js"
+   ]
+  },
+  {
+   "methode": "POST",
+   "pad": "/api/inzicht/uiterlijk/zet",
+   "bestanden": [
+    "panels/instellingen.js"
    ]
   },
   {
