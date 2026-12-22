@@ -23,6 +23,7 @@ RANG = {"info": 0, "laag": 1, "midden": 2, "hoog": 3, "kritiek": 4, "rapport": 1
 ICOON = {"kritiek": "🔴", "hoog": "🟠", "midden": "🟡", "laag": "⚪", "rapport": "📄", "test": "🧪"}
 NTFY_PRIO = {"kritiek": 5, "hoog": 4, "midden": 3, "laag": 2}
 STORM_VENSTER_S = 600
+UITSLAG_S = 300                 # zo lang mag een direct bericht zonder uitslag (ok) nog onderweg zijn
 HERSTEL = re.compile(r"(?i)^\W*🟢|\bterug\b|weer (in orde|normaal|op)\b|\bopgelost\b|\bhersteld\b")
 RAPPORT = re.compile(r"(?i)dagrapport|weekrapport|^\W*📈")
 TEST = re.compile(r"(?i)\btest\b")
@@ -174,9 +175,12 @@ def besluit(bron, titel, tekst, prio, nu=None):
         with werkdb.transactie(c):
             vorige = None
             if dubbel_s():
-                vorige = c.execute("SELECT id, ernst, lot FROM mf_bericht WHERE sleutel=? AND laatst>=? ORDER BY id DESC LIMIT 1",
+                vorige = c.execute("SELECT id, ernst, lot, ok, eerst FROM mf_bericht WHERE sleutel=? AND laatst>=? ORDER BY id DESC LIMIT 1",
                                    (sl, nu - dubbel_s())).fetchone()
-            if vorige and RANG.get(ernst, 0) <= RANG.get(vorige["ernst"], 0):
+            # niet aangekomen (ok=0), of al even zonder uitslag (het proces stierf tijdens het versturen): dan is dit een nieuwe poging
+            opnieuw = vorige["id"] if vorige and vorige["lot"] == "direct" and (
+                vorige["ok"] == 0 or (vorige["ok"] is None and nu - vorige["eerst"] >= UITSLAG_S)) else None
+            if vorige and not opnieuw and RANG.get(ernst, 0) <= RANG.get(vorige["ernst"], 0):
                 c.execute("UPDATE mf_bericht SET n=n+1, laatst=? WHERE id=?", (nu, vorige["id"]))
                 n = c.execute("SELECT n FROM mf_bericht WHERE id=?", (vorige["id"],)).fetchone()[0]
                 return {"lot": "dubbel", "ernst": ernst, "prio": p0, "id": vorige["id"], "n": n, "van": vorige["lot"]}
@@ -188,12 +192,17 @@ def besluit(bron, titel, tekst, prio, nu=None):
                     if is_stil(nu):
                         lot = "stil"
                     elif storm_max():
-                        n_recent = c.execute("SELECT COUNT(*) FROM mf_bericht WHERE lot='direct' AND ernst<>'rapport' AND eerst>=?",
+                        n_recent = c.execute("SELECT COUNT(*) FROM mf_bericht WHERE lot='direct' AND ernst<>'rapport' AND eerst>=? "
+                                             "AND COALESCE(ok, 1)<>0",
                                              (nu - STORM_VENSTER_S,)).fetchone()[0]
                         if n_recent >= storm_max():
                             lot = "storm"
             else:
                 lot, prio_uit = "bundel", 2
+            if opnieuw:
+                c.execute("UPDATE mf_bericht SET eerst=?, laatst=?, ernst=?, titel=?, tekst=?, lot=?, ok=NULL WHERE id=?",
+                          (nu, nu, ernst, str(titel or "")[:300], str(tekst or "")[:4000], lot, opnieuw))
+                return {"lot": lot, "ernst": ernst, "prio": prio_uit, "id": opnieuw, "n": 1}
             cur = c.execute("INSERT INTO mf_bericht(eerst, laatst, bron, ernst, titel, tekst, sleutel, lot) VALUES(?,?,?,?,?,?,?,?)",
                             (nu, nu, bron, ernst, str(titel or "")[:300], str(tekst or "")[:4000], sl, lot))
             return {"lot": lot, "ernst": ernst, "prio": prio_uit, "id": cur.lastrowid, "n": 1}

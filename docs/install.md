@@ -145,6 +145,10 @@ to get rid of the browser warning (needed for push notifications on phones). `ht
 the certificate, at `http://<address>/aiverslag-ca.crt`. An installation from before this redirect gets it by running
 `https_setup.sh` again; the CA stays the same.
 
+The CA can only sign private addresses and the names it was created with (plus `AIV_CA_DOMEINEN=example.org`, given at that moment). For a
+different name, run the script with `NAME=<new name> AIV_NIEUWE_CA=1`: it keeps the old CA in `/etc/ssl/aiverslag/oud-<time>/`, creates a new
+one, and you install the new `ca.crt` once on each device. Without `AIV_NIEUWE_CA=1` it stops and changes nothing.
+
 ## 7. First run
 
 Open `https://<address>/`, then *Self-test* (🩺) shows what works and what is still missing. Start a first analysis with

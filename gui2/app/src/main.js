@@ -94,6 +94,8 @@ function start() {
   startSchil();
   acties();
   document.addEventListener('keydown', toetsen);
+  // een verplicht veld in een dichtgeklapt deel: openklappen, anders doet de verzendknop niets zichtbaars
+  document.addEventListener('invalid', e => { for (let d = e.target.closest?.('details'); d; d = d.parentElement?.closest('details')) d.open = true; }, true);
   document.addEventListener('pointerdown', ripple, { passive: true });
   fx.start();
   startRouter();

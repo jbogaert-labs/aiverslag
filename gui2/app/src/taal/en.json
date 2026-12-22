@@ -2535,7 +2535,7 @@
 "Hoe ver de werkfactor boven 1 mag groeien na korte runs (ext50): jachtaanwijzingen, opvolging, verkenning, het aantal onderzoeken en hun tijdsbudget tot zoveel keer de ingestelde waarde. 1 = nooit meer dan ingesteld; hoogstens 3.": "How far the work factor may grow above 1 after short runs (ext50): hunt leads, follow-up, exploration, the number of investigations and their time budget up to this many times the configured value. 1 = never more than configured; at most 3.",
 "Werkfactor (ext50; vroeger alleen een rem): na een run korter dan 0,85× RUN_TARGET_MIN groeit het AI-werk (jacht, verkenning, onderzoek) tot RUN_GROEI_MAX, na een run langer dan 1,15× krimpt het (tot 25%). Alleen 1 = aan; anders gelden de ingestelde waarden.": "Work factor (ext50; formerly only a brake): after a run shorter than 0.85× RUN_TARGET_MIN the AI work (hunting, exploration, investigation) grows up to RUN_GROEI_MAX, after a run longer than 1.15× it shrinks (to 25%). Only 1 = on; otherwise the configured values apply.",
 "Na zoveel minuten telt een achtergebleven markering ‘analyse loopt’ (na een crash) niet meer, zodat de knoppen en de werker niet blijven wachten.": "After this many minutes a leftover 'analysis running' marker (after a crash) no longer counts, so the buttons and the worker do not keep waiting.",
-"Hoeveel uur de allereerste analyse terugkijkt. Daarna kijkt elke run terug tot de vorige geslaagde run, met een maximum van 3 uur.": "How many hours the very first analysis looks back. After that every run looks back to the previous successful run, with a maximum of 3 hours.",
+"Hoeveel uur de allereerste analyse terugkijkt. Daarna kijkt elke run terug tot de vorige geslaagde run, met een maximum van RUN_INHAAL_U uur.": "How many hours the very first analysis looks back. After that every run looks back to the previous successful run, with a maximum of RUN_INHAAL_U hours.",
 "Aantal parallelle verbindingen waarmee de run bij de start alle OPNsense-gegevens tegelijk ophaalt. Hoger = sneller, maar zwaarder voor de firewall. Minstens 1.": "Number of parallel connections with which the run fetches all OPNsense data at once at the start. Higher = faster, but heavier for the firewall. At least 1.",
 "Aantal bevindingen per AI-oproep in de categorie-analyse (hoogstens 25 per categorie). Hoger = minder oproepen, maar langere prompts.": "Number of findings per AI call in the category analysis (at most 25 per category). Higher = fewer calls, but longer prompts.",
 "Hoeveel bestaande open items van de categorie (de belangrijkste eerst, hoogstens 20) de AI per oproep meekrijgt om eventueel te herbeoordelen. 0 = geen.": "How many existing open items of the category (most important first, at most 20) the AI gets per call to reassess if needed. 0 = none.",
@@ -6884,7 +6884,15 @@
 "AI-verslag kreeg nog geen gegevens. Zet de API-sleutel van OPNsense in /etc/aiverslag.env en herstart aiverslag-web; de zelftest toont wat er ontbreekt.": "LabSentry has not received any data yet. Put the OPNsense API key in /etc/aiverslag.env and restart aiverslag-web; the self-test shows what is missing.",
 "Iedereen op je netwerk die deze server bereikt, kan AI-verslag openen: zet WEB_USER en WEB_PASS in /etc/aiverslag.env en herstart aiverslag-web.": "Everyone on your network who can reach this server can open LabSentry: set WEB_USER and WEB_PASS in /etc/aiverslag.env and restart aiverslag-web.",
 "→ Iedereen op je netwerk die deze server bereikt, kan AI-verslag openen: zet WEB_USER en WEB_PASS in /etc/aiverslag.env en herstart aiverslag-web.": "→ Everyone on your network who can reach this server can open LabSentry: set WEB_USER and WEB_PASS in /etc/aiverslag.env and restart aiverslag-web.",
-"De bestemming van dit uur is niet gemeten. Kan een back-up of upload zijn — of gegevens die weggesluisd worden.": "The destination of this hour was not measured. Can be a backup or upload — or data being exfiltrated."
+"De bestemming van dit uur is niet gemeten. Kan een back-up of upload zijn — of gegevens die weggesluisd worden.": "The destination of this hour was not measured. Can be a backup or upload — or data being exfiltrated.",
+"Adres van de OPNsense-API, bv. https://192.168.1.1 (eventueel met poort). Nodig: zonder dit adres is er geen firewall om te analyseren.": "Address of the OPNsense API, e.g. https://192.168.1.1 (optionally with a port). Needed: without this address there is no firewall to analyse.",
+"Hoeveel uur firewall-log de eerste analyse na een stilstand (server uit, mislukte analyses) nog inhaalt.": "How many hours of firewall log the first analysis after a standstill (server off, failed analyses) still catches up on.",
+"Is de stilstand langer, dan meldt de zelftest hoeveel uur niet beoordeeld is.": "If the standstill was longer, the self-test says how many hours were not assessed.",
+"Minstens 3.": "At least 3.",
+"ssh-keygen ontbreekt op deze server: installeer het pakket openssh-client (apt-get install openssh-client)": "ssh-keygen is missing on this server: install the openssh-client package (apt-get install openssh-client)",
+"sudo systemctl start aiverslag-tls-backup.service (vernieuwt het certificaat met dezelfde CA en dezelfde namen)": "sudo systemctl start aiverslag-tls-backup.service (renews the certificate with the same CA and the same names)",
+"Kijk na of de map of de server bereikbaar is en of de dienst er mag schrijven; daarna 💾 Back-up → Nu maken.": "Check that the folder or server can be reached and that the service may write there; then 💾 Backup → Make now.",
+"Hoeveel uur firewall-log de eerste analyse na een stilstand (server uit, mislukte analyses) nog inhaalt. Is de stilstand langer, dan meldt de zelftest hoeveel uur niet beoordeeld is. Minstens 3.": "How many hours of firewall log the first analysis after a standstill (server off, failed analyses) still catches up on. If the standstill was longer, the self-test says how many hours were not assessed. At least 3."
 },
 "patronen": {
 "'{0}' laat {1} → {2} toe": "'{0}' allows {1} → {2}",
@@ -9144,6 +9152,12 @@
 "oud contact met {0} ({1}, {2}): telt niet als bewijs": "old contact with {0} ({1}, {2}): does not count as evidence",
 "Grootste bestemming in dat uur ({0}): {1}:{2} ({3}).": "Largest destination in that hour ({0}): {1}:{2} ({3}).",
 "Grootste bestemming in dat uur ({0}): {1}:{2} ({3}), een zeldzame bestemming.": "Largest destination in that hour ({0}): {1}:{2} ({3}), a rare destination.",
-"Inzicht: {0} → {1}.": "Insight: {0} → {1}."
+"Inzicht: {0} → {1}.": "Insight: {0} → {1}.",
+"Na een stilstand is {0} uur firewall-log niet beoordeeld (RUN_INHAAL_U).": "After a standstill, {0} hours of firewall log were not assessed (RUN_INHAAL_U).",
+"De kopie naar een andere plek is mislukt ({0}).": "The copy to another place failed ({0}).",
+"De laatste poging is mislukt: {0}": "The last attempt failed: {0}",
+"De dienst mag niet schrijven in {0}. Draai: {1} en daarna: {2}": "The service may not write to {0}. Run: {1} and then: {2}",
+"kopie: mislukt: {0}": "copy: failed: {0}",
+"scp: mislukt: {0}": "scp: failed: {0}"
 }
 }

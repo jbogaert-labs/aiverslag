@@ -416,8 +416,7 @@ class IntelDetector(patroon.Detector):
         Dat is failover, geen spoofing: in de export van 22/11 waren alle 20 ARP-spoofing-incidenten zulke VIP's van je
         Proxmox-containers (bv. NPM en Authentik). Ook altijd als het adres in V4_ARP_VIP staat. Wat zo herkend wordt, staat
         in intel-meta arp_vip (zelftest)."""
-        vast = {x.strip() for x in (kern.E("V4_ARP_VIP") or "").split(",") if x.strip()}
-        if ip_ in vast:
+        if ip_ in IntelDetector._vaste_vips():
             return True
         if not kern.aan("V4_ARP_VIP_AUTO", True) or not levend:
             return False
@@ -426,6 +425,10 @@ class IntelDetector(patroon.Detector):
         # een ander soort toestel blijft zo ARP-spoofing.
         oui = {m.lower().replace("-", ":")[:8] for m in macs}
         return len(macs) >= 2 and len(oui) == 1 and all(mac_ips.get(m, set()) - {ip_} for m in macs)
+
+    @staticmethod
+    def _vaste_vips():
+        return {x.strip() for x in (kern.E("V4_ARP_VIP") or "").split(",") if x.strip()}
 
     def spoofing(self):
         t24 = self.ts - 24 * 3600
@@ -438,7 +441,7 @@ class IntelDetector(patroon.Detector):
             ip_ = d.get("ip") or ""
             per_ip.setdefault(ip_, []).append(e)
         veel = (intel.mget(self.ci, "arp_veel") or {}).get("macs") or {}
-        vips, mac_ips = {}, {}
+        vips, mac_ips, vaste_vips = {}, {}, self._vaste_vips()
         for ip2, d2 in self.app.items():
             if d2.get("mac"):
                 mac_ips.setdefault(d2["mac"], set()).add(ip2)
@@ -449,6 +452,10 @@ class IntelDetector(patroon.Detector):
         proxy = set(veel) | {r[0] for r in self.ci.execute("SELECT mac FROM arp WHERE laatst>=? GROUP BY mac HAVING COUNT(DISTINCT ip) >= 3", (t24,))}
         for ip_, lijst in per_ip.items():
             if not kern.is_ip(ip_):
+                continue
+            if ip_ in vaste_vips:             # opgegeven failover-adres: ook de kernelmelding "is using my IP address" hoort bij de wissel
+                vips[ip_] = {"macs": sorted({m for e in lijst for m in (e["data"].get("oud"), e["data"].get("nieuw") or e["data"].get("mac")) if m})[:4],
+                             "n": len(lijst), "laatst": lijst[-1]["ts"]}
                 continue
             mijn = [e for e in lijst if e["data"].get("soort") in ("mijn_ip", "vaste")]
             wissels, laatste = [], {}

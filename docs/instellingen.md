@@ -1,15 +1,15 @@
 # LabSentry — alle instellingen (/etc/aiverslag.env)
 
-*Gemaakt met `python -m kern.instellingen --lijst` (Inzicht 67.0). 643 instellingen. Bron: `aiverslag/kern/instellingen_lijst.py`. Geheim = de waarde komt nooit in de webinterface of een export. English: [settings.md](settings.md).*
+*Gemaakt met `python -m kern.instellingen --lijst` (Inzicht 67.0). 644 instellingen. Bron: `aiverslag/kern/instellingen_lijst.py`. Geheim = de waarde komt nooit in de webinterface of een export. English: [settings.md](settings.md).*
 
 
 ## OPNsense: API, sleutels, aliassen en logs
 
 | Instelling | Type | Standaard | Uitleg |
 |---|---|---|---|
-| `OPN_URL` | url | `—` | Adres van de OPNsense-API, bv. https://192.168.1.1 (eventueel met poort). Verplicht: zonder deze sleutel starten de uurlijkse analyse en de webdienst niet. *(verplicht)* |
-| `OPN_KEY` | tekst · geheim | `—` | Key-helft van de OPNsense-API-sleutel om te lezen (dashboards, logs, diagnose). Verplicht. Inzicht valt erop terug om te schrijven en voor firmware als daar geen aparte sleutel voor is. *(verplicht)* |
-| `OPN_SECRET` | tekst · geheim | `—` | Secret-helft bij OPN_KEY. Verplicht, net als OPN_KEY. *(verplicht)* |
+| `OPN_URL` | url | `—` | Adres van de OPNsense-API, bv. https://192.168.1.1 (eventueel met poort). Nodig: zonder dit adres is er geen firewall om te analyseren. |
+| `OPN_KEY` | tekst · geheim | `—` | Key-helft van de OPNsense-API-sleutel om te lezen (dashboards, logs, diagnose). Verplicht. Inzicht valt erop terug om te schrijven en voor firmware als daar geen aparte sleutel voor is. |
+| `OPN_SECRET` | tekst · geheim | `—` | Secret-helft bij OPN_KEY. Verplicht, net als OPN_KEY. |
 | `OPN_KEY_RW` | tekst · geheim | `<OPN_KEY>` | Key van een aparte API-gebruiker die mag schrijven: knoppen van Inzicht (aliassen, regels, CrowdSec, Maltrail) en de v1-knoppen als OPN_WKEY ontbreekt. Leeg = de leessleutel. |
 | `OPN_SECRET_RW` | tekst · geheim | `<OPN_SECRET>` | Secret-helft bij OPN_KEY_RW; alleen samen met OPN_KEY_RW gebruikt. |
 | `OPN_WKEY` | tekst · geheim | `<OPN_KEY_RW>` | Schrijfsleutel (key) voor de v1-knoppen: Fix (IP blokkeren, dienst starten), quarantaine, valstrik en CrowdSec-unban. Zonder OPN_WKEY/OPN_WSECRET neemt v1 OPN_KEY_RW/OPN_SECRET_RW. |
@@ -102,8 +102,9 @@
 | `RUN_RESERVE_S` | getal (s) | `120` | Tijd die vóór het plafond (RUN_MAX_MIN) en het doel vrij blijft voor de samenvatting, het geheugen en de taken na de run (ext50). |
 | `RUN_GROEI_MAX` | kommagetal | `2` | Hoe ver de werkfactor boven 1 mag groeien na korte runs (ext50): jachtaanwijzingen, opvolging, verkenning, het aantal onderzoeken en hun tijdsbudget tot zoveel keer de ingestelde waarde. 1 = nooit meer dan ingesteld; hoogstens 3. |
 | `ADAPT` | aan | `1` | Werkfactor (ext50; vroeger alleen een rem): na een run korter dan 0,85× RUN_TARGET_MIN groeit het AI-werk (jacht, verkenning, onderzoek) tot RUN_GROEI_MAX, na een run langer dan 1,15× krimpt het (tot 25%). Alleen 1 = aan; anders gelden de ingestelde waarden. *(alleen 1 = aan)* |
+| `RUN_INHAAL_U` | getal (u) | `24` | Hoeveel uur firewall-log de eerste analyse na een stilstand (server uit, mislukte analyses) nog inhaalt. Is de stilstand langer, dan meldt de zelftest hoeveel uur niet beoordeeld is. Minstens 3. |
 | `RUN_VERVAL_MIN` | getal (min) | `60` | Na zoveel minuten telt een achtergebleven markering ‘analyse loopt’ (na een crash) niet meer, zodat de knoppen en de werker niet blijven wachten. |
-| `FIRST_WINDOW_H` | getal (u) | `1` | Hoeveel uur de allereerste analyse terugkijkt. Daarna kijkt elke run terug tot de vorige geslaagde run, met een maximum van 3 uur. *(leeg = fout bij het opstarten; ongeldig = fout bij het opstarten)* |
+| `FIRST_WINDOW_H` | getal (u) | `1` | Hoeveel uur de allereerste analyse terugkijkt. Daarna kijkt elke run terug tot de vorige geslaagde run, met een maximum van RUN_INHAAL_U uur. *(leeg = fout bij het opstarten; ongeldig = fout bij het opstarten)* |
 | `PREFETCH_THREADS` | getal (verbindingen) | `6` | Aantal parallelle verbindingen waarmee de run bij de start alle OPNsense-gegevens tegelijk ophaalt. Hoger = sneller, maar zwaarder voor de firewall. Minstens 1. *(leeg = fout bij het opstarten; ongeldig = fout bij het opstarten)* |
 | `ANALYSE_BATCH` | getal (items) | `10` | Aantal bevindingen per AI-oproep in de categorie-analyse (hoogstens 25 per categorie). Hoger = minder oproepen, maar langere prompts. *(leeg = fout bij het opstarten; ongeldig = fout bij het opstarten)* |
 | `ANALYSE_EXISTING` | getal (items) | `5` | Hoeveel bestaande open items van de categorie (de belangrijkste eerst, hoogstens 20) de AI per oproep meekrijgt om eventueel te herbeoordelen. 0 = geen. |

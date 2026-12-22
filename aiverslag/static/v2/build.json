@@ -1,6 +1,6 @@
 {
- "build": "83e93daeae13",
- "gebouwd": "2026-12-22 17:58",
+ "build": "afb68fc1d6bd",
+ "gebouwd": "2026-12-22 19:04",
  "assets": [
   "c-26GTGM6E.js",
   "c-2BP5JBCV.js",
@@ -80,13 +80,13 @@
   "jetbrains-mono-latin-ext-600-normal-Y3NFETVK.woff2",
   "jetbrains-mono-latin-ext-700-normal-GESTC2QT.woff2",
   "klassiek-AOSBF64O.js",
-  "main-B5R4GYBD.js",
+  "main-ABMJ7XAS.js",
   "main-SPLBC6KX.css",
-  "taal-en-6C05BA33.json",
+  "taal-en-964E4D0F.json",
   "vooraf-THUHTMLL.js"
  ],
- "main": "main-B5R4GYBD.js",
+ "main": "main-ABMJ7XAS.js",
  "css": "main-SPLBC6KX.css",
  "klassiek": "klassiek-AOSBF64O.js",
- "taal_en": "taal-en-6C05BA33.json"
+ "taal_en": "taal-en-964E4D0F.json"
 }

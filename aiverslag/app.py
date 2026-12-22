@@ -141,6 +141,8 @@ def run(r: Request):
 @app.post("/api/clearall")
 def clearall(r: Request):
     guard(r); c = collect.db()
+    if bezig(c):                               # de lopende analyse zou haar oude resultaten gewoon terugschrijven
+        c.close(); raise HTTPException(409, "Er loopt al een volledige analyse. Probeer straks opnieuw.")
     for cat in collect.CATS: c.execute(f"DELETE FROM f_{cat}")
     c.executescript("DELETE FROM seen; DELETE FROM feedback; DELETE FROM stats; DELETE FROM ip_hist; DELETE FROM deleted; DELETE FROM approved; DELETE FROM status; DELETE FROM meta WHERE k IN ('init','last_ok','ifstat','dnsstat','inv_dns','samenvatting');")
     c.commit(); c.close()
@@ -232,7 +234,7 @@ async def chat_start(r: Request):
         try:
             try:
                 from kern import aiwachter         # ext55: AI uit → meteen het antwoord, ook als een andere vraag het slot heeft
-            except ImportError:
+            except Exception:
                 aiwachter = None
             if aiwachter is not None:
                 aiwachter.poort()

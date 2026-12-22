@@ -18,7 +18,7 @@ import urllib.request, urllib.error
 from kern import E, OPSLAG
 
 VERSIE = "67.0"
-RELEASE = "1.9.1"                     # publieke semver (CHANGELOG.md); Inzicht-nummers (64.0) blijven de interne fasen
+RELEASE = "1.9.2"                     # publieke semver (CHANGELOG.md); Inzicht-nummers (64.0) blijven de interne fasen
 LICENTIE = "AGPL-3.0-or-later"
 REPO_STANDAARD = "jbogaert-labs/aiverslag"
 BMC_STANDAARD = "https://buymeacoffee.com/jbogaertlabs"     # AIV_BMC_URL overschrijft
@@ -196,8 +196,16 @@ def auto_controle():
     return controleer()
 
 
-def info():
+def _laatste_controle():
+    """De bewaarde updatecontrole, met 'nieuwer' tegen de versie die NU draait (na een update klopt de bewaarde vlag niet meer)."""
     c = _lees("controle.json")
+    if isinstance(c, dict) and c.get("ok"):
+        c["nieuwer"] = nieuwer(c.get("laatste"), RELEASE)
+    return c
+
+
+def info():
+    c = _laatste_controle()
     try:
         from v2 import kern as k2
         inzicht = k2.APPVERSIE
@@ -222,7 +230,7 @@ def vraag_update(door="web"):
     """Zelf bijwerken naar de laatst gecontroleerde vrijgave. Geblokkeerd onder ClusterForge of zonder nieuwere versie."""
     if beheer() == "clusterforge":
         return {"ok": False, "geblokkeerd": "clusterforge", "stappen": CF_STAPPEN, "stappen_en": CF_STAPPEN_EN}
-    c = _lees("controle.json") or {}
+    c = _laatste_controle() or {}
     if not c.get("ok"):
         raise ValueError("controleer eerst op updates")
     if not c.get("nieuwer"):

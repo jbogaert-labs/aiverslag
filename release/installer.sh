@@ -68,7 +68,9 @@ groen() { printf '\033[32m%s\033[0m\n' "$*"; }
 geel() { printf '\033[33m%s\033[0m\n' "$*"; }
 rood() { printf '\033[31m%s\033[0m\n' "$*"; }
 if [ "$(id -u)" != 0 ] && [ -z "${AIV_TEST:-}" ]; then echo "Run as root: sudo bash $NAAM"; exit 1; fi
-GEINSTALLEERD=0; [ -f "$D/app.py" ] && [ -f "$D/v2/kern.py" ] && GEINSTALLEERD=1
+# a first installation that stopped halfway leaves this mark: the next run continues it instead of treating it as an update
+HALF=$D/.installatie-bezig
+GEINSTALLEERD=0; [ -f "$D/app.py" ] && [ -f "$D/v2/kern.py" ] && [ ! -e "$HALF" ] && GEINSTALLEERD=1
 sc() { "$SYSTEMCTL" "$@" 3>&- 4>&- 9>&-; }
 versie() { grep -o 'APPVERSIE = "[^"]*"' "$D/v2/kern.py" 2>/dev/null | cut -d'"' -f2; }
 # versions as numbers: 64.0 → 64000, 64.12 → 64012
@@ -187,11 +189,13 @@ fi
 # ================================================================== NEW SERVER
 if [ "$GEINSTALLEERD" = 0 ]; then
   if [ "$TERUG" = 1 ]; then echo ">>> Nothing installed in $D: nothing to roll back."; exit 0; fi
-  if [ -e "$D" ] && [ -n "$(ls -A "$D" 2>/dev/null | grep -v '^backups$')" ]; then
+  HERVAT=0; [ -e "$HALF" ] && HERVAT=1
+  if [ "$HERVAT" = 0 ] && [ -e "$D" ] && [ -n "$(ls -A "$D" 2>/dev/null | grep -v '^backups$')" ]; then
     rood ">>> $D exists but holds no LabSentry installation (app.py, v2/kern.py). Empty or move it first; nothing was changed."; exit 1
   fi
   IP=$(hostname -I 2>/dev/null | awk '{print $1}')
   echo ">>> New installation of LabSentry $RELEASE (Inzicht $VERSIE) in $D"
+  [ "$HERVAT" = 1 ] && echo "    an earlier installation stopped halfway: it is completed now"
   echo "    code $D · data $DATA_NIEUW · settings $ENVF · service user $GEBR_NIEUW · web https://${IP:-<address>}/"
   [ "${AIV_GEEN_APT:-0}" = 1 ] || echo "    apt-get: python3 python3-venv python3-pip nginx openssl curl sqlite3"
   [ -n "$HOSTNAAM" ] && echo "    host name: $HOSTNAAM (WEB_HOSTS and the certificate)"
@@ -220,14 +224,16 @@ if [ "$GEINSTALLEERD" = 0 ]; then
   fi
   command -v python3 >/dev/null 2>&1 || NIEUW_FOUT "python3 not found"
   echo ">>> Code and virtualenv"
-  mkdir -p "$D" && cp -a "$X/code/." "$D/" || NIEUW_FOUT "copying the code to $D failed"
+  mkdir -p "$D" && touch "$HALF" && cp -a "$X/code/." "$D/" || NIEUW_FOUT "copying the code to $D failed"
   python3 -m venv "$D/venv" || NIEUW_FOUT "python3 -m venv failed (python3-venv installed?)"
   "$PY" -m pip install -q --disable-pip-version-check -r "$X/extra/requirements.txt" || NIEUW_FOUT "pip install -r requirements.txt failed (internet access to pypi.org?)"
+  sha256sum "$X/extra/requirements.txt" | cut -d' ' -f1 > "$D/.requirements.sha256"
   cp "$X/manifest.json" "$D/$MANIFEST"
   echo ">>> Service user and data"
   id "$GEBR_NIEUW" >/dev/null 2>&1 || useradd --system --home-dir "$DATA_NIEUW" --no-create-home --shell /usr/sbin/nologin "$GEBR_NIEUW" \
     || NIEUW_FOUT "creating user $GEBR_NIEUW failed"
   install -d -o "$GEBR_NIEUW" -g "$GEBR_NIEUW" -m 750 "$DATA_NIEUW" || NIEUW_FOUT "creating $DATA_NIEUW failed"
+  HOSTGEZET=0
   if [ ! -f "$ENVF" ]; then
     { cat "$X/extra/aiverslag.env.example"; printf '\n# installer\nAIV_DATA=%s\nAIV_TAAL=%s\n' "$DATA_NIEUW" "$TAAL_NIEUW"; } > "$ENVF" || NIEUW_FOUT "writing $ENVF failed"
     ANTWOORDEN || NIEUW_FOUT "writing $ENVF failed"
@@ -236,6 +242,7 @@ if [ "$GEINSTALLEERD" = 0 ]; then
     if [ -n "$HOSTNAAM" ]; then
       case "$HOSTNAAM" in *[!A-Za-z0-9.*-]*) NIEUW_FOUT "invalid host name: $HOSTNAAM" ;; esac
       printf 'WEB_HOSTS=%s\n' "$HOSTNAAM" >> "$ENVF" || NIEUW_FOUT "writing $ENVF failed"
+      HOSTGEZET=1
     fi
     if [ "${AIV_LOGIN:-1}" != 0 ]; then                       # first admin: a random password in a root-only file, never "first visitor"
       maak_login || NIEUW_FOUT "creating the web login failed"
@@ -244,6 +251,15 @@ if [ "$GEINSTALLEERD" = 0 ]; then
   elif ! grep -q '^AIV_DATA=' "$ENVF"; then
     printf '\n# installer\nAIV_DATA=%s\n' "$DATA_NIEUW" >> "$ENVF"
   fi
+  if [ "$HERVAT" = 1 ]; then                                  # the settings file may date from the attempt that stopped
+    ANTWOORDEN || NIEUW_FOUT "writing $ENVF failed"
+    if [ "${AIV_LOGIN:-1}" != 0 ] && ! heeft_login; then maak_login || NIEUW_FOUT "creating the web login failed"; fi
+  fi
+  if [ -n "$HOSTNAAM" ] && [ "$HERVAT" = 1 ] && [ -z "$(WAARDE WEB_HOSTS)" ]; then
+    case "$HOSTNAAM" in *[!A-Za-z0-9.*-]*) NIEUW_FOUT "invalid host name: $HOSTNAAM" ;; esac
+    printf 'WEB_HOSTS=%s\n' "$HOSTNAAM" >> "$ENVF" || NIEUW_FOUT "writing $ENVF failed"
+  fi
+  if [ -n "$HOSTNAAM" ] && [ "$(WAARDE WEB_HOSTS)" = "$HOSTNAAM" ]; then HOSTGEZET=1; fi
   mkdir -p "$D/backups" && chmod 700 "$D/backups"
   # the data paths (DB, FEED_DIR, CFG_BACKUP_DIR, PUSH_KEYFILE, BACKUP_DIR) under $DATA_NIEUW in the env file, folders created
   mkdir -p "$D/backups/nieuw-$TS" && chmod 700 "$D/backups/nieuw-$TS"
@@ -268,6 +284,7 @@ if [ "$GEINSTALLEERD" = 0 ]; then
   HULP update "$SYSD" "$D" "$DATA_NIEUW" >/dev/null || NIEUW_FOUT "writing the self-update units failed"
   HULP tls-backup "$SYSD" "$D" "$DATA_NIEUW" "$ENVF" >/dev/null || NIEUW_FOUT "writing the TLS key backup units failed"
   HULP web-koppen "$SYSD" >/dev/null || NIEUW_FOUT "writing the web service drop-in failed"
+  HULP schrijfpaden "$SYSD" "$ENVF" >/dev/null || NIEUW_FOUT "writing the backup folder drop-in failed"
   "$PY" -m compileall -q "$D" >/dev/null 2>&1
   sc daemon-reload || NIEUW_FOUT "systemctl daemon-reload failed"
   if [ "${AIV_OLLAMA:-0}" = 1 ] && ! command -v ollama >/dev/null 2>&1; then
@@ -298,6 +315,7 @@ if [ "$GEINSTALLEERD" = 0 ]; then
     sleep 2
   done
   [ "$OK" = 1 ] || { journalctl -u aiverslag-web.service -n 30 --no-pager 2>/dev/null | tail -30; NIEUW_FOUT "the web service does not answer on 127.0.0.1:$POORT"; }
+  rm -f "$HALF"
   PORT=$(grep -oE 'listen [0-9]+ ssl' /etc/nginx/sites-available/aiverslag 2>/dev/null | head -1 | grep -oE '[0-9]+')
   groen ">>> Done: LabSentry $RELEASE (Inzicht $VERSIE) is running."
   if INGEVULD; then echo "    1. Your OPNsense address and API key are in $ENVF (every setting is explained in the Settings panel)."
@@ -305,7 +323,8 @@ if [ "$GEINSTALLEERD" = 0 ]; then
     echo "    1. Fill in $ENVF (at least OPN_URL, OPN_KEY, OPN_SECRET; every setting is explained in the Settings panel)"
     echo "       then: systemctl restart aiverslag-web"
   fi
-  if [ -n "$HOSTNAAM" ]; then echo "       Host name $HOSTNAAM is allowed (WEB_HOSTS)."
+  if [ "$HOSTGEZET" = 1 ]; then echo "       Host name $HOSTNAAM is allowed (WEB_HOSTS)."
+  elif [ -n "$HOSTNAAM" ]; then geel "       $ENVF already existed and was not changed: add $HOSTNAAM to WEB_HOSTS yourself, then: systemctl restart aiverslag-web"
   else echo "       Opening it through a DNS name? Add that name to WEB_HOSTS in $ENVF (or install with --host=name)."; fi
   [ -f "$LOGINF" ] && echo "       Login: user admin, password in $LOGINF (cat $LOGINF)."
   echo "    2. Open https://${IP:-<address>}$([ -n "$PORT" ] && [ "$PORT" != 443 ] && echo ":$PORT")/ → 🩺 Self-test shows what works and what is still missing."
@@ -315,6 +334,7 @@ if [ "$GEINSTALLEERD" = 0 ]; then
 fi
 
 # ================================================================== UPDATE
+[ -n "$HOSTNAAM" ] && geel ">>> --host only applies to a new installation. Add $HOSTNAAM to WEB_HOSTS in $ENVF yourself, then: systemctl restart aiverslag-web"
 [ -x "$PY" ] || { rood ">>> Python of the virtualenv not found: $PY"; exit 1; }
 GEBR=$(sc show -p User --value aiverslag-web.service 2>/dev/null); GEBR=${GEBR:-root}
 GEGEVENS=$(metenv sh -c 'echo "${AIV_DATA:-'"$D"'}"' 2>/dev/null); GEGEVENS=${GEGEVENS:-$D}
@@ -378,6 +398,13 @@ code_terug() {   # $1 = backup: the code as before that update (safe to repeat).
   done < "$B/bestanden.txt"
   while IFS= read -r rel; do [ -n "$rel" ] && { rm -f "$D/$rel" || ok=1; }; done < "$B/nieuw.txt"
   if [ -f "$B/manifest.json" ]; then cp -a "$B/manifest.json" "$D/$MANIFEST" || ok=1; else rm -f "$D/$MANIFEST"; fi
+  if [ -d "$B/venv" ]; then                       # the update replaced Python packages: the virtualenv as it was
+    rm -rf "$D/venv.terug" "$D/venv.weg"
+    if cp -a --reflink=auto "$B/venv" "$D/venv.terug" && mv "$D/venv" "$D/venv.weg" && mv "$D/venv.terug" "$D/venv"; then
+      rm -rf "$D/venv.weg"
+      if [ -f "$B/requirements.sha256" ]; then cp "$B/requirements.sha256" "$D/.requirements.sha256" || ok=1; else rm -f "$D/.requirements.sha256"; fi
+    else [ -d "$D/venv" ] || mv "$D/venv.weg" "$D/venv"; rood "    restoring the Python packages failed"; ok=1; fi
+  fi
   compileer
   return $ok
 }
@@ -507,12 +534,12 @@ if [ "$STAND" = 1 ]; then echo ">>> --stand: nothing was changed."; exit 0; fi
 # ------------------------------------------------------------------ 2. quiet: timers, alert watcher, running analysis
 trap 'timers_terug; paden_terug; mw_aan "$MWAAN"; rood ">>> Interrupted: nothing was changed."; exit 1' INT HUP TERM
 timers_stoppen
-mw_stoppen
 sc stop aiverslag-werker.service >/dev/null 2>&1
 if ! wacht_stil 2; then
   geel ">>> An analysis or task is running; waiting (at most $((WACHT_S / 60)) min)…"
-  wacht_stil "$WACHT_S" || { timers_terug; mw_aan "$MWAAN"; rood ">>> Stopped: the analysis is still running. Try again later; nothing was changed."; exit 1; }
+  wacht_stil "$WACHT_S" || { timers_terug; rood ">>> Stopped: the analysis is still running. Try again later; nothing was changed."; exit 1; }
 fi
+mw_stoppen                                        # only now: alerts and SNMP traps keep coming in while we wait
 WERKDB=$(metenv sh -c 'echo "${WERK_DB:-'"$GEGEVENS"'/werk.db}"' 2>/dev/null)
 alsdienst "$PY" - meldwachter-uit "${WERKDB:-$GEGEVENS/werk.db}" < "$X/code/kern/installatie.py" >/dev/null 2>&1 || true
 trap 'fout "interrupted (Ctrl+C or stop signal)"' INT HUP TERM
@@ -535,6 +562,10 @@ maak_backup() {
   for u in $WUNITS $MWUNITS aiverslag-update.path aiverslag-update.service $TLSUNITS; do
     if [ -f "$SYSD/$u" ]; then cp -a "$SYSD/$u" "$BK/systemd/$u" && echo "$u" >> "$BK/units.txt" || return 1; fi
   done
+  if [ "$REQ_OUD" != "$REQ_NIEUW" ]; then
+    cp -a --reflink=auto "$D/venv" "$BK/venv" || return 1
+    if [ -f "$D/.requirements.sha256" ]; then cp "$D/.requirements.sha256" "$BK/requirements.sha256" || return 1; fi
+  fi
   cp "$TMP/vreemd.json" "$BK/vreemd.json" && echo "$OUD" > "$BK/versie.txt" && echo "$MWAAN" > "$BK/meldwachter_aan.txt" || return 1
   touch "$BK/.compleet"
 }
@@ -567,6 +598,7 @@ HULP meldwachter "$SYSD" "$D" "$GEGEVENS" "$ENVF" "$TRAP" > "$TMP/mw.json" 2>&1 
 HULP update "$SYSD" "$D" "$GEGEVENS" > "$TMP/upd.json" 2>&1 || { cat "$TMP/upd.json"; fout "writing the self-update units failed"; }
 HULP tls-backup "$SYSD" "$D" "$GEGEVENS" "$ENVF" > "$TMP/tls.json" 2>&1 || { cat "$TMP/tls.json"; fout "writing the TLS key backup units failed"; }
 HULP web-koppen "$SYSD" > "$TMP/webk.json" 2>&1 || { cat "$TMP/webk.json"; fout "writing the web service drop-in failed"; }
+HULP schrijfpaden "$SYSD" "$ENVF" > "$TMP/schrijf.json" 2>&1 || { cat "$TMP/schrijf.json"; fout "writing the backup folder drop-in failed"; }
 sc daemon-reload >/dev/null 2>&1 || fout "systemctl daemon-reload failed"
 
 # ------------------------------------------------------------------ 5. tests
@@ -636,6 +668,13 @@ MWSTART="$MWAAN"; [ -z "$MWSTART" ] && MWSTART="aiverslag-meldwachter.service"
 mw_aan "$MWSTART" || geel "    the alert watcher did not start (journalctl -u aiverslag-meldwachter)"
 sc enable aiverslag-meldwachter.service >/dev/null 2>&1
 MWAAN=""
+# old update backups, logs and downloaded installers: the newest stay (the nightly backups are not touched)
+bewaar_nieuwste() {   # $1 = how many, $2 = type (d|f), $3 = name pattern
+  find "$D/backups" -mindepth 1 -maxdepth 1 -type "$2" -name "$3" -printf '%T@ %p\n' 2>/dev/null | sort -rn | tail -n +"$(($1 + 1))" | cut -d' ' -f2- \
+    | while IFS= read -r p; do [ "$p" = "$BK" ] || rm -rf -- "$p"; done
+}
+bewaar_nieuwste 5 d 'update-*'; bewaar_nieuwste 3 d 'voor-terug-*'; bewaar_nieuwste 3 d 'nieuw-*'
+bewaar_nieuwste 10 f 'update-*.log'; bewaar_nieuwste 10 f 'zelfupdate-*.log'; bewaar_nieuwste 3 f 'aiverslag_install-v*.sh'
 groen ">>> Done: LabSentry $RELEASE (Inzicht $OUD → $VERSIE). Backup: $BK (undo: bash $NAAM --terug)"
 if ! heeft_login; then
   if [ "${AIV_LOGIN:-}" = 1 ]; then

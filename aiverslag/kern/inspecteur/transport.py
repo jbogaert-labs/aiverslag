@@ -2,7 +2,7 @@
 # Afgedwongen: geen ssh_config (-F /dev/null), alleen de eigen sleutel (IdentitiesOnly, IdentityAgent=none), geen agent-, X11- of
 # poortdoorgifte, geen TTY, geen wachtwoorden, een gepinde hostsleutel (StrictHostKeyChecking=yes met een eigen known_hosts per
 # host, TOFU via Koppelen + jouw bevestiging), één commando per verbinding, time-out 20 s, uitvoer ≤ 256 KB, sha256 van de uitvoer.
-import os, re, time, base64, hashlib, threading, subprocess
+import os, re, time, base64, shutil, hashlib, threading, subprocess
 from .. import ip_strikt
 
 from .. import E, EI, OPSLAG, aan  # noqa: F401
@@ -34,6 +34,8 @@ def sleutel(maak=False):
     if not os.path.exists(p):
         if not maak:
             return {"pad": None, "publiek": None, "vingerafdruk": None}
+        if not shutil.which("ssh-keygen"):
+            raise ValueError("ssh-keygen ontbreekt op deze server: installeer het pakket openssh-client (apt-get install openssh-client)")
         r = subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", f"aiverslag-inspecteur@{os.uname().nodename}"[:60], "-f", p],
                            capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL)
         if r.returncode != 0:

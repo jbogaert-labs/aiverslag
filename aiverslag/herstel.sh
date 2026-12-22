@@ -21,10 +21,19 @@ fi
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 if [[ "$B" == *.enc ]]; then openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$B" -out "$T/b.tar.gz"; B="$T/b.tar.gz"; fi
 mkdir "$T/x"; tar xzf "$B" -C "$T/x"; X="$T/x"
+# Een lege server: de back-up bevat geen gebruiker, geen pakketten en niet alle units. Die zet de installer.
+if [ ! -f /etc/systemd/system/aiverslag-web.service ] || [ ! -x /opt/aiverslag/venv/bin/python ] || ! id aiverslag >/dev/null 2>&1; then
+  if [ -d "$X/var/lib/aiverslag" ]; then
+    V=$(sed -n 's/^RELEASE = "\([0-9][0-9.]*\)".*/\1/p' "$X/opt/aiverslag/kern/over.py" 2>/dev/null | head -1)
+    echo "LabSentry is hier nog niet geïnstalleerd. Er is niets gewijzigd. Doe dit eerst en draai dan herstel.sh opnieuw:"
+    echo "  curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | sudo ${V:+AIVERSLAG_VERSION=v$V }bash -s -- --yes"
+    exit 1
+  fi
+fi
 systemctl stop aiverslag-run.timer aiverslag-inzicht.timer aiverslag-werker.timer aiverslag-run.service aiverslag-inzicht.service aiverslag-werker.service aiverslag-web.service 2>/dev/null || true
 mkdir -p /opt/aiverslag
 for d in /opt/aiverslag /var/lib/aiverslag; do
-  [ -f "$d/verslag2.db" ] && cp -a "$d/verslag2.db" "$d/verslag2.db.voor-herstel.$(date +%s)"
+  [ ! -f "$d/verslag2.db" ] || cp -a "$d/verslag2.db" "$d/verslag2.db.voor-herstel.$(date +%s)"
 done
 if [ "$ALLEEN" = 1 ]; then
   if [ ! -d "$X/var/lib/aiverslag" ]; then          # oude indeling: databanken naast de code
@@ -49,7 +58,8 @@ if [ -d "$X/var/lib/aiverslag" ]; then              # ext40: gegevens los van de
   id aiverslag >/dev/null 2>&1 && chown -hR aiverslag:aiverslag /var/lib/aiverslag
 fi
 systemctl daemon-reload
-systemctl start aiverslag-web.service aiverslag-run.timer aiverslag-inzicht.timer
-[ -f /etc/systemd/system/aiverslag-werker.timer ] && systemctl start aiverslag-werker.timer aiverslag-werker-nu.path
+for u in aiverslag-web.service aiverslag-run.timer aiverslag-inzicht.timer aiverslag-werker.timer aiverslag-werker-nu.path; do
+  [ ! -f "/etc/systemd/system/$u" ] || systemctl start "$u" || echo "Let op: $u startte niet (journalctl -u $u)"
+done
 systemctl reload nginx 2>/dev/null || true
 echo "Hersteld. Controleer met de 🩺 Zelftest."

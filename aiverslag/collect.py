@@ -6,8 +6,9 @@ from kern import db as _kdb, cache as _kcache, hooks as _hooks, run as _krun    
 from kern import aiwachter as _aiw                                                # ext55: de AI-wachter
 urllib3.disable_warnings()
 
-BASE = os.environ["OPN_URL"].rstrip("/")
-AUTH = (os.environ["OPN_KEY"], os.environ["OPN_SECRET"])
+# zonder deze drie start de webdienst toch: het overzicht en de zelftest zeggen wat ontbreekt
+BASE = os.environ.get("OPN_URL", "").rstrip("/")
+AUTH = (os.environ.get("OPN_KEY", ""), os.environ.get("OPN_SECRET", ""))
 MODEL = os.environ.get("MODEL", "qwen2.5:7b")
 OLLAMA = os.environ.get("OLLAMA", "http://127.0.0.1:11434")
 DB = os.environ.get("DB", "/opt/aiverslag/verslag2.db")
@@ -715,7 +716,12 @@ def run():
         except Exception as ex: print("ai-wachter:", repr(ex)[:200], file=sys.stderr, flush=True)
         achter = achterstand_lees(c); achter0 = json.dumps(achter, sort_keys=True)
         last = float(getmeta(c, "last_ok") or 0)
-        since = max(last, now - 3 * 3600) if last else now - FIRST_H * 3600
+        # na een stilstand: het log inhalen tot RUN_INHAAL_U; is het gat groter, dan zegt de zelftest dat
+        inhaal = max(3, int(os.environ.get("RUN_INHAAL_U") or 24)) * 3600
+        since = max(last, now - inhaal) if last else now - FIRST_H * 3600
+        if last and now - last > inhaal:
+            setmeta(c, "log_gat", json.dumps({"van": int(last), "tot": int(since), "ts": now}))
+            print(f"log-gat: {(since - last) / 3600:.0f} uur niet beoordeeld (RUN_INHAAL_U)", file=sys.stderr, flush=True)
         for cat in ["services"] + [k for k in CATS if k != "services"]:
             e0, err, model, facts = len(ERRORS), "", "-", []
             try: facts = COLL[cat](c, since)
