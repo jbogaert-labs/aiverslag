@@ -4,6 +4,7 @@ name: codeql
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, closed]     # closed: only cancels the run that is still waiting
   push:
     branches: [main]
   schedule:
@@ -14,13 +15,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: codeql-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}       # a run on main always finishes
 
 jobs:
   analyze:
     name: codeql (${{ matrix.language }})
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       security-events: write

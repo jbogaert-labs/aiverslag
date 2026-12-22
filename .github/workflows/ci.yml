@@ -11,6 +11,7 @@ name: ci
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, closed]     # closed: only cancels the run that is still waiting
   push:
     branches: [main]
   workflow_dispatch:
@@ -19,12 +20,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}       # a run on main always finishes
 
 jobs:
   lint:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -67,7 +70,9 @@ jobs:
           pip-audit -r requirements.txt --progress-spinner off
 
   gui:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -83,16 +88,15 @@ jobs:
 
   smoke:
     name: smoke (${{ matrix.python }}${{ matrix.login && ', login' || '' }})
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.11", "3.13"]
-        login: [""]
-        include:
-          # nieuwe installaties krijgen standaard een weblogin: de rooktest moet ook dan slagen (de installer draait hem na elke update)
-          - python: "3.13"
-            login: "1"
+        # New installations get a web login by default, so the smoke test must pass with one too (the installer runs it after every
+        # update). A draft pull request runs only that variant; "ready for review" runs all three.
+        include: ${{ fromJSON(github.event.pull_request.draft && '[{"python":"3.13","login":"1"}]' || '[{"python":"3.11","login":""},{"python":"3.13","login":""},{"python":"3.13","login":"1"}]') }}
     env:
       OPN_URL: https://127.0.0.1:9
       OPN_KEY: ci
@@ -138,7 +142,9 @@ jobs:
 
   # Opens every screen in English (tests/screens.mjs) and hands the visible text to the language check below.
   screens:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       OPN_URL: https://127.0.0.1:9
       OPN_KEY: ci
@@ -175,6 +181,7 @@ jobs:
 
   repo-checks:
     needs: screens
+    if: github.event.action != 'closed'
     uses: jbogaert-labs/.github/.github/workflows/repo-checks.yml@main
     with:
       screen_texts: english-screens
