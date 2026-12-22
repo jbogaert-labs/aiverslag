@@ -30,9 +30,11 @@ KOP_WAARDE = "aiverslag"
 ZONDER_KOP = {"/api/actie", "/api/meldbeleid/knop"}   # knoppen in een pushmelding (service worker) en in ntfy: een eenmalige code
 HOST_VRIJ = {"/api/ingest/zen"}             # Zenarmor-push van de firewall: eigen geheim (X-Token)
 LOG_NIET = ("/api/ingest/zen", "/api/inzicht/q/", "/api/app/ping")
-CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
        "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' data: blob:; worker-src 'self'; "
        "manifest-src 'self'; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'")
+# de klassieke interface (V1) heeft inline scripts en onclick-attributen; alleen die pagina krijgt deze ruimere policy (1.8.6)
+CSP_KLASSIEK = CSP.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'")
 _S = {"actief": False, "hosts": None, "hosts_ts": 0.0, "geweigerd": {}, "gelogd": {}, "log_fout": "", "schema": False,
       "lock": threading.Lock(), "versie": "40.0"}
 
@@ -264,29 +266,52 @@ def is_proxy(ip):
     return _in_netten(ip, "WEB_PROXY_IPS", "")
 
 
+def _loop_keten(r):
+    """(adres, rest): van de verbinding terug langs de aangegeven proxy's, en wat er dan nog in de keten staat. Een proxy op deze server
+    zelf (loopback) die geen X-Real-IP zet, telt ook als aangegeven: alleen de server zelf kan zo verbinden."""
+    ip = bron_ip(r)
+    keten = _keten(r)
+    if keten and _loopback(ip):
+        ip = keten.pop()
+    while keten and is_proxy(ip):
+        ip = keten.pop()
+    return ip[:64], keten
+
+
 def klant_ip(r):
     """1.8.4 (AV-04): het adres van de bezoeker achter de aangegeven proxy's. Zolang het adres een aangegeven proxy is (WEB_PROXY_IPS),
     telt het adres dat die proxy in X-Forwarded-For meegaf; wat een niet-aangegeven adres meestuurt, telt nooit."""
-    ip = bron_ip(r)
-    keten = _keten(r)
-    while keten and is_proxy(ip):
-        ip = keten.pop()
-    return ip[:64]
+    return _loop_keten(r)[0]
+
+
+def _onthoud(naam, ip):
+    """Voor de zelftest: welke adressen dit gaven en wanneer het laatst (hoogstens 50)."""
+    with _S["lock"]:
+        z = _S.setdefault(naam, {})
+        if len(z) < 50 or ip in z:
+            z[ip] = int(time.time())
+
+
+def proxy_zonder_klant(r):
+    """1.8.6: een aangegeven proxy die niet doorgeeft voor wie hij het verzoek doet: de bezoeker is dan onbekend. Het adres van de proxy
+    zelf is nooit het adres van een bezoeker. Geeft dat adres terug, anders ''. Zo'n verzoek telt als buiten."""
+    ip = klant_ip(r)
+    if not is_proxy(ip):
+        return ""
+    _onthoud("proxy_zonder_klant", ip)
+    return ip
 
 
 def onbekende_proxy(r):
     """1.8.4 (AV-04): het verzoek komt van een privé-adres dat geen aangegeven proxy is maar wel doorstuurkoppen meegeeft (een proxy
     op het LAN die publiek verkeer doorgeeft). Geeft dat adres terug, anders ''. Zo'n verzoek telt als buiten."""
-    ip = bron_ip(r)
-    if not _keten(r) or not ip or _loopback(ip) or is_proxy(ip):
+    ip, rest = _loop_keten(r)                                      # 1.8.6: ook een niet-aangegeven proxy vóór een aangegeven
+    if not rest or not ip or _loopback(ip) or is_proxy(ip):
         return ""
     a = _ip(ip)
     if a is None or a.is_loopback or not any(a in n for n in _LAN if n.version == a.version):
         return ""
-    with _S["lock"]:
-        z = _S.setdefault("onbekende_proxy", {})
-        if len(z) < 50 or ip in z:
-            z[ip] = int(time.time())
+    _onthoud("onbekende_proxy", ip)
     return ip
 
 
@@ -367,6 +392,8 @@ def is_wan(r):
     """True als het verzoek van buitenaf komt (zie hierboven)."""
     h = r.headers
     if onbekende_proxy(r):                                         # AV-04: doorgestuurd door een niet-aangegeven proxy = buiten
+        return True
+    if proxy_zonder_klant(r):                                      # de proxy geeft de bezoeker niet door: onbekend = buiten
         return True
     ip = klant_ip(r)
     w = _adres_wan(ip)
@@ -595,6 +622,7 @@ def status():
                                                   "wan_ips": [str(n) for n in _netten("WEB_WAN_IPS")],
                                                   "proxy_ips": [str(n) for n in _netten("WEB_PROXY_IPS")],
                                                   "onbekende_proxy": sorted(_S.get("onbekende_proxy", {})),
+                                                  "proxy_zonder_klant": sorted(_S.get("proxy_zonder_klant", {})),
                                                   "login": login_aan(), "authentik_geheim": bool(E("WEB_AUTHENTIK_GEHEIM"))}}
 
 

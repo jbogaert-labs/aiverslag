@@ -14,6 +14,8 @@ a reverse proxy in front of it, so that this decision is based on the real visit
    Entries a visitor wrote itself are never used.
 4. A request that carries `X-Forwarded-For` or `Forwarded` from a private address that is **not** declared counts as outside.
    The self-test (🩺, line *Security › Web access*) lists such addresses: put your proxy in `WEB_PROXY_IPS`.
+5. A declared proxy that does not pass on the visitor's address counts as outside too, because the visitor is unknown. The self-test
+   lists that proxy as well. List only proxies in `WEB_PROXY_IPS`, not a whole network with ordinary devices in it.
 
 Every proxy that forwards to AI-verslag must therefore be listed:
 
@@ -23,7 +25,10 @@ WEB_PROXY_IPS=192.0.2.10,192.0.2.11      # every node of the proxy, not only its
 ```
 
 The shipped nginx vhosts set `X-Real-IP $remote_addr` and append the connecting address to `X-Forwarded-For`
-(`$proxy_add_x_forwarded_for` in the HTTPS vhost) or replace it (`$remote_addr` in the plain-HTTP vhost on port 8089).
+(`$proxy_add_x_forwarded_for`). Your own proxy must do the same.
+
+**nginx rule to remember:** a `location` with at least one `proxy_set_header` of its own no longer inherits any `proxy_set_header`
+from the levels above it. Repeat the four forwarding headers in every such `location`, as in the example below.
 
 ## Outside access modes (`WEB_WAN`)
 
@@ -46,11 +51,15 @@ WEB_AUTHENTIK_GEHEIM=<long random value, e.g. openssl rand -hex 32>
 ```
 
 In Nginx Proxy Manager (host › Advanced), send the secret **only** in the location that passed Authentik, and clear the user header
-in the locations that skip the check:
+in the locations that skip the check. Both locations repeat the forwarding headers:
 
 ```nginx
 # paths the app and the notification buttons use without Authentik
 location ~ ^/(api/app/|app/|api/actie$|api/meldbeleid/knop$|aiverslag\.apk$|ca\.|ca/) {
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
     proxy_set_header X-authentik-username "";
     proxy_set_header X-Aiverslag-Proxy-Secret "";
     proxy_pass $forward_scheme://$server:$port;
@@ -59,6 +68,10 @@ location ~ ^/(api/app/|app/|api/actie$|api/meldbeleid/knop$|aiverslag\.apk$|ca\.
 location / {
     # ... the Authentik forward-auth snippet of your Authentik version (auth_request /outpost.goauthentik.io/auth/nginx; …)
     auth_request_set $authentik_username $upstream_http_x_authentik_username;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
     proxy_set_header X-authentik-username $authentik_username;
     proxy_set_header X-Aiverslag-Proxy-Secret "<the same long random value>";
     proxy_pass $forward_scheme://$server:$port;
@@ -71,4 +84,4 @@ The application also ignores the Authentik header when the request carries an ap
 ## Plain HTTP on the LAN (port 8089)
 
 `systeem/nginx/aiverslag.conf` is an optional plain-HTTP vhost on port 8089, for example for the Zenarmor push from the firewall.
-It replaces `X-Forwarded-For` with the connecting address. Use the HTTPS vhost for browsers.
+It is meant for direct connections: use the HTTPS vhost for browsers and as the target of a reverse proxy.

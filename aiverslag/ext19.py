@@ -367,6 +367,7 @@ def t_web_toegang():
     login = kw.login_aan()
     modus = kw.wan_modus()
     onbekend = sorted((kw._S.get("onbekende_proxy") or {}))
+    zonder = sorted((kw._S.get("proxy_zonder_klant") or {}))
     delen = [("met weblogin" if login else "zonder weblogin") + f", van buitenaf: {modus}"]
     if onbekend:
         delen.append("doorgestuurd door niet-aangegeven proxy: " + ", ".join(onbekend[:3]))
@@ -374,6 +375,9 @@ def t_web_toegang():
         return ERR, delen[0], "Zonder weblogin mag iedereen van buitenaf alles: zet WEB_USER/WEB_PASS of WEB_WAN=app."
     if onbekend:
         return WARN, "; ".join(delen), "Is dit je reverse proxy (NPM, Traefik)? Zet het adres in WEB_PROXY_IPS; anders telt al dat verkeer als buiten."
+    if zonder:
+        return WARN, delen[0] + "; proxy geeft de bezoeker niet door: " + ", ".join(zonder[:3]), \
+            "Laat de proxy X-Forwarded-For meesturen, in elke location (docs/reverse-proxy.md); tot dan telt dat verkeer als buiten."
     if (E("WEB_PASS") or "") and len(E("WEB_PASS") or "") < 12:
         return WARN, delen[0] + "; WEB_PASS is korter dan 12 tekens", "Gebruik een lang willekeurig wachtwoord (de installer maakt er een van 24 tekens)."
     if not login and modus == "lezen":
@@ -397,6 +401,20 @@ def t_api_tls():
     return (OK, "; ".join(uit), "") if uit else (OFF, "geen API's ingesteld", "")
 
 
+def t_eigen_ca():
+    """1.8.6 (AV-09): een CA van vóór 1.8.4 mag voor elke naam een certificaat maken; een nieuwe alleen voor de eigen namen."""
+    pad = E("CA_FILE", "/etc/ssl/aiverslag/ca.crt")
+    if not os.path.exists(pad): return OFF, "geen eigen CA op deze server", ""
+    from cryptography import x509
+    with open(pad, "rb") as f: ca = x509.load_pem_x509_certificate(f.read())
+    tot = ca.not_valid_after_utc.strftime("%d/%m/%Y")
+    try: ca.extensions.get_extension_for_class(x509.NameConstraints)
+    except x509.ExtensionNotFound:
+        return WARN, f"eigen CA zonder beperking op namen, geldig tot {tot}", \
+            "Maak een nieuwe: verplaats /etc/ssl/aiverslag/ca.key en ca.crt naar een veilige plek, draai https_setup.sh opnieuw en installeer de nieuwe CA op je toestellen."
+    return OK, f"eigen CA alleen geldig voor de eigen namen en privé-adressen, tot {tot}", ""
+
+
 CHECKS = [("OPNsense", "API bereikbaar", t_opn), ("OPNsense", "API-rechten", t_rights), ("OPNsense", "Schrijf-key (Fix-knoppen)", t_wkey),
           ("OPNsense", "Gateways", t_gw),
           ("CrowdSec", "Dienst", t_cs_svc), ("CrowdSec", "LAPI bouncer-sleutel", t_cs_bouncer_key), ("CrowdSec", "LAPI machine-login", t_cs_machine),
@@ -407,7 +425,8 @@ CHECKS = [("OPNsense", "API bereikbaar", t_opn), ("OPNsense", "API-rechten", t_r
           ("Opslag", "Schijfruimte", t_disk), ("Opslag", "Database", t_db),
           ("Meldingen", "Pushmeldingen", t_push), ("Meldingen", "HTTPS-certificaat", t_cert), ("Meldingen", "Andere kanalen", t_notify_ext),
           ("Extra", "CrowdSec CTI", t_cti), ("Extra", "Proxmox", t_pve), ("Extra", "Zabbix", t_zbx), ("Extra", "Syslog van andere toestellen", t_syslog),
-          ("Beveiliging", "Webtoegang", t_web_toegang), ("Beveiliging", "TLS-controle API's", t_api_tls)]
+          ("Beveiliging", "Webtoegang", t_web_toegang), ("Beveiliging", "TLS-controle API's", t_api_tls),
+          ("Beveiliging", "Eigen CA", t_eigen_ca)]
 
 
 def run(ai=False):

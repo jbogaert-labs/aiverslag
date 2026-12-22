@@ -44,6 +44,7 @@ def schone_env(monkeypatch):
               "WEB_AUTHENTIK_GEHEIM_KOP", "WEB_AUTHENTIK", "INZ_OPN_VERIFY"):
         monkeypatch.delenv(k, raising=False)
     web._S.pop("onbekende_proxy", None)
+    web._S.pop("proxy_zonder_klant", None)
 
 
 # --------------------------------------------------------------------------- AV-02 / AV-04: visitor address and zone
@@ -261,3 +262,76 @@ def test_tls_backup_schrijft_niet_in_datamap(tmp_path):
     assert not any(kopie.iterdir())                                   # no key archive in the share the service writes
     st = json.loads((sm / "tls-backup.json").read_text())
     assert st["ok"] is True and st["bestand"].startswith("aiverslag-tls-")
+
+
+# --------------------------------------------------------------------------- 1.8.6: the visitor behind a declared proxy
+@pytest.mark.parametrize("koppen", [
+    {"x_real_ip": "192.168.1.250"},                                                    # no chain at all
+    {"x_real_ip": "192.168.1.250", "x_forwarded_for": "192.168.1.250"},                # only the proxy itself
+])
+def test_proxy_zonder_bezoeker_telt_als_buiten(monkeypatch, koppen):
+    monkeypatch.setenv("WEB_PROXY_IPS", "192.168.1.250")
+    r = req(path="/api/app/tokens", method="POST", **koppen)
+    assert web.is_wan(r) is True
+    assert web.zeker_lan(r) is False
+    assert web.wan_besluit(r)[0] is False
+    assert web.status()["wan"]["proxy_zonder_klant"] == ["192.168.1.250"]
+
+
+def test_niet_aangegeven_proxy_voor_aangegeven_proxy(monkeypatch):
+    monkeypatch.setenv("WEB_PROXY_IPS", "192.168.1.250")
+    r = req(x_real_ip="192.168.1.250", x_forwarded_for="198.51.100.4, 192.168.1.60, 192.168.1.250")
+    assert web.is_wan(r) is True
+    assert web.onbekende_proxy(r) == "192.168.1.60"
+
+
+def test_proxy_op_de_server_zelf_zonder_x_real_ip():
+    assert web.is_wan(req(x_forwarded_for="198.51.100.4")) is True
+    assert web.is_wan(req(x_forwarded_for="192.168.1.20")) is False
+    assert web.is_wan(req()) is False
+
+
+def test_tunnel_met_prive_adres_blijft_thuis():
+    assert web.is_wan(req(x_forwarded_for="100.96.0.5", cf_connecting_ip="100.96.0.5")) is False
+    assert web.is_wan(req(x_forwarded_for="198.51.100.4", cf_connecting_ip="198.51.100.4")) is True
+
+
+# --------------------------------------------------------------------------- 1.8.6: CSP, pairing link, restore script, own CA
+def test_csp_zonder_inline_scripts():
+    assert "'unsafe-inline'" not in web.CSP.split("script-src")[1].split(";")[0]
+    assert "'unsafe-inline'" in web.CSP_KLASSIEK.split("script-src")[1].split(";")[0]
+
+
+def test_koppelcode_niet_in_de_url_naar_de_server():
+    bron = open(os.path.join(APP, "ext32.py"), encoding="utf-8").read()
+    assert "/app/login?code=" not in bron and "/app/login#code=" in bron
+    assert 'pair(request.query_params' not in bron
+
+
+def _archief(tmp_path):
+    import tarfile
+    bron = tmp_path / "bron" / "opt" / "aiverslag"
+    bron.mkdir(parents=True)
+    (bron / "app.py").write_text("x")
+    pad = tmp_path / "aiverslag-20260101-0300.tar.gz"
+    with tarfile.open(pad, "w:gz") as t:
+        t.add(tmp_path / "bron" / "opt", "opt")
+    return pad
+
+
+def test_herstel_vraagt_bevestiging(tmp_path):
+    r = subprocess.run(["bash", os.path.join(APP, "herstel.sh"), str(_archief(tmp_path))], stdin=subprocess.DEVNULL,
+                       capture_output=True, text=True)
+    assert r.returncode == 1 and "--ja" in r.stdout and "sha256" in r.stdout
+
+
+def test_eigen_ca_met_en_zonder_beperking(tmp_path, monkeypatch):
+    import ext19
+    monkeypatch.setenv("CA_FILE", str(tmp_path / "ca.crt"))
+    basis = ["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-days", "10", "-nodes",
+             "-subj", "/CN=test", "-keyout", str(tmp_path / "ca.key"), "-out", str(tmp_path / "ca.crt")]
+    assert ext19.t_eigen_ca()[0] == ext19.OFF
+    subprocess.run(basis, check=True, capture_output=True)
+    assert ext19.t_eigen_ca()[0] == ext19.WARN
+    subprocess.run(basis + ["-addext", "nameConstraints=critical,permitted;DNS:localhost"], check=True, capture_output=True)
+    assert ext19.t_eigen_ca()[0] == ext19.OK

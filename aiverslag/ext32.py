@@ -758,9 +758,27 @@ def base_url(rq):
     return f"{proto}://{rq.headers.get('host') or rq.url.netloc}"
 
 
+_KOPPEL_HTML = """<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>AI-verslag</title>
+<body style="font-family:sans-serif;background:#111;color:#eee;padding:24px"><p id="m">AI-verslag…</p>
+<noscript>JavaScript is required / JavaScript is nodig.</noscript>
+<script nonce="@@NONCE@@">
+(async () => {
+  const c = new URLSearchParams(location.hash.slice(1)).get('code') || new URLSearchParams(location.search).get('code') || '';
+  history.replaceState(null, '', location.pathname);
+  try {
+    const r = await fetch('/app/login', {method: 'POST', credentials: 'same-origin', body: JSON.stringify({code: c}),
+      headers: {'Content-Type': 'application/json', 'X-Requested-With': 'aiverslag'}});
+    if (r.ok) { location.replace('/'); return; }
+    const d = new DOMParser().parseFromString(await r.text(), 'text/html');
+    document.getElementById('m').textContent = [...d.body.children].map(x => x.textContent).join(': ');
+  } catch (e) { document.getElementById('m').textContent = String(e); }
+})();
+</script>"""
+
+
 def routes(app, guard):
     from fastapi import Request, HTTPException
-    from fastapi.responses import Response, JSONResponse, RedirectResponse
+    from fastapi.responses import Response, JSONResponse
     import collect, base64
     install(collect)
     user, pw = E("WEB_USER", ""), E("WEB_PASS", "")
@@ -800,8 +818,20 @@ def routes(app, guard):
             tok, naam = pair(code, ip)
             if not tok: return cors(JSONResponse({"detail": naam}, status_code=403), origin)
             return cors(JSONResponse({"token": tok, "naam": naam, "type": "Bearer"}), origin)
+        if path == "/app/login" and request.method in ("GET", "HEAD"):
+            # 1.8.6 (AV-14): de code staat achter het # van de link en komt dus in geen enkel log; deze pagina wisselt hem met een POST in.
+            # Een voorvertoning van de link (chat-app) verbruikt de code zo ook niet meer.
+            nonce = secrets.token_urlsafe(16)
+            return Response(_KOPPEL_HTML.replace("@@NONCE@@", nonce), media_type="text/html",
+                            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+                                     "Content-Security-Policy": f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; "
+                                                                "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"})
         if path == "/app/login":
-            tok, naam = pair(request.query_params.get("code", ""), ip)
+            code = ""
+            if request.method == "POST" and (request.headers.get("content-type") or "").startswith("application/json"):
+                try: code = str((await request.json()).get("code") or "")
+                except Exception: code = ""
+            tok, naam = pair(code, ip)
             if not tok:
                 try:                                          # in de taal van de telefoon (Accept-Language)
                     from kern import taal as _t
@@ -813,7 +843,7 @@ def routes(app, guard):
                                 "<body style='font-family:sans-serif;background:#111;color:#eee;padding:24px'>"
                                 f"<h3>{_html.escape(vt('Koppelen mislukt'))}</h3><p>{_html.escape(vt(naam))}. "
                                 f"{_html.escape(vt('Maak in het AI-verslag via 📱 App een nieuwe code.'))}</p>", media_type="text/html", status_code=403)
-            r = RedirectResponse("/", status_code=303)
+            r = JSONResponse({"ok": True})
             _app_cookie(r, request, tok)
             return r
         auth = request.headers.get("authorization", "")
@@ -869,7 +899,7 @@ def routes(app, guard):
             db_app(c); c.execute("INSERT INTO app_pair(hash,naam,exp,used) VALUES(?,?,?,0)", (H(code), naam, int(time.time()) + 900)); c.commit()
         finally: c.close()
         b = base_url(rq)
-        return {"code": code, "link": f"{b}/app/login?code={code}", "server": b, "geldig_s": 900, "naam": naam}
+        return {"code": code, "link": f"{b}/app/login#code={code}", "server": b, "geldig_s": 900, "naam": naam}
 
     @app.delete("/api/app/tokens/{i}")
     def del_token(i: int, rq: Request):

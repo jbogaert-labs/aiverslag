@@ -47,7 +47,7 @@ const P=[
 ['Open in het AI-verslag op je pc: ','Open in the AI-verslag on your PC: '],['Android-app koppelen','Pair Android app'],
 ['Scan de QR-code met de camera van deze telefoon: de app vult alles zelf in en controleert het certificaat.','Scan the QR code with this phone\'s camera: the app fills in everything and checks the certificate.'],
 ['Koppelcode of koppellink (uit 📱 App, 15 min geldig)','Pairing code or pairing link (from 📱 App, valid 15 min)'],
-['Adres van het AI-verslag','Address of the AI-verslag'],['code of https://…/app/login?code=…','code or https://…/app/login?code=…'],
+['Adres van het AI-verslag','Address of the AI-verslag'],['code of https://…/app/login#code=…','code or https://…/app/login#code=…'],
 ['https://192.168.1.10 of https://aiverslag.lan','https://192.168.1.10 or https://aiverslag.lan'],
 ['Hoe werken de meldingen?','How do the alerts work?'],['Alarm op volledig scherm','Full-screen alarm'],
 ['Batterij: geen beperkingen','Battery: unrestricted'],['geen beperkingen','unrestricted'],['verbinding verbroken','connection closed'],['proxy vraagt login','proxy asks for login'],['geen event-stream (proxy?)','no event stream (proxy?)'],['geen hartslag van de server','no heartbeat from the server'],['certificaat niet vertrouwd','certificate not trusted'],['gebeurtenis te groot','event too large'],['geweigerd ','refused '],['beperkt','restricted'],['Volledig scherm toestaan','Allow full screen'],

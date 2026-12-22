@@ -57,7 +57,11 @@ def klassiek_html():
         pass
     if V2.exists() and "</body>" in html:
         html = html.replace("</body>", KNOP_V2 + "</body>", 1)
-    return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+    kop = {"Cache-Control": "no-store"}
+    if not os.environ.get("WEB_CSP"):                    # 1.8.6: alleen deze pagina heeft inline scripts nodig
+        from kern import web as kweb
+        kop["Content-Security-Policy"] = kweb.CSP_KLASSIEK
+    return HTMLResponse(html, headers=kop)
 
 @app.get("/", response_class=HTMLResponse)
 def index(r: Request):
