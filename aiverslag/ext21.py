@@ -380,7 +380,7 @@ const search=el('input',{type:'text',placeholder:'zoek op naam, IP, MAC, fabrika
 const chips=el('span',{style:'display:flex;gap:6px;flex-wrap:wrap'});
 for(const[k,l]of[['alle','Alle'],['online','Online'],['nieuw','Nieuw (7 d)'],['onbekend','Niet bekend'],['bewaakt','Bewaakt'],['risico','Met meldingen']])
   chips.append(el('button',{class:'achip','data-f':k,textContent:l,onclick:()=>{flt=k;LS.set('a_flt',k);draw();}}));
-OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@aiverslag:~# apparaten'})),
+OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@labsentry:~# apparaten'})),
   el('div',{class:'body'},el('h1',{textContent:'🖥️ Apparaten',style:'font-size:20px'}),el('div',{class:'atools'},search,chips,info),el('div',{class:'awrap'},tbl),det,
     el('div',{class:'row',style:'margin:14px 0 0'},el('button',{class:'btn alt',textContent:'Sluiten',onclick:()=>OV.classList.remove('on')})))));
 OV.addEventListener('click',e=>{if(e.target===OV)OV.classList.remove('on');});

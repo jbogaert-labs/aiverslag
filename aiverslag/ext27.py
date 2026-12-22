@@ -300,7 +300,7 @@ const chart=(t,sub,svg,leg)=>el('div',{class:'wkc'},el('h3',{textContent:t}),sub
 const OV=el('div',{id:'wkov',role:'dialog','aria-modal':'true'});document.body.append(OV);
 let per=7;const body=el('div',{class:'wk'}),msg=el('span',{style:'font-size:12.5px;color:#999'});
 const b7=el('button',{class:'btn alt wkbtn',textContent:'7 dagen',onclick:()=>{per=7;load();}}),b28=el('button',{class:'btn alt wkbtn',textContent:'28 dagen',onclick:()=>{per=28;load();}});
-OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@aiverslag:~# week'})),
+OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@labsentry:~# week'})),
   el('div',{class:'body'},el('div',{class:'row',style:'margin:0;align-items:center;justify-content:space-between'},el('h1',{textContent:'📈 Week',style:'font-size:20px'}),
     el('div',{class:'row',style:'margin:0;gap:6px'},b7,b28)),body,
     el('div',{class:'row',style:'margin:14px 0 0;align-items:center'},el('button',{class:'btn alt',textContent:'Sluiten',onclick:()=>{OV.classList.remove('on');hide();}}),msg))));

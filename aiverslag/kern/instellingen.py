@@ -515,13 +515,13 @@ def _markdown(en=False):
         from . import taal
         vt = taal.vt
     if en:
-        regels = ["# AI-verslag — all settings (/etc/aiverslag.env)", "",
+        regels = ["# LabSentry — all settings (/etc/aiverslag.env)", "",
                   f"*Made with `python -m kern.instellingen --lijst --taal en` (Inzicht {VERSIE}). {len(L.OPTIES)} settings. Source: "
                   "`aiverslag/kern/instellingen_lijst.py`. Secret = the value never appears in the web interface or an export. "
                   "Nederlands: [instellingen.md](instellingen.md).*", ""]
         kop = "| Setting | Type | Default | Explanation |"
     else:
-        regels = ["# AI-verslag — alle instellingen (/etc/aiverslag.env)", "",
+        regels = ["# LabSentry — alle instellingen (/etc/aiverslag.env)", "",
                   f"*Gemaakt met `python -m kern.instellingen --lijst` (Inzicht {VERSIE}). {len(L.OPTIES)} instellingen. Bron: "
                   "`aiverslag/kern/instellingen_lijst.py`. Geheim = de waarde komt nooit in de webinterface of een export. "
                   "English: [settings.md](settings.md).*", ""]

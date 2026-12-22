@@ -23,7 +23,7 @@ BESTANDEN = [
     ("manifest.json", "bestanden met sha256, regels en bytes; exportmeta; uitslag van de geheimenscan"),
 ]
 
-OPDRACHT = """Je krijgt een exportpakket van AI-verslag (thuisnetwerk achter OPNsense, lokale AI). Analyseer het en stel een
+OPDRACHT = """Je krijgt een exportpakket van LabSentry (thuisnetwerk achter OPNsense, lokale AI). Analyseer het en stel een
 bijsturing voor in het formaat van bijsturing_sjabloon.json. Werk zo:
 
 1. Vals alarm per detectiesoort en bewijsfamilie: welke incidenten/detecties kregen het label 'vals' of 'normaal', welke
@@ -39,7 +39,7 @@ Regels: elke wijziging krijgt reason, expected_improvement en confidence (0–1)
 198.51.100.7) zoals ze in het pakket staan; die worden bij de import teruggezet. Stel niets voor wat niet uit de gegevens volgt.
 """
 
-OPDRACHT_EN = """You receive an export package of AI-verslag (home network behind OPNsense, local AI). Analyse it and propose an
+OPDRACHT_EN = """You receive an export package of LabSentry (home network behind OPNsense, local AI). Analyse it and propose an
 adjustment in the format of bijsturing_sjabloon.json. Work like this:
 
 1. False alarms per detection type and evidence family: which incidents/detections got the label 'vals' (false) or 'normaal' (normal),
@@ -98,8 +98,8 @@ def readme(meta, anoniem):
 
 
 def _readme_en(meta, anoniem):
-    regels = [f"# AI-verslag export package {meta.get('id')}", "",
-              f"Created {meta.get('gemaakt_iso')} · period {meta.get('dagen')} days · AI-verslag {meta.get('versie')} · "
+    regels = [f"# LabSentry export package {meta.get('id')}", "",
+              f"Created {meta.get('gemaakt_iso')} · period {meta.get('dagen')} days · LabSentry {meta.get('versie')} · "
               f"{'anonymised' if anoniem else 'NOT anonymised'} · {meta.get('prompts')} prompts in the sample.", "",
               "## Files", ""]
     regels += [f"- `{n}` — {BESTANDEN_EN.get(n, u)}" for n, u in BESTANDEN]
@@ -124,8 +124,8 @@ def _readme_en(meta, anoniem):
 
 
 def _readme_nl(meta, anoniem):
-    regels = [f"# AI-verslag exportpakket {meta.get('id')}", "",
-              f"Gemaakt {meta.get('gemaakt_iso')} · periode {meta.get('dagen')} dagen · AI-verslag {meta.get('versie')} · "
+    regels = [f"# LabSentry exportpakket {meta.get('id')}", "",
+              f"Gemaakt {meta.get('gemaakt_iso')} · periode {meta.get('dagen')} dagen · LabSentry {meta.get('versie')} · "
               f"{'geanonimiseerd' if anoniem else 'NIET geanonimiseerd'} · {meta.get('prompts')} prompts in de steekproef.", "",
               "## Bestanden", ""]
     regels += [f"- `{n}` — {u}" for n, u in BESTANDEN]

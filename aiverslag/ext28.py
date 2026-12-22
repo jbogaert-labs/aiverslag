@@ -186,7 +186,7 @@ OV.addEventListener('click',e=>{if(e.target===OV)OV.classList.remove('on');});
 let TL=null,flt='';
 async function tijdlijn(q){
   OV.textContent='';OV.classList.add('on');const body=el('div',null,'laden…');
-  OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@aiverslag:~# tijdlijn '+q})),
+  OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@labsentry:~# tijdlijn '+q})),
     el('div',{class:'body'},body,el('div',{class:'row',style:'margin:14px 0 0'},el('button',{class:'btn alt',textContent:'Sluiten',onclick:()=>OV.classList.remove('on')})))));
   const r=await fetch('/api/tijdlijn?q='+encodeURIComponent(q));const j=await r.json().catch(()=>({}));
   if(!r.ok){body.textContent=j.detail||'Niet gevonden.';return;}TL=j;flt='';draw(body);

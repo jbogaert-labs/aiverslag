@@ -80,8 +80,8 @@ REGELS = [
      "uitleg": "CrowdSec herkende een poortscan van buitenaf en heeft de bron al gebannen. Opgelost.",
      "actie": "Niets nodig.", "ernst_max": "laag", "richting": "in"},
     {"id": "cs-eigen-ban", "patroon": r"zenarmor-dreiging|aiverslag:",
-     "titel": "CrowdSec-beslissing door het AI-verslag zelf",
-     "uitleg": "Een CrowdSec-ban met scenario 'aiverslag: zenarmor-dreiging' of herkomst 'cscli' is door het AI-verslag zelf aangemaakt. "
+     "titel": "CrowdSec-beslissing door LabSentry zelf",
+     "uitleg": "Een CrowdSec-ban met scenario 'aiverslag: zenarmor-dreiging' of herkomst 'cscli' is door LabSentry zelf aangemaakt. "
                "Gebruik die ban NIET als onafhankelijk bewijs dat het IP kwaadaardig is (cirkelredenering); kijk naar de oorspronkelijke "
                "Zenarmor-melding of CTI.", "actie": "", "ernst_max": "", "richting": ""},
     {"id": "cs-blocklist-p2p", "patroon": r"contacteert IP's van de CrowdSec-blocklist|blocklist-IP'?s?\b.{0,40}(contact|gecontacteerd)",

@@ -44,7 +44,7 @@ public class Widget extends AppWidgetProvider {
         JSONObject j = Cache.start(c);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
         if (j == null) {
-            v.setTextViewText(R.id.w_niveau, "🛡️ AI-verslag");
+            v.setTextViewText(R.id.w_niveau, "🛡️ LabSentry");
             v.setTextViewText(R.id.w_score, Store.paired(c) ? Taal.t("nog geen gegevens", "no data yet") : Taal.t("niet gekoppeld", "not paired"));
             v.setTextViewText(R.id.w_hoog, "");
             v.setTextViewText(R.id.w_tijd, "");

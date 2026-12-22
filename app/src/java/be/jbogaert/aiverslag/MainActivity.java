@@ -402,7 +402,7 @@ public class MainActivity extends Activity {
         public String test() {
             if (!ok()) return err(Taal.t("niet toegestaan", "not allowed"));
             if (!Poller.mayNotify(MainActivity.this)) return err(Taal.t("Meldingen staan uit voor de app: tik op 'Android-meldingsinstellingen'.", "Notifications are off for the app: tap 'Android notification settings'."));
-            Poller.notify(MainActivity.this, 9, Poller.CH_ALARM, Taal.t("Test: noodmelding", "Test: emergency alert"), Taal.t("Zo ziet en klinkt een noodmelding van het AI-verslag.", "This is how an AI-verslag emergency alert looks and sounds."), null);
+            Poller.notify(MainActivity.this, 9, Poller.CH_ALARM, Taal.t("Test: noodmelding", "Test: emergency alert"), Taal.t("Zo ziet en klinkt een noodmelding van LabSentry.", "This is how a LabSentry emergency alert looks and sounds."), null);
             return "{\"ok\":true}";
         }
 
@@ -507,7 +507,7 @@ public class MainActivity extends Activity {
             Net.Res ping = Net.call("GET", server + "/api/app/ping", null, null, ca, false);
             if (!ping.ok()) return err(Taal.t("Server niet bereikbaar: ", "Server unreachable: ") + (ping.fout != null ? ping.fout : "HTTP " + ping.code));
             JSONObject pj = new JSONObject(ping.body);
-            if (!"aiverslag".equals(pj.optString("app"))) return err(Taal.t("Dit adres is geen AI-verslag.", "This address is not an AI-verslag."));
+            if (!"aiverslag".equals(pj.optString("app"))) return err(Taal.t("Dit adres is geen LabSentry-server.", "This address is not a LabSentry server."));
             Net.Res r = Net.call("POST", server + "/api/app/pair", new JSONObject().put("code", code).toString(), null, ca, false);
             if (!r.ok()) {
                 String d = "HTTP " + r.code;
@@ -527,7 +527,7 @@ public class MainActivity extends Activity {
         if ("poll".equals(name)) return new JSONObject().put("ok", true).put("status", Poller.run(getApplicationContext())).toString();
         if ("test".equals(name)) {
             if (!Poller.mayNotify(this)) return err(Taal.t("Meldingen staan uit voor deze app.", "Notifications are off for this app."));
-            Poller.notify(this, 9, Poller.CH_ALARM, Taal.t("Test: noodmelding", "Test: emergency alert"), Taal.t("Zo ziet en klinkt een noodmelding van het AI-verslag.", "This is how an AI-verslag emergency alert looks and sounds."), null);
+            Poller.notify(this, 9, Poller.CH_ALARM, Taal.t("Test: noodmelding", "Test: emergency alert"), Taal.t("Zo ziet en klinkt een noodmelding van LabSentry.", "This is how a LabSentry emergency alert looks and sounds."), null);
             return new JSONObject().put("ok", true).toString();
         }
         if ("rechten".equals(name)) {

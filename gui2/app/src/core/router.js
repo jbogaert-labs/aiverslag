@@ -46,7 +46,7 @@ export async function route() {
   const view = document.getElementById('view');
   const nm = naamVan(naam);
   document.getElementById('crumb').textContent = (GEPLAND.has(naam) ? 'v5/' : '') + naam + (params.length ? '/' + params.join('/') : '');
-  document.title = (GEPLAND.has(naam) ? 'V5 · ' : '') + nm.naam + ' — AI-verslag';
+  document.title = (GEPLAND.has(naam) ? 'V5 · ' : '') + nm.naam + ' — LabSentry';
   view.setAttribute('aria-busy', 'true');
   const laden = setTimeout(() => { if (mijn === token) view.replaceChildren(skelet(nm.naam)); }, 120);
   let node;

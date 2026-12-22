@@ -87,7 +87,7 @@ def t_rights():
             elif code == 404 and "crowdsec" in p: pass            # de plugin is niet geïnstalleerd: geen ontbrekend recht
             else: bad.append(f"{lab}: {code} (recht '{priv}')")
     if not bad: return OK, f"alle {okn} gebruikte API-onderdelen bereikbaar", ""
-    return (ERR if okn < len(RIGHTS) / 2 else WARN), "; ".join(bad), "System → Access → Users → API-gebruiker van het AI-verslag → Effective Privileges: de genoemde rechten toevoegen."
+    return (ERR if okn < len(RIGHTS) / 2 else WARN), "; ".join(bad), "System → Access → Users → API-gebruiker van LabSentry → Effective Privileges: de genoemde rechten toevoegen."
 
 def t_wkey():
     k, s = E("OPN_WKEY", ""), E("OPN_WSECRET", "")
@@ -423,7 +423,7 @@ def t_web_toegang():
     if (E("WEB_PROXY_IPS") or "").strip() and not (E("WEB_AUTHENTIK_GEHEIM") or "") and (E("WEB_AUTHENTIK", "1") != "0"):
         return WARN, delen[0] + "; Authentik-kop zonder proxygeheim", "Zet WEB_AUTHENTIK_GEHEIM en laat de proxy het meesturen (docs/reverse-proxy.md)."
     if not login:
-        return WARN, delen[0], "Iedereen op je netwerk die deze server bereikt, kan AI-verslag openen: zet WEB_USER en WEB_PASS in /etc/aiverslag.env en herstart aiverslag-web."
+        return WARN, delen[0], "Iedereen op je netwerk die deze server bereikt, kan LabSentry openen: zet WEB_USER en WEB_PASS in /etc/aiverslag.env en herstart aiverslag-web."
     return OK, delen[0], ""
 
 def t_api_tls():
@@ -533,11 +533,11 @@ function draw(){
     list.append(el('div',{class:'zr'},el('span',{class:'zdot '+(DOT[c.status]||''),title:c.status}),el('b',{textContent:c.naam,style:'font-weight:400;color:#fff'}),
       el('span',{class:'d',textContent:c.detail}),c.tip?el('span',{class:'tip',textContent:'→ '+c.tip}):null));}
 }
-const copy=()=>{if(!last)return;const t='Zelftest AI-verslag '+new Date(last.ts*1000).toLocaleString('nl-BE')+'\n'+last.checks.map(c=>`[${c.status}] ${c.groep} / ${c.naam}: ${c.detail}${c.tip?' -> '+c.tip:''}`).join('\n');
+const copy=()=>{if(!last)return;const t='Zelftest LabSentry '+new Date(last.ts*1000).toLocaleString('nl-BE')+'\n'+last.checks.map(c=>`[${c.status}] ${c.groep} / ${c.naam}: ${c.detail}${c.tip?' -> '+c.tip:''}`).join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{stat.textContent='gekopieerd naar het klembord';},()=>{const ta=el('textarea',{value:t,style:'width:100%;height:200px'});list.prepend(ta);ta.select();});};
-OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@aiverslag:~# zelftest'})),
+OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@labsentry:~# zelftest'})),
   el('div',{class:'body'},el('h1',{textContent:'🩺 Zelftest',style:'font-size:20px'}),
-    el('p',{style:'color:var(--muted,#999);font-size:12.5px;margin:6px 0',textContent:'Controleert alle koppelingen en onderdelen van het AI-verslag. Problemen staan bovenaan elke groep met wat je moet doen.'}),
+    el('p',{style:'color:var(--muted,#999);font-size:12.5px;margin:6px 0',textContent:'Controleert alle koppelingen en onderdelen van LabSentry. Problemen staan bovenaan elke groep met wat je moet doen.'}),
     sum,list,el('div',{class:'row',style:'margin:16px 0 0;align-items:center'},el('button',{class:'btn',textContent:'Opnieuw',onclick:()=>run(false)}),
       el('button',{class:'btn alt',textContent:'Met AI-snelheidstest',onclick:()=>run(true)}),el('button',{class:'btn alt',textContent:'Kopieer als tekst',onclick:copy}),
       el('button',{class:'btn alt',textContent:'Sluiten',onclick:()=>OV.classList.remove('on')}),stat))));

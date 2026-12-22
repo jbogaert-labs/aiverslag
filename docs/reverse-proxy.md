@@ -1,6 +1,6 @@
 # Reverse proxy and outside access
 
-AI-verslag decides per request whether it comes from your own network or from outside. Outside visitors get less: by default they
+LabSentry decides per request whether it comes from your own network or from outside. Outside visitors get less: by default they
 can only read (with a web login) or need the paired app (without a web login). This page explains what the application expects from
 a reverse proxy in front of it, so that this decision is based on the real visitor.
 
@@ -18,7 +18,7 @@ a reverse proxy in front of it, so that this decision is based on the real visit
 5. A declared proxy that does not pass on the visitor's address counts as outside too, because the visitor is unknown. The self-test
    lists that proxy as well. List only proxies in `WEB_PROXY_IPS`, not a whole network with ordinary devices in it.
 
-Every proxy that forwards to AI-verslag must therefore be listed:
+Every proxy that forwards to LabSentry must therefore be listed:
 
 ```ini
 # /etc/aiverslag.env

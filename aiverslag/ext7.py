@@ -450,7 +450,7 @@ def routes(app, guard):
     def notify_test(r: Request):
         guard(r)
         if not notify_on(): raise HTTPException(400, "Geen NTFY_URL, TG_TOKEN/TG_CHAT of WEBHOOK_URL ingesteld.")
-        return {"ok": notify("OPNsense AI-verslag: test", "Meldingen werken.", 3, bron="test", filter=False)}
+        return {"ok": notify("OPNsense LabSentry: test", "Meldingen werken.", 3, bron="test", filter=False)}
 
     user, pw = E("WEB_USER", ""), E("WEB_PASS", "")
     if user and pw:
@@ -491,4 +491,4 @@ def routes(app, guard):
                 with fout_lock:
                     if len(fout) > 5000: fout.clear()
                     fout.setdefault(adres, []).append(nu)
-            return Response("Login vereist", status_code=401, headers={"WWW-Authenticate": 'Basic realm="AI-verslag"'})
+            return Response("Login vereist", status_code=401, headers={"WWW-Authenticate": 'Basic realm="LabSentry"'})

@@ -208,7 +208,7 @@ const css=`#bov{position:fixed;inset:0;z-index:64;display:none;align-items:flex-
 document.head.append(el('style',{textContent:css}));
 const OV=el('div',{id:'bov',role:'dialog','aria-modal':'true'});document.body.append(OV);
 const body=el('div'),msg=el('span',{style:'font-size:12.5px;color:var(--muted,#999)'});
-OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@aiverslag:~# backup'})),
+OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@labsentry:~# backup'})),
   el('div',{class:'body'},el('h1',{textContent:'💾 Back-up',style:'font-size:20px'}),body,
     el('div',{class:'row',style:'margin:14px 0 0;align-items:center'},el('button',{class:'btn',textContent:'Nu back-up maken',onclick:async e=>{e.target.disabled=true;msg.textContent='bezig…';
       const r=await fetch('/api/backup/nu',{method:'POST'});const j=await r.json().catch(()=>({}));msg.textContent=r.ok?('klaar: '+(j.grootte/1e6).toFixed(1)+' MB'+(j.kopie?' · NAS: '+j.kopie:'')+(j.scp?' · scp: '+j.scp:'')):(j.detail||'mislukt');e.target.disabled=false;load();}}),

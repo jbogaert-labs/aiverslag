@@ -17,7 +17,7 @@ import hashlib
 import http.client
 import urllib.parse
 
-UA = "AI-verslag/45"
+UA = "LabSentry/45"
 MAX_BYTES = 8 * 1024 * 1024
 TOKEN_VERLOPEN = {-44112, -44113, -44111, -44106}
 GEEN_RECHT = {-1005, -1007, -44102, -44116, -1600}

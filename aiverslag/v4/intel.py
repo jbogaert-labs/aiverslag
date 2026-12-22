@@ -15,7 +15,7 @@ import requests
 from v2 import kern
 
 DB = os.path.join(getattr(kern, "OPSLAG", kern.BASE), "intel.db")      # ext40: bij de gegevens (AIV_DATA)
-UA = "AI-verslag/40 (Inzicht; thuisnetwerk; +https://github.com/jbogaert-labs/aiverslag)"
+UA = "LabSentry/40 (Inzicht; thuisnetwerk; +https://github.com/jbogaert-labs/aiverslag)"
 
 FEEDS = {
     "kev": {"url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json", "soort": "cve", "uur": 12,

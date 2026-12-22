@@ -29,7 +29,7 @@ from .. import E, EI, EF
 
 VERSIE = "54.0"
 UUR = 3600
-UA = "AI-verslag/54"
+UA = "LabSentry/54"
 MAX_BYTES = 8 * 1024 * 1024
 MAX_SCHIJVEN = 64
 MAX_DELEN = 500

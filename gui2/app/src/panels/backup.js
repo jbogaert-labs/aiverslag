@@ -7,6 +7,7 @@ import { card, hd, kpi, tag, empty, fout, callout } from '../ui/kaart.js';
 import { table } from '../ui/tabel.js';
 import { toast } from '../ui/toast.js';
 import * as fx from '../core/fx.js';
+import { serverTekst } from '../core/vertaal.js';
 
 export const titel = 'Back-up';
 
@@ -35,7 +36,7 @@ export default async function backup(params, ctx) {
           h('dt', 'Kopie naar NAS-map'), h('dd', d.kopie || 'niet ingesteld (BACKUP_KOPIE)'), h('dt', 'Kopie via scp'), h('dd', d.scp || 'niet ingesteld (BACKUP_SCP)')),
         laatste.fout ? callout('err', { style: { marginTop: '8px' } }, `Laatste poging mislukt${laatste.ts ? ' (' + dagTijd(laatste.ts) + ')' : ''}: ${laatste.fout}`) : null,
         (laatste.overgeslagen || []).length ? h('p.mid', { style: { fontSize: '12px' } }, 'Overgeslagen: ' + laatste.overgeslagen.join(', ')) : null,
-        h('.muted.klein-kop', 'Terugzetten'), h('p', { style: { margin: '0 0 4px', fontSize: '12px' } }, 'Op de server:'), h('pre', `bash ${d.herstel} ${d.map}/<bestand>`)), { cls: 's5' }),
+        h('.muted.klein-kop', 'Terugzetten'), h('p', { style: { margin: '0 0 4px', fontSize: '12px' } }, 'Op de server:'), h('pre', serverTekst(`bash ${d.herstel} ${d.map}/<bestand>`))), { cls: 's5' }),
         card(`back-ups (${l.length})`, table([{ k: 'naam', l: 'Bestand', wrap: true }, { k: 'ts', l: 'Gemaakt', r: true, f: r => dagTijd(r.ts) }, { k: 'grootte', l: 'Grootte', r: true, f: r => bytes(r.grootte) },
           { k: 'versleuteld', l: 'Versleuteld', f: r => r.versleuteld ? tag('ja', 'ok') : tag('nee') }], l, { sort: 'ts', label: 'back-ups', leeg: 'Nog geen.', min: '480px' }), { cls: 's7' })));
   }

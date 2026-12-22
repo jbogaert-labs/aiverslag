@@ -357,7 +357,7 @@ def _v1_quarantaine(c1):
 
 
 def _v1_ban_actie(c1, ip):
-    """De actie (cs_ban) waarmee het AI-verslag dit IP bande, met de titel van het item dat ze uitlokte."""
+    """De actie (cs_ban) waarmee LabSentry dit IP bande, met de titel van het item dat ze uitlokte."""
     if c1 is None:
         return None
     try:
@@ -449,7 +449,7 @@ def _advies(ip, mechs, delen, bron, inc, vrij):
         if p2p:
             reden.append("het is een gemeten P2P-toestel (contact met lijst-IP's als peer is normaal)")
         if any(m["soort"] == "crowdsec" and m.get("eigen") for m in mechs):
-            reden.append("de ban kwam van het AI-verslag zelf en is op zich geen bewijs")
+            reden.append("de ban kwam van LabSentry zelf en is op zich geen bewijs")
         if any(m["soort"] == "maltrail" for m in mechs):
             reden.append("Maltrail zet elke bron van een reputatie-melding op de lijst, ook een eigen toestel dat een verdacht adres contacteerde")
         if any(m["soort"] == "sshlockout" for m in mechs):
@@ -603,7 +603,7 @@ def vaststellen(c, c1, bron=None, topo=None, alleen=None):
                 q = quar.get(ip)
                 if q:
                     m["v1"] = True
-                    m["waarom"].append(f"In quarantaine gezet door {q.get('door') or 'het AI-verslag'} op {kern.tijdstip(q.get('sinds'))}"
+                    m["waarom"].append(f"In quarantaine gezet door {q.get('door') or 'LabSentry'} op {kern.tijdstip(q.get('sinds'))}"
                                        + (f" tot {kern.tijdstip(q['tot'])}" if q.get("tot") else "") + (f": {q['reden']}" if q.get("reden") else "") + ".")
                     m["fix"] = [{"actie": "v1_quarantaine", "label": "🚧 Open Quarantaine in het verslag", "ui": True,
                                  "let_op": "Vrijgeven via het verslag zelf, zodat het weet dat de quarantaine opgeheven is."}]
@@ -658,7 +658,7 @@ def vaststellen(c, c1, bron=None, topo=None, alleen=None):
                  "eigen": soort == "eigen", "handmatig": soort == "handmatig", "besluit": b["id"], "via": b["via"], "waarom": [], "fix": []}
             if soort == "eigen":
                 act = _v1_ban_actie(c1, ip)
-                m["waarom"].append(f"Het AI-verslag bande dit toestel zelf via CrowdSec (scenario '{b['scenario']}')"
+                m["waarom"].append(f"LabSentry bande dit toestel zelf via CrowdSec (scenario '{b['scenario']}')"
                                    + (f" op {kern.tijdstip(act['ts'])} naar aanleiding van '{act['titel']}'" if act and act.get("titel") else "") + ".")
             elif soort == "handmatig":
                 m["waarom"].append(f"Handmatig gebannen in CrowdSec (cscli, scenario '{b['scenario']}').")
@@ -680,7 +680,7 @@ def vaststellen(c, c1, bron=None, topo=None, alleen=None):
             q = quar[ip]
             mechs.append({"soort": "quarantaine", "label": MECH["quarantaine"][0], "icoon": MECH["quarantaine"][1], "sinds": q.get("sinds"),
                           "bereik": "onzeker", "v1": True,
-                          "waarom": [f"In quarantaine gezet door {q.get('door') or 'het AI-verslag'} op {kern.tijdstip(q.get('sinds'))}"
+                          "waarom": [f"In quarantaine gezet door {q.get('door') or 'LabSentry'} op {kern.tijdstip(q.get('sinds'))}"
                                      + (f": {q['reden']}" if q.get("reden") else "") + ".",
                                      "Het adres werd niet in een pf-tabel gevonden: staat de alias AI_Quarantaine met de regels in OPNsense?"],
                           "fix": [{"actie": "v1_quarantaine", "label": "🚧 Open Quarantaine in het verslag", "ui": True}]})
@@ -1137,7 +1137,7 @@ def uitvoeren(c, c1, ip, actie, doel="", forceer=False, notitie="", topo=None):
         tot = _ai_vrij(c, ip, notitie)
         log(c, ip, actie, "", True, f"vrijgegeven tot {kern.tijdstip(tot)}: niet opnieuw blokkeren zonder nieuw, sterk bewijs")
         nieuw = _herbereken(c, c1, bron, topo, ip)
-        return {"ok": True, "melding": f"Het AI-verslag blokkeert dit toestel niet opnieuw zonder nieuw, sterk bewijs (tot {kern.tijdstip(tot)}); "
+        return {"ok": True, "melding": f"LabSentry blokkeert dit toestel niet opnieuw zonder nieuw, sterk bewijs (tot {kern.tijdstip(tot)}); "
                                        "Inzicht houdt het uit BlocklistMaltrail.", "stappen": [], "blokkade": nieuw[0] if nieuw else None}
     if actie == "ai_uitzondering_weg":
         c.execute("DELETE FROM label WHERE sleutel=?", (f"vrij:{ip}",))

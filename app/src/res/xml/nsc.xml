@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Bevinding A3 (14/12/2026): geen door de gebruiker geïnstalleerde CA's meer voor de hele app. Het eigen CA van het AI-verslag
+<!-- Bevinding A3 (14/12/2026): geen door de gebruiker geïnstalleerde CA's meer voor de hele app. Het eigen CA van LabSentry
      wordt bij het koppelen opgeslagen en alleen voor de eigen server gebruikt (Net.context + MainActivity.onReceivedSslError).
      Cleartext blijft technisch mogelijk, maar de app staat http:// alleen toe na de schakelaar "http toestaan" (Store.httpOk). -->
 <network-security-config>

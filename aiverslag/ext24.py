@@ -273,7 +273,7 @@ def col_wijz(c, since):
         e = expl.get(x["id"]) or {}
         risico = e.get("risico") if e.get("risico") in ("laag", "midden", "hoog") else "laag"
         verdacht = bool(e.get("verdacht")) or x["onbekend"]
-        reden = (e.get("reden") or "") + (" Gebruiker is nieuw voor het AI-verslag." if x["onbekend"] else "") + (" Gebeurd 's nachts." if x["nacht"] else "")
+        reden = (e.get("reden") or "") + (" Gebruiker is nieuw voor LabSentry." if x["onbekend"] else "") + (" Gebeurd 's nachts." if x["nacht"] else "")
         c.execute("INSERT OR REPLACE INTO cfg_wijz VALUES(?,?,?,?,?,?,?,?,?,?)",
                   (x["id"], x["ts"], x["gebruiker"], x["besch"], x["diff"], e.get("samenvatting") or "", risico, int(verdacht), reden.strip(), x["bron"]))
         out.append(_feit(x, e, risico, verdacht, reden))
@@ -359,7 +359,7 @@ const css=`#wov{position:fixed;inset:0;z-index:64;display:none;align-items:flex-
 document.head.append(el('style',{textContent:css}));
 const OV=el('div',{id:'wov',role:'dialog','aria-modal':'true'});document.body.append(OV);
 const body=el('div'),info=el('p',{style:'color:var(--muted,#999);font-size:12.5px'});
-OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@aiverslag:~# wijzigingen'})),
+OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@labsentry:~# wijzigingen'})),
   el('div',{class:'body'},el('h1',{textContent:'📜 Firewall-wijzigingen',style:'font-size:20px'}),info,body,
     el('div',{class:'row',style:'margin:12px 0 0'},el('button',{class:'btn alt',textContent:'Sluiten',onclick:()=>OV.classList.remove('on')})))));
 OV.addEventListener('click',e=>{if(e.target===OV)OV.classList.remove('on');});

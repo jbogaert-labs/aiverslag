@@ -98,20 +98,20 @@ final class Poller {
             Net.Res r = Net.call("GET", server + "/api/app/meldingen?sinds=" + last, null, Store.token(c), Store.ca(c), false);
             if (r.code == 401 || r.code == 403) {
                 if (!p.getBoolean("auth_gemeld", false)) {
-                    notify(c, 2, CH_INFO, Taal.t("AI-verslag: koppeling ongeldig", "AI-verslag: pairing invalid"), Taal.t("De server weigert deze app. Koppel opnieuw via ⚙ in de app.", "The server refuses this app. Pair again via ⚙ in the app."), null);
+                    notify(c, 2, CH_INFO, Taal.t("LabSentry: koppeling ongeldig", "LabSentry: pairing invalid"), Taal.t("De server weigert deze app. Koppel opnieuw via ⚙ in de app.", "The server refuses this app. Pair again via ⚙ in the app."), null);
                     p.edit().putBoolean("auth_gemeld", true).apply();
                 }
                 return "koppeling ongeldig (HTTP " + r.code + ")";
             }
             if (r.fout != null && r.fout.startsWith("certificaat") && Store.ca(c) == null && !p.getBoolean("ca_gemeld", false)) {
                 // sinds 14/12/2026 vertrouwt de app geen zelf in Android geïnstalleerde CA's meer: CA één keer in de app ophalen
-                notify(c, 5, CH_INFO, Taal.t("AI-verslag: certificaat ophalen", "AI-verslag: fetch certificate"), Taal.t("De app vertrouwt het servercertificaat niet meer. Koppel één keer opnieuw: ⚙ → Ontkoppelen, daarna de QR-code in 📱 App op je pc scannen.", "The app no longer trusts the server certificate. Pair once more: ⚙ → Unpair, then scan the QR code in 📱 App on your PC."), null);
+                notify(c, 5, CH_INFO, Taal.t("LabSentry: certificaat ophalen", "LabSentry: fetch certificate"), Taal.t("De app vertrouwt het servercertificaat niet meer. Koppel één keer opnieuw: ⚙ → Ontkoppelen, daarna de QR-code in 📱 App op je pc scannen.", "The app no longer trusts the server certificate. Pair once more: ⚙ → Unpair, then scan the QR code in 📱 App on your PC."), null);
                 p.edit().putBoolean("ca_gemeld", true).apply();
             }
             if (!r.ok()) {
                 long ok = p.getLong("last_ok", now);
                 if (now - ok > 3 * 3600 && !p.getBoolean("offline_gemeld", false)) {
-                    notify(c, 3, CH_INFO, Taal.t("AI-verslag niet bereikbaar", "AI-verslag unreachable"), Taal.t("Al meer dan 3 uur geen contact met ", "No contact for more than 3 hours with ") + server + Taal.t(". Ben je buiten je netwerk, of staat de server uit?", ". Are you outside your network, or is the server off?"), null);
+                    notify(c, 3, CH_INFO, Taal.t("LabSentry niet bereikbaar", "LabSentry unreachable"), Taal.t("Al meer dan 3 uur geen contact met ", "No contact for more than 3 hours with ") + server + Taal.t(". Ben je buiten je netwerk, of staat de server uit?", ". Are you outside your network, or is the server off?"), null);
                     p.edit().putBoolean("offline_gemeld", true).apply();
                 }
                 return r.fout != null ? r.fout : "HTTP " + r.code;
@@ -139,7 +139,7 @@ final class Poller {
                         .putInt("open_hoog", j.optInt("open_hoog", 0));
                 long apk = j.optLong("apk_versie", 0);
                 if (apk > Version.CODE && p.getLong("apk_gemeld", 0) < apk) {
-                    notify(c, 4, CH_INFO, Taal.t("AI-verslag: nieuwe app-versie", "AI-verslag: new app version"), Taal.t("Tik om de update te downloaden en te installeren.", "Tap to download and install the update."), server + "/aiverslag.apk");
+                    notify(c, 4, CH_INFO, Taal.t("LabSentry: nieuwe app-versie", "LabSentry: new app version"), Taal.t("Tik om de update te downloaden en te installeren.", "Tap to download and install the update."), server + "/aiverslag.apk");
                     e.putLong("apk_gemeld", apk);
                 }
                 e.apply();

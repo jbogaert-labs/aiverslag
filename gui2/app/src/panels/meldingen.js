@@ -48,7 +48,7 @@ async function inschrijven(meld) {
   if (sub && prefs.lees('pushkey') && prefs.lees('pushkey') !== info.publicKey) { await sub.unsubscribe().catch(() => {}); sub = null; }
   try { sub = sub || await metTijd(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(info.publicKey) }), 25000, 'pushdienst'); }
   catch (e) { throw new Error(e.message + ' — de pushdienst van je browser (FCM, Mozilla of *.notify.windows.com) is niet bereikbaar: kijk of Zenarmor of Unbound hem blokkeert, of je in een privévenster zit.'); }
-  meld('5/5 toestel registreren in het AI-verslag');
+  meld('5/5 toestel registreren in LabSentry');
   try { await metTijd(post('/api/push/subscribe', { sub: sub.toJSON(), naam: toestelNaam() }), 15000, 'registreren'); }
   catch (e) { throw new Error(e.status === 403 ? 'De server weigerde (Origin-controle): open het verslag via exact hetzelfde adres als altijd.' : e.message); }
   prefs.zet('pushkey', info.publicKey);
@@ -144,7 +144,7 @@ export default async function meldingen(params, ctx) {
     return h('.grid',
       card('niveau (voor iedereen)', h('div', niveau, h('p.muted', { style: { fontSize: '12px', margin: '8px 0 0' } }, 'Rampen: virus, besmetting, inbraak, phishing, beacon … Kritieke storingen: bescherming of infrastructuur die wegvalt, het verslag dat stilvalt.')), { cls: 's4' }),
       card('beslissing', h('div', h('label.optie', h('input', { type: 'checkbox', checked: !!c.ai, onchange: e => zet({ ai: e.target.checked }) }), h('span', 'AI controleert eerst of het echt nu actie vraagt', h('small', 'virus en bevestigde besmetting gaan altijd door'))),
-        num('max_day', 'Maximum noodmeldingen per 24 uur'), num('burst', '"Veel nieuwe meldingen" vanaf (hoog-items in 2 uur)'), num('stale_h', '"AI-verslag draait niet" na (uren)', .5),
+        num('max_day', 'Maximum noodmeldingen per 24 uur'), num('burst', '"Veel nieuwe meldingen" vanaf (hoog-items in 2 uur)'), num('stale_h', '"LabSentry draait niet" na (uren)', .5),
         pw ? h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', margin: '8px 0 0' } }, `De Poortwachter beslist uiteindelijk: hooguit ${pw.max_dag} per dag, vanaf score ${pw.min_score}/10, zelfde incident niet binnen ${pw.dedup_dagen} dagen.`) : null), { cls: 's8' }),
       card('rampen', h('div', regels.filter(r => r.niveau === 'ramp').map(regelEl)), { cls: 's6' }),
       card('kritieke storingen (enkel bij niveau "Rampen + kritieke storingen")', h('div', regels.filter(r => r.niveau === 'kritiek').map(regelEl)), { cls: 's6' }),

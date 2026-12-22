@@ -10,7 +10,7 @@ export function dialog(titel, body, o = {}) {
   const ov = $('#dlg');
   const id = 'dlg-t-' + (++teller);
   const card = h('.card.rim', { class: o.breed ? 'wide' : o.smal ? 'narrow' : '', role: 'document' },
-    h('.bar', h('.dots', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('span.ttl', { id }, 'root@aiverslag:~# ', h('b', titel)),
+    h('.bar', h('.dots', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('span.ttl', { id }, 'root@labsentry:~# ', h('b', titel)),
       h('button.x', { type: 'button', 'aria-label': 'Sluiten', onclick: () => sluit() }, '✕')),
     h('.body', body), o.foot ? h('.foot', o.foot) : null);
   const wasOpen = ov.classList.contains('on');

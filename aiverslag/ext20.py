@@ -270,7 +270,7 @@ const css=`#nov,#gov{position:fixed;inset:0;z-index:66;display:none;align-items:
 .gln{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}
 .gln small{display:block;color:var(--muted,#999);font-size:12px}`;
 document.head.append(el('style',{textContent:css}));
-const card=(title,...k)=>el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@aiverslag:~# '+title})),el('div',{class:'body'},...k));
+const card=(title,...k)=>el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@labsentry:~# '+title})),el('div',{class:'body'},...k));
 const reload=()=>{try{if(typeof load==='function')load(true);}catch(_){}};
 
 /* ---- dialoog 'dit is normaal' ---- */
@@ -301,7 +301,7 @@ window.normaal=async(cat,it,node)=>{
 /* ---- overzicht 'geleerd' ---- */
 const GO=el('div',{id:'gov',role:'dialog','aria-modal':'true'});document.body.append(GO);
 GO.addEventListener('click',e=>{if(e.target===GO)GO.classList.remove('on');});
-const gbody=el('div');GO.append(card('geleerd',el('h1',{textContent:'🧠 Wat het AI-verslag geleerd heeft',style:'font-size:20px'}),
+const gbody=el('div');GO.append(card('geleerd',el('h1',{textContent:'🧠 Wat LabSentry geleerd heeft',style:'font-size:20px'}),
   el('p',{style:'color:var(--muted,#999);font-size:12.5px',textContent:'Regels die jij maakte met 🧠 Normaal, en items die je met ✓ OK goedkeurde. Verwijder een regel als iets toch weer gemeld moet worden.'}),
   gbody,el('div',{class:'row',style:'margin:16px 0 0'},el('button',{class:'btn alt',textContent:'Sluiten',onclick:()=>GO.classList.remove('on')}))));
 async function geleerd(){

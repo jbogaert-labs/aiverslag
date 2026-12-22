@@ -69,7 +69,7 @@ def test_exportuitleg_in_beide_talen(monkeypatch):
     assert "exportpakket" in teksten.opdracht(False)
     assert {n for n, _ in teksten.BESTANDEN} == set(teksten.BESTANDEN_EN)
     monkeypatch.setenv("AIV_TAAL", "en")
-    assert teksten.readme({"id": "x"}, True).startswith("# AI-verslag export package x")
+    assert teksten.readme({"id": "x"}, True).startswith("# LabSentry export package x")
 
 
 # --------------------------------------------------------------------------- time zone
@@ -167,3 +167,16 @@ def test_catalogus_zonder_dode_patronen():
         cat = json.load(f)
     for nl, en in cat["patronen"].items():
         assert set(re.findall(r"\{\d+\}", en)) <= set(re.findall(r"\{\d+\}", nl)), nl
+
+
+def test_release_notes_match_the_version():
+    sys.path.insert(0, os.path.join(ROOT, "release"))
+    import release_notes
+    number = release_notes.version()
+    with open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8") as f:
+        assert release_notes.notes(number, f.read())
+    text = release_notes.notes("2.0.0", "## [2.0.0]\n\nFirst\nline.\n\n### Added\n- One\n  more, see [guide](docs/a.md).\n- [Two](https://example.org)\n\n## [1.0.0]\n- Old\n")
+    assert "First line.\n\n### Added\n- One more, see [guide](https://github.com/jbogaert-labs/aiverslag/blob/v2.0.0/docs/a.md).\n- [Two](https://example.org)\n" in text
+    assert "Old" not in text
+    with pytest.raises(SystemExit):
+        release_notes.notes("3.0.0", "## [2.0.0]\n- One\n")

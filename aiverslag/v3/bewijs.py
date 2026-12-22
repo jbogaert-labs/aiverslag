@@ -412,7 +412,7 @@ class Bron:
         for r in c.execute("SELECT * FROM cs_alert WHERE ts>=?", (self.ts - 90 * 86400,)):
             self.cs[r["ip"]].append(dict(r))
             if r["eigen"]:
-                self.zelf[r["ip"]] = f"CrowdSec-ban door het AI-verslag zelf ({r['scenario']})"
+                self.zelf[r["ip"]] = f"CrowdSec-ban door LabSentry zelf ({r['scenario']})"
         self.cti, self.hyp, self.normaal, self.quar, self.onderzoek_key = {}, defaultdict(list), [], set(), {}
         if c1 is not None:
             try:
@@ -423,7 +423,7 @@ class Bron:
                         ip = None
                     ip = ip or (r["key"] or "").split(":")[-1]
                     if kern.is_ip(ip or ""):
-                        self.zelf.setdefault(ip, f"CrowdSec-ban door het AI-verslag zelf ({kern.tijdstip(r['ts'])})")
+                        self.zelf.setdefault(ip, f"CrowdSec-ban door LabSentry zelf ({kern.tijdstip(r['ts'])})")
             except Exception:
                 pass
             try:

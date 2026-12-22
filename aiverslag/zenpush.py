@@ -1,5 +1,5 @@
 #!/usr/local/bin/python3
-"""zenpush: stuurt nieuwe Zenarmor-events van de OPNsense-firewall naar het AI-verslag (/api/ingest/zen).
+"""zenpush: stuurt nieuwe Zenarmor-events van de OPNsense-firewall naar LabSentry (/api/ingest/zen).
 Draait OP DE FIREWALL, alleen standaard-Python (geen extra pakketten).
 
   python3 /root/zenpush.py --probe   toont welke Zenarmor-databronnen (SQLite of Elasticsearch) gevonden worden

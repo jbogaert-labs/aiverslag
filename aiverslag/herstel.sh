@@ -1,5 +1,5 @@
 #!/bin/bash
-# herstel.sh — zet een back-up van het AI-verslag terug, als ROOT.
+# herstel.sh — zet een back-up van LabSentry terug, als ROOT.
 #   bash /opt/aiverslag/herstel.sh [--gegevens] [--ja] /pad/aiverslag-JJJJMMDD-UUMM.tar.gz[.enc]
 #   --gegevens  alleen de gegevens (databanken, instellingen van het verslag in /var/lib/aiverslag); geen code, units, nginx of env
 #   --ja        niet vragen om bevestiging

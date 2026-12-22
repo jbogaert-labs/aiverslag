@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>AI-verslag</title>
+<title>LabSentry</title>
 <style>
 :root{--bg:#0d0f12;--card:#15181d;--line:#2a2f36;--txt:#e8e8e8;--muted:#9aa0a6;--acc:#3987e5;--ok:#8fd6a4;--err:#e58b8b;--warn:#fab219}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -22,7 +22,7 @@ ol{margin:0;padding-left:18px;color:var(--muted);font-size:13px}li{margin:3px 0}
 .chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-top:10px}.chk input{width:18px;height:18px;accent-color:var(--warn)}
 </style><script src="taal.js"></script></head>
 <body><main>
-<h1>🛡️ AI-verslag</h1>
+<h1>🛡️ LabSentry</h1>
 <p class="sub" id="ver">OPNsense-beveiligingsverslag · app</p>
 
 <div class="card hide" id="foutBox"><div class="msg bad" id="fout"></div><div class="row"><button class="p" id="retry">Opnieuw proberen</button></div></div>
@@ -48,7 +48,7 @@ ol{margin:0;padding-left:18px;color:var(--muted);font-size:13px}li{margin:3px 0}
     <div class="row"><button id="bat">Batterij: geen beperkingen</button><button id="fs">Volledig scherm toestaan</button><button id="auto">Autostart (HyperOS)</button></div>
     <div class="row"><button class="p" id="testalarm">Testalarm via de server</button></div>
     <div class="msg" id="mMsg"></div>
-    <ol style="margin-top:10px"><li>Aan = een stille, vaste melding "AI-verslag luistert" en een open verbinding met het verslag zelf (geen Google, geen extern account). Een alarm komt dan binnen enkele seconden binnen, ook met het scherm uit.</li>
+    <ol style="margin-top:10px"><li>Aan = een stille, vaste melding "LabSentry luistert" en een open verbinding met het verslag zelf (geen Google, geen extern account). Een alarm komt dan binnen enkele seconden binnen, ook met het scherm uit.</li>
     <li>Redmi/HyperOS: zet bij de app <b>Autostart</b> aan en <b>Batterijbesparing → Geen beperkingen</b>, anders sluit HyperOS de verbinding toch af.</li>
     <li>Test daarna met het scherm uit: het testalarm moet binnen 10 s binnenkomen (scherm aan, alarmgeluid, knoppen ✓ Gezien en 🧪).</li></ol>
   </div>
@@ -62,11 +62,11 @@ ol{margin:0;padding-left:18px;color:var(--muted);font-size:13px}li{margin:3px 0}
 
 <div id="setup" class="hide">
   <div class="card"><h2>Snelst</h2>
-    <ol><li>Open in het AI-verslag op je pc: <b>📱 App</b> → <b>Android-app koppelen</b>.</li>
+    <ol><li>Open in LabSentry op je pc: <b>📱 App</b> → <b>Android-app koppelen</b>.</li>
     <li>Scan de QR-code met de camera van deze telefoon: de app vult alles zelf in en controleert het certificaat.</li></ol>
   </div>
   <div class="card"><h2>1 · Server</h2>
-    <label for="server">Adres van het AI-verslag</label>
+    <label for="server">Adres van LabSentry</label>
     <input id="server" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://192.168.1.10 of https://aiverslag.lan">
     <label class="chk"><input type="checkbox" id="http"> http zonder versleuteling toestaan (alleen op je eigen netwerk; liever https)</label>
   </div>
@@ -111,7 +111,7 @@ async function showCa(r){
 async function pair(){
   const server=$('server').value.trim(),code=codeUit($('code').value);
   if(!$('server').value.trim()&&serverUit($('code').value))$('server').value=serverUit($('code').value);
-  if(!$('server').value.trim()){say($('pairMsg'),'Vul eerst het adres van je AI-verslag in (of scan de QR-code in 📱 App).','bad');$('server').focus();return;}
+  if(!$('server').value.trim()){say($('pairMsg'),'Vul eerst het adres van je LabSentry in (of scan de QR-code in 📱 App).','bad');$('server').focus();return;}
   if(caOnzeker&&!$('caOk').checked){say($('pairMsg'),'Vergelijk eerst de vingerafdruk van het certificaat met 📱 App op je pc en vink het vakje bij stap 2 aan.','bad');return;}
   $('pair').disabled=true;say($('pairMsg'),'bezig met koppelen…');
   const r=await call('koppel',{server:$('server').value.trim(),code,ca_verwacht:verwacht,ca_bevestigd:$('caOk').checked,http:$('http').checked});
@@ -153,7 +153,7 @@ async function init(){
     // alleen met vingerafdruk uit de QR-code meteen het certificaat ophalen; een vreemde link maakt zelf geen verbinding
     if(verwacht&&s.startsWith('https://')){const ok=await showCa(await call('caServer',{server:s}));if(!ok){say($('pairMsg'),'Certificaat klopt niet: niet gekoppeld.','bad');return;}}
     // nooit automatisch koppelen: een koppellink kan van elke website of app komen (bevinding A1, 14/12/2026)
-    say($('pairMsg'),'Koppellink ontvangen voor '+s+'. Is dit echt jouw AI-verslag? Kijk het adres en de vingerafdruk na en tik dan zelf op Koppelen.'+(verwacht?'':' (De link bevatte geen vingerafdruk: vergelijk ze met 📱 App op je pc.)'),'warn');
+    say($('pairMsg'),'Koppellink ontvangen voor '+s+'. Is dit echt jouw LabSentry? Kijk het adres en de vingerafdruk na en tik dan zelf op Koppelen.'+(verwacht?'':' (De link bevatte geen vingerafdruk: vergelijk ze met 📱 App op je pc.)'),'warn');
   }
 }
 

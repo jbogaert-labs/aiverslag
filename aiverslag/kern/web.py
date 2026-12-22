@@ -635,7 +635,7 @@ def status():
                                                   "login": login_aan(), "authentik_geheim": bool(E("WEB_AUTHENTIK_GEHEIM"))}}
 
 
-KOP_JS = r"""/* AI-verslag (ext40): stuurt "X-Requested-With: aiverslag" mee met elke oproep naar deze server (bescherming tegen CSRF
+KOP_JS = r"""/* LabSentry (ext40): stuurt "X-Requested-With: aiverslag" mee met elke oproep naar deze server (bescherming tegen CSRF
    zonder login). Wordt als eerste script geladen, vóór alle andere, zodat ook scripts die fetch bewaren de kop meesturen. */
 (() => {
   'use strict';
@@ -728,7 +728,7 @@ def installeer(app, versie=None):
                     _S["gelogd"][("host", host)] = time.time()
                     print(f"kern.web: hostnaam {host!r} niet toegelaten ({request.method} {pad}, ip {bron_ip(request)}); "
                           "voeg hem toe aan WEB_HOSTS in /etc/aiverslag.env als dit een eigen naam is", file=sys.stderr, flush=True)
-            tekst = (f"Onbekende hostnaam '{host[:80]}'. Is dit een eigen naam van het AI-verslag, zet hem dan in WEB_HOSTS "
+            tekst = (f"Onbekende hostnaam '{host[:80]}'. Is dit een eigen naam van LabSentry, zet hem dan in WEB_HOSTS "
                      "in /etc/aiverslag.env (komma-gescheiden) en herstart aiverslag-web.")
             try:
                 from . import taal

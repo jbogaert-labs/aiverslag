@@ -17,7 +17,7 @@ CATALOGUS = [
     ("fw.zfs_leeftijd_d", "Leeftijd nieuwste ZFS-snapshot", "dagen", 7, "op", "nu"),
     ("pve.mem:", "Proxmox {x}: geheugen", "%", 95, "op", "grens"),
     ("lokaal.schijf_pct", "Schijf AI-server", "%", 90, "op", "grens"),
-    ("lokaal.db_mb", "Databanken AI-verslag", "MB", None, "op", "groei"),
+    ("lokaal.db_mb", "Databanken LabSentry", "MB", None, "op", "groei"),
     ("v1.run_s", "Duur van een AI-run", "s", 900, "op", "grens"),
     ("v1.ai_s", "AI-tijd per run", "s", None, "op", "groei"),
     ("cs.beslissingen", "CrowdSec-beslissingen", "", None, "op", "groei"),

@@ -25,7 +25,7 @@ export default async function vooruitblik(params, ctx) {
     h('.grid',
       card('wat gaat binnenkort mis?', dreig.length ? h('ul.lst', dreig.map(rij)) : h('div', empty('Geen grenzen in zicht.'), h('p.muted', { style: { fontSize: 'max(11.5px,var(--klein))', textAlign: 'center' } }, 'Een voorspelling vraagt minstens 5 dagen metingen en een duidelijke trend (Mann–Kendall, p < 0,05).')), { cls: 's7' }),
       card('herstarts', (d.herstarts || []).length ? h('ul.tl', d.herstarts.map(x => h('li', { class: 'midden' }, h('span.t', dagTijd(x.ts)), h('br'), '🔁 ', rich(x.tekst)))) : empty('Geen herstarts gezien.'), { cls: 's5' }),
-      card('AI-verslag zelf', h('div',
+      card('LabSentry zelf', h('div',
         runs.length > 1 ? h('div', h('.muted.klein-kop', 'duur laatste runs'), line(runs.map(r => (r.v || 0) / 60), runs.map(r => dagTijd(r.ts)), { h: 120, eenheid: ' min', label: 'duur van de runs in minuten' })) : null,
         ai ? h('dl.kv', h('dt', 'Laatste run'), h('dd', `${dagTijd(ai.ts)}: ${getal(ai.run_s, 0)} s, waarvan AI ${getal(ai.ai_s, 0)} s (${ai.ai_calls ?? 0} oproepen)`),
           h('dt', 'Prompts'), h('dd', `${ai.kennis_prompts ?? 0} met vakkennis · ${ai.context_prompts ?? 0} met gemeten context`), h('dt', 'Model geladen'), h('dd', ai.keep ? `ja (${ai.keep})` : 'nee')) : empty('Nog geen run gemeten sinds de installatie.')), { cls: 's5' }),

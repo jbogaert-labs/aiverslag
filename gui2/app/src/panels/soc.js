@@ -10,6 +10,7 @@ import { tijd, rel, getal, kort, duur, dagTijd } from '../core/fmt.js';
 import { card, hd, kpi, badge, prio, graad, dot, tag, empty, fout, callout } from '../ui/kaart.js';
 import { gauge, sparkline, hbars, donut, REEKS } from '../ui/grafiek.js';
 import { rich } from '../ui/entiteit.js';
+import { faseNaam } from '../ui/inzicht.js';
 import { startRun } from '../ui/schil.js';
 
 const CLAIM = { c2: 'C2', phishing: 'phishing', exploit: 'exploit', kwetsbaar: 'kwetsbaar', spoofing: 'spoofing', onversleuteld: 'onversleuteld', datalek: 'datalek',
@@ -44,12 +45,12 @@ export default async function soc(params, ctx) {
   const leeg = s.niveau?.niveau === 'onbekend';
   const ok = leeg ? '' : 'ok';
   const leegVak = !leeg ? null : callout('mid', { style: { marginBottom: '14px' } }, s.leeg === 'sleutel'
-    ? [h('b', 'Nog niet gekoppeld.'), ' ', h('span', 'AI-verslag kreeg nog geen gegevens. Zet de API-sleutel van OPNsense in /etc/aiverslag.env en herstart aiverslag-web; de zelftest toont wat er ontbreekt.')]
+    ? [h('b', 'Nog niet gekoppeld.'), ' ', h('span', 'LabSentry kreeg nog geen gegevens. Zet de API-sleutel van OPNsense in /etc/aiverslag.env en herstart aiverslag-web; de zelftest toont wat er ontbreekt.')]
     : [h('b', 'Nog geen gegevens.'), ' ', h('span', 'De eerste meting komt binnen 10 minuten. Duurt het langer, dan toont de zelftest wat er ontbreekt.')],
   h('.row', { style: { marginTop: '8px' } }, h('a.btn.alt', { href: '#zelftest' }, '🩺 Zelftest')));
   // installaties van vóór 1.8.4 konden zonder login blijven staan: melden tot er een login is of tot je het op dit toestel wegklikt
   const loginVak = s.weblogin !== false || lees('geen_login_ok') ? null : callout('mid', { style: { marginBottom: '14px' } },
-    h('b', 'Geen weblogin.'), ' ', h('span', 'Iedereen op je netwerk die deze server bereikt, kan AI-verslag openen: zet WEB_USER en WEB_PASS in /etc/aiverslag.env en herstart aiverslag-web.'),
+    h('b', 'Geen weblogin.'), ' ', h('span', 'Iedereen op je netwerk die deze server bereikt, kan LabSentry openen: zet WEB_USER en WEB_PASS in /etc/aiverslag.env en herstart aiverslag-web.'),
     h('.row', { style: { marginTop: '8px' } }, h('button.btn.alt', { type: 'button', onclick: () => { zet('geen_login_ok', true); loginVak.remove(); } }, 'Niet meer tonen')));
   const nivTekst = h('.niveau-groot'), redenen = h('ul', { style: { margin: '4px 0 0', paddingLeft: '16px', fontSize: '12px' } });
   const nivKaart = h('section.card', { style: { marginBottom: '14px' }, 'aria-label': 'dreigingsniveau' }, h('.body', { style: { display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap' } },
@@ -117,7 +118,7 @@ export default async function soc(params, ctx) {
 
   const incBody = h('div');
   const tekenInc = lijst => incBody.replaceChildren(lijst?.length ? h('ul.lst', lijst.map(i => h('li.click', { tabindex: 0, role: 'link', onclick: () => { location.hash = '#incident/' + i.id; }, onkeydown: e => { if (e.key === 'Enter') location.hash = '#incident/' + i.id; } },
-    prio(i.prio, i.ernst, i.vertrouwen), h('.g', h('b', rich(i.titel)), h('span', (i.fasen || []).join(' → ') + ' · ' + rel(i.laatst))), h('span.muted', '›')))) : empty('Geen open incidenten.'));
+    prio(i.prio, i.ernst, i.vertrouwen), h('.g', h('b', rich(i.titel)), h('span', ...(i.fasen || []).flatMap((f, n) => [n ? ' → ' : '', h('span', faseNaam(f)[2])]), ' · ' + rel(i.laatst))), h('span.muted', '›')))) : empty('Geen open incidenten.'));
   tekenInc(s.incidenten);
   const incKaart = card('open incidenten', incBody, { cls: 's5', foot: [h('a', { href: '#incidenten' }, 'alle incidenten ›')] });
 

@@ -1,5 +1,5 @@
 [Unit]
-Description=AI-verslag Inzicht: verkeer, DNS- en firewall-log, CrowdSec, Maltrail, ARP, dreigingsfeeds, blokkades, patronen, oorzaken en incidenten (elke 10 min)
+Description=LabSentry Inzicht: verkeer, DNS- en firewall-log, CrowdSec, Maltrail, ARP, dreigingsfeeds, blokkades, patronen, oorzaken en incidenten (elke 10 min)
 After=network-online.target
 Wants=network-online.target
 

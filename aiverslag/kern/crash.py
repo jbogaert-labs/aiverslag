@@ -208,7 +208,7 @@ def rapport(ids=None):
     s = systeem()
     lst = [x for x in _lees() if not ids or x.get("id") in ids]
     tijd = lambda t: time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(int(t or 0)))
-    r = ["# AI-verslag crashrapport", "",
+    r = ["# LabSentry crashrapport", "",
          f"- versie: {s['versie']}", f"- python: {s['python']}", f"- systeem: {s['os']} ({s['machine']})", f"- bijgewerkt door: {s['beheer']}",
          f"- gemaakt: {tijd(time.time())}", f"- fouten: {len(lst)}", "",
          "Geheimen (sleutels, tokens, wachtwoorden uit de omgeving) zijn vervangen door ***. Lees het toch even na voor je het deelt.", ""]

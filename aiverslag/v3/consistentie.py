@@ -172,7 +172,7 @@ def prompt(conflicten, per_key):
     return ("Je bent de controleur van een beveiligingsverslag voor een thuisnetwerk. Hieronder staan conflicten: twee analyses (of tekst "
             "en ernst) spreken elkaar tegen. Beoordeel elk conflict opnieuw, UITSLUITEND op basis van het bewijs (E1, E2 …).\n"
             "Regels:\n- Noem in 'bewijs' de ID's waarop je oordeel steunt. Zonder bewijs-ID's is je vertrouwen hooguit 3.\n"
-            "- Een eerdere AI-tekst is geen bewijs. Een CrowdSec-ban die het AI-verslag zelf maakte telt niet.\n"
+            "- Een eerdere AI-tekst is geen bewijs. Een CrowdSec-ban die LabSentry zelf maakte telt niet.\n"
             "- P2P/BitTorrent-toestellen raken vanzelf IP's van blocklists; dat alleen is geen C2 of malware.\n"
             "- 'oordeel' = kwaadaardig, verdacht, onschuldig, storing of onbekend. 'ernst' = hoe erg het zou zijn ALS het kwaadaardig is (0-10). "
             "'vertrouwen' = hoe zeker je van je oordeel bent, op basis van het bewijs (0-10).\n"

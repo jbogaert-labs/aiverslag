@@ -34,7 +34,7 @@ export default async function systeem(params, ctx) {
       try { const x = await post('/api/inzicht/nu'); toast(x?.melding || 'Meting gestart', x?.ok ? 'ok' : ''); } catch (x) { toast(x.message, 'err'); }
       setTimeout(() => { b.disabled = false; }, 30000);
     } }, '↻ Inzicht nu meten');
-    const testKnop = h('button.btn.sm.alt', { type: 'button', disabled: !ri?.notify, title: ri?.notify ? 'Stuurt "OPNsense AI-verslag: test" naar ntfy, Telegram of webhook' : 'Geen NTFY_URL, TG_TOKEN/TG_CHAT of WEBHOOK_URL ingesteld', onclick: async e => {
+    const testKnop = h('button.btn.sm.alt', { type: 'button', disabled: !ri?.notify, title: ri?.notify ? 'Stuurt "OPNsense LabSentry: test" naar ntfy, Telegram of webhook' : 'Geen NTFY_URL, TG_TOKEN/TG_CHAT of WEBHOOK_URL ingesteld', onclick: async e => {
       const b = e.currentTarget; b.disabled = true;
       try { const x = await post('/api/notify/test'); toast(x?.ok ? 'Testbericht verstuurd ✓' : 'Geen enkel kanaal nam het bericht aan', x?.ok ? 'ok' : 'err'); } catch (x) { toast(x.message, 'err'); }
       b.disabled = false;
@@ -160,6 +160,6 @@ export default async function systeem(params, ctx) {
     if (!b) ri = await vang('/api/runinfo');
     if (tab === 'status' && ctx.actueel()) t.kies('status');
   });
-  return h('div', hd('Systeem', 'Hoe het AI-verslag zelf draait: runs, de 10-minutentaak, webbeveiliging, de realtime stroom, AI-gebruik en de Poortwachter.',
+  return h('div', hd('Systeem', 'Hoe LabSentry zelf draait: runs, de 10-minutentaak, webbeveiliging, de realtime stroom, AI-gebruik en de Poortwachter.',
     h('.row', h('a.btn.alt', { href: '#zelftest' }, '🩺 Zelftest'), h('a.btn.alt', { href: '#taakbeheer' }, '📊 Taakbeheer'), h('a.btn.alt', { href: '#backup' }, '💾 Back-up'))), t);
 }

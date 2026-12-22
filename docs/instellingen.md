@@ -1,4 +1,4 @@
-# AI-verslag — alle instellingen (/etc/aiverslag.env)
+# LabSentry — alle instellingen (/etc/aiverslag.env)
 
 *Gemaakt met `python -m kern.instellingen --lijst` (Inzicht 67.0). 643 instellingen. Bron: `aiverslag/kern/instellingen_lijst.py`. Geheim = de waarde komt nooit in de webinterface of een export. English: [settings.md](settings.md).*
 
@@ -16,7 +16,7 @@
 | `OPN_WSECRET` | tekst · geheim | `<OPN_SECRET_RW>` | Secret-helft bij OPN_WKEY; ontbreekt een van beide, dan geldt het paar OPN_KEY_RW/OPN_SECRET_RW. |
 | `OPN_KEY_FW` | tekst · geheim | `<OPN_KEY>` | Key van een aparte API-gebruiker met het recht System: Firmware (versie, updates en 's nachts pkg audit). Leeg = de leessleutel, die dan dat recht nodig heeft. |
 | `OPN_SECRET_FW` | tekst · geheim | `<OPN_SECRET>` | Secret-helft bij OPN_KEY_FW; alleen samen met OPN_KEY_FW gebruikt. |
-| `OPN_API_USER` | tekst | `aiverslag` | Naam (begin van de naam) van de OPNsense-API-gebruiker van het AI-verslag: diens configuratiewijzigingen tellen als eigen werk (laag). Let op: v1 neemt één naam, v3 leest een komma-lijst. |
+| `OPN_API_USER` | tekst | `aiverslag` | Naam (begin van de naam) van de OPNsense-API-gebruiker van LabSentry: diens configuratiewijzigingen tellen als eigen werk (laag). Let op: v1 neemt één naam, v3 leest een komma-lijst. |
 | `CFG_USERS` | lijst | `—` | Gekende beheerders (OPNsense-gebruikersnamen, komma-gescheiden). Na de leerperiode van 7 dagen is een configuratiewijziging door een onbekende gebruiker verdacht; door deze namen nooit. |
 | `API_CACHE_S` | kommagetal (s) | `30` | Hoelang de webdienst een antwoord van de OPNsense-API hergebruikt voor hij het opnieuw vraagt; tijdens een analyse-run vervalt niets. 0 = telkens opnieuw vragen. *(leeg = fout bij het opstarten; ongeldig = fout bij het opstarten)* |
 | `WAN_IP` | lijst | `<uit OPNsense>` | Je publieke WAN-adres(sen), komma-gescheiden; leeg = gelezen uit de WAN-interface. Voor Shodan, eigen diensten en topologie. Let op: zonder waarde gebruikt de CTI-poortwachter een vast adres uit de code (ext8). |
@@ -378,8 +378,8 @@
 | `MELD_MIN_SCORE` | getal | `8` | Poortwachter: minimale score (0–10) die de AI een kandidaat moet geven voor een noodmelding. Lager = sneller melden. De bijsturing (V5) kan deze waarde overschrijven. *(leeg = fout bij het opstarten; ongeldig = fout bij het opstarten)* |
 | `MELD_DEDUP_DAGEN` | kommagetal (d) | `7` | Poortwachter: hetzelfde incident (zelfde regel en toestel) krijgt zoveel dagen geen nieuwe noodmelding. De bijsturing (V5) kan deze waarde overschrijven. *(leeg = fout bij het opstarten; ongeldig = fout bij het opstarten)* |
 | `MELD_HERBEKIJK_U` | kommagetal (u) | `12` | Poortwachter: een item dat al beoordeeld of weggefilterd werd, komt pas na zoveel uur opnieuw in aanmerking. De bijsturing (V5) kan deze waarde overschrijven. *(leeg = fout bij het opstarten; ongeldig = fout bij het opstarten)* |
-| `MELD_STIL` | aan | `0` | 1 = ook alarm als het AI-verslag al uren niet analyseert (bij niveau kritiek, na PUSH_STALE_H). Alleen 1 telt, en maar één keer: bij de eerste start van de poortwachter; daarna via Meldingen. *(alleen 1 = aan)* |
-| `PUSH_STALE_H` | kommagetal (u) | `4` | Na zoveel uur zonder geslaagde analyse stuurt de webdienst ‘AI-verslag draait niet meer’ (niveau kritiek, regel ‘stil’ aan). Startwaarde: geldt tot je in Meldingen iets bewaart. *(leeg = fout bij het opstarten; ongeldig = fout bij het opstarten)* |
+| `MELD_STIL` | aan | `0` | 1 = ook alarm als LabSentry al uren niet analyseert (bij niveau kritiek, na PUSH_STALE_H). Alleen 1 telt, en maar één keer: bij de eerste start van de poortwachter; daarna via Meldingen. *(alleen 1 = aan)* |
+| `PUSH_STALE_H` | kommagetal (u) | `4` | Na zoveel uur zonder geslaagde analyse stuurt de webdienst ‘LabSentry draait niet meer’ (niveau kritiek, regel ‘stil’ aan). Startwaarde: geldt tot je in Meldingen iets bewaart. *(leeg = fout bij het opstarten; ongeldig = fout bij het opstarten)* |
 | `PUSH_KEYFILE` | pad · intern | `/opt/aiverslag/vapid_private.pem` | Bestand met de geheime VAPID-sleutel voor browser-push; wordt aangemaakt (rechten 600) als het ontbreekt. De installer zet dit bij het verhuizen van de gegevens naar AIV_DATA. |
 | `PUSH_SUB` | tekst | `mailto:aiverslag@example.com` | Contactadres (mailto: of https:) dat als VAPID-‘sub’ met elke browser-push naar de pushdienst gaat. Geen abonnement en geen geheim. |
 | `PUSH_AI` | aan | `1` | Doet niets meer sinds de poortwachter (die beslist zelf met de AI). Vroeger: de AI keek eerst of een noodmelding echt nodig was. *(alleen 1 = aan)* |
@@ -399,7 +399,7 @@
 
 | Instelling | Type | Standaard | Uitleg |
 |---|---|---|---|
-| `WEB_URL` | url | `—` | Adres van je AI-verslag, bv. https://verslag.voorbeeld.be: link in de meldingen (ntfy, Telegram, webhook). De hostnaam mag door de hostcontrole en geldt als eigen domein in een geanonimiseerde export. |
+| `WEB_URL` | url | `—` | Adres van je LabSentry, bv. https://verslag.voorbeeld.be: link in de meldingen (ntfy, Telegram, webhook). De hostnaam mag door de hostcontrole en geldt als eigen domein in een geanonimiseerde export. |
 | `PUBLIEK_URL` | url | `—` | Alternatief voor WEB_URL zonder link in meldingen: de hostnaam wordt toegelaten door de hostcontrole en geldt als eigen domein in een geanonimiseerde export. |
 | `AIV_URL` | url | `—` | Zelfde als PUBLIEK_URL: de hostnaam wordt toegelaten door de hostcontrole en geldt als eigen domein in een geanonimiseerde export. |
 | `WEB_HOSTS` | lijst | `—` | Extra hostnamen voor de webdienst; *.domein mag, * = geen hostcontrole. localhost, de eigen hostnaam, nginx-namen, WEB_URL en IP-adressen mogen altijd; een andere naam krijgt 421. |
@@ -498,7 +498,7 @@
 |---|---|---|---|
 | `V5_PCAP` | aan | `1` | Hoofdschakelaar voor packet capture. 0 = uit, net als PCAP_APPROVAL_MODE=disabled: elke aanvraag (ook die van jou) wordt geweigerd. |
 | `PCAP_APPROVAL_MODE` | keuze | `confirm` | Wie opnames goedkeurt die de analist aanvraagt: confirm = jij (zonder besluit vervalt ze), auto = meteen uitvoeren binnen de grenzen, disabled = alles weigeren. Onbekende waarde = confirm. Keuzes: auto, confirm, disabled. |
-| `V5_PCAP_MAX_S` | getal (s) | `30` | Maximale duur van één opname, begrensd tussen 5 en 30 s. OPNsense kent zelf geen duur: AI-verslag stopt de opname na deze tijd (of eerder als het maximum aantal pakketten bereikt is). |
+| `V5_PCAP_MAX_S` | getal (s) | `30` | Maximale duur van één opname, begrensd tussen 5 en 30 s. OPNsense kent zelf geen duur: LabSentry stopt de opname na deze tijd (of eerder als het maximum aantal pakketten bereikt is). |
 | `V5_PCAP_MAX_MB` | kommagetal (MB) | `2` | Maximale grootte van één opname, begrensd tussen 0.25 en 2 MB; samen met V5_PCAP_SNAPLEN bepaalt dit het aantal pakketten. Schrijf een punt (0.5); een ongeldige waarde = 2. |
 | `V5_PCAP_SNAPLEN` | getal (B) | `1600` | Hoeveel bytes per pakket bewaard worden (snaplen), begrensd tussen 128 en 9216. Hoger = meer inhoud per pakket, maar minder pakketten binnen V5_PCAP_MAX_MB. |
 | `V5_PCAP_PER_UUR` | getal (per uur) | `6` | Maximum aantal opnames per uur (aanvragen van het laatste uur, zonder de geweigerde en vervallen). Daarboven wordt een nieuwe aanvraag geweigerd, ook die van jou. |
@@ -745,7 +745,7 @@
 
 | Instelling | Type | Standaard | Uitleg |
 |---|---|---|---|
-| `BACKUP_DIR` | pad | `/opt/aiverslag/backups` | Map voor de nachtelijke back-ups van het AI-verslag (code, databanken, env, units, nginx, certificaten). De installer zet ze bij het verhuizen naar AIV_DATA. |
+| `BACKUP_DIR` | pad | `/opt/aiverslag/backups` | Map voor de nachtelijke back-ups van LabSentry (code, databanken, env, units, nginx, certificaten). De installer zet ze bij het verhuizen naar AIV_DATA. |
 | `BACKUP_UUR` | getal (uur van de dag) | `3` | De eerste analyse-run op of na dit uur maakt de back-up van de dag; is de laatste ouder dan 36 u, dan meteen. *(leeg = fout bij het opstarten; ongeldig = fout bij het opstarten)* |
 | `BACKUP_HOUDEN` | getal | `14` | Aantal back-ups dat bewaard blijft, lokaal en in BACKUP_KOPIE; oudere worden gewist. *(leeg = fout bij het opstarten; ongeldig = fout bij het opstarten)* |
 | `BACKUP_TEST_DAGEN` | kommagetal (d) | `7` | Zo vaak leest de uurrun de nieuwste back-up terug in een tijdelijke map (ontsleutelen, uitpakken, herstel.sh, integrity_check van elke databank) om te bewijzen dat hij terug te zetten is (ext49). Er wordt niets teruggezet. 0 = uit. |
@@ -770,7 +770,7 @@
 | `FEED_DIR` | pad | `<AIV_DATA>/feeds` | Map met de gedownloade dreigingslijsten en geo-gegevens; de installer zet ze bij het verhuizen. Let op: de v1-lijsten (ext23) gebruiken zonder waarde /opt/aiverslag/feeds. |
 | `AIV_DIR` | pad · intern | `/opt/aiverslag` | Map van de code; alleen voor installer en tests, niet in het env-bestand. Let op: kern/ neemt zonder waarde de map waarin de code staat. |
 | `AIV_ENV` | pad · intern | `/etc/aiverslag.env` | Pad van het instellingenbestand zelf; alleen zinvol als omgevingsvariabele (installer, tests), niet in het bestand. |
-| `AIV_NGINX` | pad · intern | `/etc/nginx` | Map van de nginx-configuratie; server_name-regels van de AI-verslagsite gelden als toegelaten hostnamen. Gezet door installer en tests. |
+| `AIV_NGINX` | pad · intern | `/etc/nginx` | Map van de nginx-configuratie; server_name-regels van de LabSentry-site gelden als toegelaten hostnamen. Gezet door installer en tests. |
 | `AIV_SYSTEMCTL` | tekst · intern | `systemctl` | Commando waarmee webdienst en werker de systemd-diensten starten of opvragen; testhaak. |
 | `AIV_GH_STAAT` | pad · intern | `/var/lib/aiverslag-github` | Staatsmap van github_sync.sh (laatste.json), een script voor de ontwikkelserver. Gezet door tests. |
 | `AIV_TIJDENS_INSTALLATIE` | aan · intern | `0` | 1 = de rooktest loopt tijdens een installatie (gezet door de installer van ext59): de meldwachter staat dan stil, dus --v14 aanvaardt ook 'oud'. Niet in het env-bestand. *(alleen 1 = aan)* |

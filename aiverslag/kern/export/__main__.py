@@ -4,7 +4,7 @@ import sys, json, argparse
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="python -m kern.export", description="AI-verslag: exportpakket voor analyse en bijsturing")
+    p = argparse.ArgumentParser(prog="python -m kern.export", description="LabSentry: exportpakket voor analyse en bijsturing")
     p.add_argument("--dagen", type=int, default=7, help="periode in dagen (1–30, standaard 7)")
     p.add_argument("--anoniem", action="store_true", help="publieke IP's → RFC 5737, namen/MAC's/gebruikers/domeinen → pseudoniemen")
     p.add_argument("--prompts", type=int, default=None, help="aantal AI-prompts in de steekproef (standaard V5_EXPORT_PROMPTS = 50)")

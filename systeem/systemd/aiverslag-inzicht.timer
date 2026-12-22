@@ -1,5 +1,5 @@
 [Unit]
-Description=AI-verslag Inzicht elke 10 minuten
+Description=LabSentry Inzicht elke 10 minuten
 
 [Timer]
 OnCalendar=*:05/10

@@ -93,7 +93,7 @@ public class AlarmActivity extends Activity {
         TextView ico = tekst(a.optBoolean("test") ? "🧪" : "🚨", 54, Color.WHITE, false);
         ico.setGravity(Gravity.CENTER_HORIZONTAL);
         l.addView(ico);
-        TextView kop = tekst(a.optString("titel", Taal.t("AI-verslag: noodmelding", "AI-verslag: emergency alert")), 23, Color.WHITE, true);
+        TextView kop = tekst(a.optString("titel", Taal.t("LabSentry: noodmelding", "LabSentry: emergency alert")), 23, Color.WHITE, true);
         kop.setGravity(Gravity.CENTER_HORIZONTAL);
         l.addView(kop);
         long ts = a.optLong("ts", System.currentTimeMillis() / 1000);

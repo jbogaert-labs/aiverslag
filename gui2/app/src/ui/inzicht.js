@@ -73,7 +73,7 @@ export const ADVIES = { vrijgeven: ['✅', 'Waarschijnlijk onterecht — vrijgev
 export const BEREIK = { alles: ['blokkeert alles', 'warn'], deel: ['blokkeert een deel', 'acc'], onzeker: ['onzeker', 'mid'] };
 export const ACTIENAAM = { alles_vrij: 'vrijgegeven', tabel_vrij: 'uit de tabel gehaald', crowdsec_vrij: 'CrowdSec-ban opgeheven', maltrail_toestel: 'uitgezonderd in Maltrail',
   maltrail_toestel_weg: 'uitzondering in Maltrail weggehaald', maltrail_uitzondering: 'bestemming uitgezonderd in Maltrail', regel_uit: 'regel uitgeschakeld',
-  regel_uitzondering: 'uitzonderingsregel gemaakt', ai_uitzondering: 'vrijgegeven voor het AI-verslag', ai_uitzondering_weg: 'vrijgave ingetrokken',
+  regel_uitzondering: 'uitzonderingsregel gemaakt', ai_uitzondering: 'vrijgegeven voor LabSentry', ai_uitzondering_weg: 'vrijgave ingetrokken',
   vrijhouden: 'opnieuw uit BlocklistMaltrail gehaald' };
 export const ipId = ip => String(ip).replace(/[^0-9a-f]/gi, '-');
 

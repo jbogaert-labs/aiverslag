@@ -1093,7 +1093,7 @@ def afscherming(sysd, gebruiker, data, props_bestand, rw_bestand=None):
     for unit in ("aiverslag-web.service", "aiverslag-run.service", "aiverslag-inzicht.service"):
         d = os.path.join(sysd, unit + ".d")
         os.makedirs(d, exist_ok=True)
-        regels = ["# ext40: AI-verslag draait als eigen gebruiker zonder schrijfrecht op de code (/opt/aiverslag); gegevens in " + data,
+        regels = ["# ext40: LabSentry draait als eigen gebruiker zonder schrijfrecht op de code (/opt/aiverslag); gegevens in " + data,
                   "[Service]", f"User={gebruiker}", f"Group={gebruiker}"]
         if groepen:
             regels.append("SupplementaryGroups=" + " ".join(groepen))
@@ -1111,7 +1111,7 @@ def afscherming(sysd, gebruiker, data, props_bestand, rw_bestand=None):
     for naam in ("run", "inzicht"):
         p = os.path.join(sysd, f"aiverslag-{naam}-nu.path")
         _schrijf_atomair(p, f"# ext40: de webdienst (gebruiker {gebruiker}) start aiverslag-{naam}.service met een vlagbestand, zonder root of polkit\n"
-                            f"[Unit]\nDescription=AI-verslag: aiverslag-{naam}.service starten op vraag van de webdienst\n\n"
+                            f"[Unit]\nDescription=LabSentry: aiverslag-{naam}.service starten op vraag van de webdienst\n\n"
                             f"[Path]\nPathExists={os.path.join(data, 'inzicht.d', naam + '-nu')}\nUnit=aiverslag-{naam}.service\n\n"
                             f"[Install]\nWantedBy=multi-user.target\n")
         os.chmod(p, 0o644)
@@ -1165,19 +1165,19 @@ def werker(sysd, d="/opt/aiverslag", data=None, envf="/etc/aiverslag.env"):
             afsch.append(r)
     vlag = os.path.join(data, "inzicht.d", "werker-nu")
     py = os.path.join(d, "venv", "bin", "python")
-    service = ("# ext44 (V5): de werker van AI-verslag — takenwachtrij: export, AI-analist, packet capture, bronnen, inspectie, onderhoud.\n"
+    service = ("# ext44 (V5): de werker van LabSentry — takenwachtrij: export, AI-analist, packet capture, bronnen, inspectie, onderhoud.\n"
                f"# Oneshot, gestart door aiverslag-werker.timer (elke 5 min), de vlag {vlag} (webdienst) of de installer. Afscherming = die van\n"
                "# aiverslag-inzicht.service (ext40.conf). De werker stopt zelf binnen V5_WERKER_DEADLINE_S en zet onderbroken taken terug.\n"
-               "[Unit]\nDescription=AI-verslag: werker (export, AI-analist, packet capture, inspecteur)\nAfter=network-online.target\n"
+               "[Unit]\nDescription=LabSentry: werker (export, AI-analist, packet capture, inspecteur)\nAfter=network-online.target\n"
                "Wants=network-online.target\n\n[Service]\nType=oneshot\n"
                f"WorkingDirectory={_systemd_pad(d)}\nEnvironmentFile=-{envf}\nExecStartPre=-/bin/rm -f {vlag}\n"
                f"ExecStart={py} -m kern.werker\nNice=5\nTimeoutStartSec=1800\nKillMode=mixed\nTimeoutStopSec=60\nMemoryMax=2G\n"
                + "".join(r + "\n" for r in afsch))
     timer = ("# ext44 (V5): de werker elke 5 minuten (gepland werk, wachtrij, onderhoud 1×/dag)\n[Unit]\n"
-             "Description=AI-verslag: werker elke 5 minuten\n\n[Timer]\nOnCalendar=*:02/5\nAccuracySec=30s\nRandomizedDelaySec=20s\n"
+             "Description=LabSentry: werker elke 5 minuten\n\n[Timer]\nOnCalendar=*:02/5\nAccuracySec=30s\nRandomizedDelaySec=20s\n"
              "Persistent=false\n\n[Install]\nWantedBy=timers.target\n")
     pad = (f"# ext44 (V5): de webdienst start de werker met een vlagbestand, zonder root of polkit\n[Unit]\n"
-           f"Description=AI-verslag: werker starten op vraag van de webdienst\n\n[Path]\nPathExists={vlag}\nUnit=aiverslag-werker.service\n\n"
+           f"Description=LabSentry: werker starten op vraag van de webdienst\n\n[Path]\nPathExists={vlag}\nUnit=aiverslag-werker.service\n\n"
            f"[Install]\nWantedBy=multi-user.target\n")
     gemaakt = []
     for naam, inhoud in zip(WERKER_UNITS, (service, timer, pad)):
@@ -1445,10 +1445,10 @@ def update(sysd, d="/opt/aiverslag", data=None):
     data = data or d
     um = os.path.join(data, "update")
     path = ("# ext64: zelf bijwerken — start aiverslag-update.service zodra de webinterface een aanvraag schrijft\n[Unit]\n"
-            "Description=AI-verslag: update-aanvraag van de webinterface\n\n[Path]\n"
+            "Description=LabSentry: update-aanvraag van de webinterface\n\n[Path]\n"
             f"PathExists={_systemd_pad(os.path.join(um, 'aanvraag.json'))}\nUnit=aiverslag-update.service\n\n[Install]\nWantedBy=multi-user.target\n")
     service = ("# ext64: zelf bijwerken (root): installer van de GitHub-vrijgave downloaden, sha256 controleren en uitvoeren\n[Unit]\n"
-               "Description=AI-verslag: zelf bijwerken naar een nieuwe vrijgave\nAfter=network-online.target\nWants=network-online.target\n\n"
+               "Description=LabSentry: zelf bijwerken naar een nieuwe vrijgave\nAfter=network-online.target\nWants=network-online.target\n\n"
                f"[Service]\nType=oneshot\nEnvironment=AIV_DIR={_systemd_pad(d)} AIV_DATA={_systemd_pad(data)}\n"
                f"ExecStart=/bin/bash {_systemd_pad(os.path.join(d, 'zelfupdate.sh'))}\nTimeoutStartSec=5400\n")
     gemaakt = []
@@ -1497,7 +1497,7 @@ def web_koppen(sysd):
     d = os.path.join(sysd, "aiverslag-web.service.d")
     os.makedirs(d, exist_ok=True)
     p = os.path.join(d, WEB_KOPPEN)
-    _schrijf_atomair(p, "# AI-verslag 1.8.4: geen X-Forwarded-For-herschrijving door uvicorn, geen server-kop\n[Service]\n"
+    _schrijf_atomair(p, "# LabSentry 1.8.4: geen X-Forwarded-For-herschrijving door uvicorn, geen server-kop\n[Service]\n"
                         "Environment=UVICORN_PROXY_HEADERS=false UVICORN_SERVER_HEADER=false\n")
     os.chmod(p, 0o644)
     return _uit({"ok": True, "gemaakt": [p]})
@@ -1510,8 +1510,8 @@ def tls_backup(sysd, d="/opt/aiverslag", data=None, env="/etc/aiverslag.env"):
     """1.1.x: de TLS-sleutels (ca.key, server.key) apart bewaard door root (tls_backup.sh, dagelijks): de nachtelijke back-up draait als
     de dienstgebruiker en mag ze niet lezen."""
     data = data or d
-    service = ("# AI-verslag: de TLS-sleutels (root) apart bewaren; de gewone back-up draait als de dienstgebruiker\n[Unit]\n"
-               "Description=AI-verslag: kopie van de TLS-sleutels (root)\n\n"
+    service = ("# LabSentry: de TLS-sleutels (root) apart bewaren; de gewone back-up draait als de dienstgebruiker\n[Unit]\n"
+               "Description=LabSentry: kopie van de TLS-sleutels (root)\n\n"
                f"[Service]\nType=oneshot\nEnvironment=AIV_DIR={_systemd_pad(d)} AIV_DATA={_systemd_pad(data)} AIV_ENV={_systemd_pad(env)}\n"
                f"ExecStart=/bin/bash {_systemd_pad(os.path.join(d, 'tls_backup.sh'))}\nTimeoutStartSec=300\n")
     # 1.8.4 (AV-01): alleen schrijven in zijn eigen mappen; de datamap van de dienst is voor dit script alleen-lezen. Alleen als deze
@@ -1530,7 +1530,7 @@ def tls_backup(sysd, d="/opt/aiverslag", data=None, env="/etc/aiverslag.env"):
     if "ProtectSystem=strict" in web:
         service += ("ProtectSystem=strict\nPrivateTmp=yes\n"
                     f"ReadWritePaths=-{os.path.join(d, 'backups')} -/var/log/aiverslag -/etc/ssl/aiverslag\n")
-    timer = ("[Unit]\nDescription=AI-verslag: dagelijks de TLS-sleutels bewaren\n\n[Timer]\nOnCalendar=*-*-* 02:40\nPersistent=true\n"
+    timer = ("[Unit]\nDescription=LabSentry: dagelijks de TLS-sleutels bewaren\n\n[Timer]\nOnCalendar=*-*-* 02:40\nPersistent=true\n"
              "RandomizedDelaySec=600\n\n[Install]\nWantedBy=timers.target\n")
     gemaakt = []
     for naam, inhoud in zip(TLS_UNITS, (service, timer)):

@@ -597,7 +597,7 @@
     return `<div class="inz-raster">
       ${kaart('Wat gaat binnenkort mis?', waarsch.length ? waarsch.map(rij).join('') : leeg('Geen grenzen in zicht.') + '<div class="inz-uitleg">Een voorspelling vraagt minstens 5 dagen metingen en een duidelijke trend (Mann–Kendall, p < 0,05).</div>', 's7')}
       ${kaart('Herstarts', (d.herstarts || []).length ? d.herstarts.map((x) => `<div class="inz-rij inz-klein">🔁 <div class="inz-groei">${esc(x.tekst)}</div></div>`).join('') : leeg('Geen herstarts gezien.'), 's5')}
-      ${kaart('AI-verslag zelf', `<div class="inz-twee"><span>Duur laatste runs</span><span>${spark(runs, 160, 30, 'var(--accent)', true)}</span>
+      ${kaart('LabSentry zelf', `<div class="inz-twee"><span>Duur laatste runs</span><span>${spark(runs, 160, 30, 'var(--accent)', true)}</span>
         ${ai.ts ? `<span>Laatste run (${tijd(ai.ts)})</span><b>${getal(ai.run_s)} s, waarvan AI ${getal(ai.ai_s)} s (${getal(ai.ai_calls)} oproepen)</b>
         <span>Prompts met vakkennis / gemeten context</span><b>${getal(ai.kennis_prompts)} / ${getal(ai.context_prompts || 0)}</b><span>Model tussen runs geladen</span><b>${ai.keep ? 'ja (' + esc(ai.keep) + ')' : 'nee'}</b>` : '<span class="inz-zacht">Nog geen run gemeten sinds de installatie.</span><span></span>'}</div>`, 's5')}
       ${kaart('Alle meetwaarden', rest.length ? rest.map(rij).join('') : leeg('Nog geen meetwaarden.'), 's7')}</div>`;

@@ -159,7 +159,7 @@ export default async function updatesPaneel() {
     { cls: 's12', foot: [h('span', bezig ? 'De update loopt: het logboek vult zichzelf aan. De webdienst herstart halverwege; even geen verbinding is normaal.' : 'Het logboek van de laatste update. Het volledige logboek staat als root in /opt/aiverslag/backups/zelfupdate-<tijd>.log.')] });
 
     const steun = card('steun', h('div',
-      h('p', { style: { margin: '0 0 8px' } }, 'AI-verslag is gratis. Heb je er iets aan, steun dan de verdere ontwikkeling: zo blijven de updates, nieuwe features en projecten komen.'),
+      h('p', { style: { margin: '0 0 8px' } }, 'LabSentry is gratis. Heb je er iets aan, steun dan de verdere ontwikkeling: zo blijven de updates, nieuwe features en projecten komen.'),
       sponsorKnoppen(d)), { cls: 's6' });
 
     wortel.replaceChildren(hd('Updates', 'Welke versie draait er, wat is er nieuw, en zelf bijwerken met het live logboek van de installer.'),

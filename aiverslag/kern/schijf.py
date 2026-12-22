@@ -106,7 +106,7 @@ def controleer(nu=None, versturen=True):
             if st["niveau"] != "ok":
                 laatst = float(m.get("gemeld_ts") or 0)
                 if not m.get("open") or nu - laatst >= max(1, EI("SCHIJF_MELD_U", 12)) * 3600:
-                    melding = {"titel": f"💾 Schijf van het AI-verslag {st['pct']:.0f} % vol", "tekst": _bericht(st),
+                    melding = {"titel": f"💾 Schijf van LabSentry {st['pct']:.0f} % vol", "tekst": _bericht(st),
                                "prio": 5 if st["niveau"] == "stop" else 4, "soort": "schijf"}
                     m.update(open=True, gemeld_ts=nu)
             elif m.get("open"):
@@ -123,7 +123,7 @@ def controleer(nu=None, versturen=True):
             c.close()
     except Exception as ex:
         log("stand bewaren:", repr(ex)[:200])       # bij een volle schijf kan net dit mislukken: de melding gaat toch
-        melding = {"titel": f"💾 Schijf van het AI-verslag {st['pct']:.0f} % vol", "tekst": _bericht(st), "prio": 5,
+        melding = {"titel": f"💾 Schijf van LabSentry {st['pct']:.0f} % vol", "tekst": _bericht(st), "prio": 5,
                    "soort": "schijf"} if st["niveau"] != "ok" else None
     if melding and versturen:
         _stuur(melding)

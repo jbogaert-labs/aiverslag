@@ -109,7 +109,7 @@ export function toonAlarm(a, { geluid = true, voorbeeld = false } = {}) {
   const later = () => { if (!voorbeeld) prefs.zet('p_later', mx); verberg(); };
   const tik = ac?.state === 'suspended' || !ac ? h('button.btn.sm.alt', { type: 'button', onclick: e => { audio(); speelAlarm(120); e.currentTarget.remove(); } }, '🔊 Tik hier om het alarmgeluid te horen') : null;
   el.replaceChildren(h('.card', { role: 'document' },
-    h('.bar', h('.dots', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('span.ttl', 'root@aiverslag:~# ', h('b', 'noodmelding'))),
+    h('.bar', h('.dots', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('span.ttl', 'root@labsentry:~# ', h('b', 'noodmelding'))),
     h('.body',
       h('h2.err', { id: 'alarm-t', style: { fontSize: '19px' } }, '🚨 Noodmelding'),
       h('p', { style: { margin: '6px 0 10px' } }, 'Er is iets ernstigs gebeurd in je netwerk. Bekijk het verslag en neem actie.'),

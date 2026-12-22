@@ -20,7 +20,7 @@ Er heeft nog geen menselijke derde partij een audit van dit project gedaan.
 
 ## Reikwijdte en ontwerp
 
-AI-verslag bewaart een OPNsense-API-sleutel en kan, met een schrijfsleutel, adressen blokkeren op je firewall. Behandel de server
+LabSentry bewaart een OPNsense-API-sleutel en kan, met een schrijfsleutel, adressen blokkeren op je firewall. Behandel de server
 als gevoelig.
 
 - **Blootstelling op het netwerk.** De webdienst luistert op `127.0.0.1` achter nginx en is bedoeld voor je LAN. Wat hij van
@@ -35,5 +35,5 @@ als gevoelig.
   verschijnen nooit in de webinterface, exports of logs.
 - **Het lokale model** ziet logdata van je netwerk. Prompts gaan niet naar derden.
 
-Buiten de reikwijdte: aanvallen waarvoor root op de AI-verslag-server of beheerderstoegang tot OPNsense nodig is, en bevindingen
-in onderdelen van derden zonder werkend aanvalspad via AI-verslag (meld die bij de makers zelf).
+Buiten de reikwijdte: aanvallen waarvoor root op de LabSentry-server of beheerderstoegang tot OPNsense nodig is, en bevindingen
+in onderdelen van derden zonder werkend aanvalspad via LabSentry (meld die bij de makers zelf).

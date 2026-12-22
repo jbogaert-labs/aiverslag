@@ -550,8 +550,8 @@ def install(mod):
                 t = f.get("titel", "")
                 if f.get("key", "").startswith("cfg:") and OWNRE.search(t):
                     if NOISE.search(t): STAT["eigen_wijziging"] += 1; continue
-                    f = dict(f, sev="laag", actie=None, feiten=(f.get("feiten") or "") + " (Gedaan door het AI-verslag zelf, bv. quarantaine of valstrik.)")
-                    FORCE[("wijz", f["key"])] = ("laag", "set", "wijziging door het AI-verslag")
+                    f = dict(f, sev="laag", actie=None, feiten=(f.get("feiten") or "") + " (Gedaan door LabSentry zelf, bv. quarantaine of valstrik.)")
+                    FORCE[("wijz", f["key"])] = ("laag", "set", "wijziging door LabSentry")
                 out.append(f)
             return out
         C.COLL["wijz"] = wijz
@@ -758,8 +758,8 @@ def base_url(rq):
     return f"{proto}://{rq.headers.get('host') or rq.url.netloc}"
 
 
-_KOPPEL_HTML = """<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>AI-verslag</title>
-<body style="font-family:sans-serif;background:#111;color:#eee;padding:24px"><p id="m">AI-verslag…</p>
+_KOPPEL_HTML = """<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>LabSentry</title>
+<body style="font-family:sans-serif;background:#111;color:#eee;padding:24px"><p id="m">LabSentry…</p>
 <noscript>JavaScript is required / JavaScript is nodig.</noscript>
 <script nonce="@@NONCE@@">
 (async () => {
@@ -810,7 +810,7 @@ def routes(app, guard):
             return cors(Response(status_code=204, headers={"Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
                                                            "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "600"}), origin)
         if path == "/api/app/ping":
-            return cors(JSONResponse({"app": "aiverslag", "naam": "AI-verslag OPNsense", "versie": VERSIE, "ca": ca_info(),
+            return cors(JSONResponse({"app": "aiverslag", "naam": "LabSentry OPNsense", "versie": VERSIE, "ca": ca_info(),
                                       "login": "basic" if want else "geen", "koppelen": "/api/app/pair"}), origin)
         if path == "/api/app/pair" and request.method == "POST":
             try: code = str((await request.json()).get("code") or "")
@@ -842,7 +842,7 @@ def routes(app, guard):
                 return Response(f"<!doctype html><html lang='{taal_}'><meta charset='utf-8'><meta name=viewport content='width=device-width'>"
                                 "<body style='font-family:sans-serif;background:#111;color:#eee;padding:24px'>"
                                 f"<h3>{_html.escape(vt('Koppelen mislukt'))}</h3><p>{_html.escape(vt(naam))}. "
-                                f"{_html.escape(vt('Maak in het AI-verslag via 📱 App een nieuwe code.'))}</p>", media_type="text/html", status_code=403)
+                                f"{_html.escape(vt('Maak in LabSentry via 📱 App een nieuwe code.'))}</p>", media_type="text/html", status_code=403)
             r = JSONResponse({"ok": True})
             _app_cookie(r, request, tok)
             return r
@@ -975,7 +975,7 @@ const css=`#aov{position:fixed;inset:0;z-index:64;display:none;align-items:flex-
 document.head.append(el('style',{textContent:css}));
 const OV=el('div',{id:'aov',role:'dialog','aria-modal':'true'});document.body.append(OV);
 const body=el('div');
-OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@aiverslag:~# app'})),
+OV.append(el('section',{class:'card'},el('div',{class:'bar'},el('i'),el('i'),el('i'),el('span',{textContent:'root@labsentry:~# app'})),
   el('div',{class:'body'},el('h1',{textContent:'📱 App',style:'font-size:20px'}),body,
     el('div',{class:'row',style:'margin:14px 0 0'},el('button',{class:'btn alt',textContent:'Sluiten',onclick:()=>OV.classList.remove('on')})))));
 OV.addEventListener('click',e=>{if(e.target===OV)OV.classList.remove('on');});

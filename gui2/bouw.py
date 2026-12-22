@@ -11,7 +11,7 @@ css = (SRC / "01-style.css").read_text(encoding="utf-8")
 body = (SRC / "02-body.html").read_text(encoding="utf-8")
 js = "\n".join((SRC / f).read_text(encoding="utf-8") for f in ["03-data.js", "04-core.js", "05-panels-a.js", "06-panels-b.js", "07-app.js"])
 assert "</script" not in js, "script-einde in JS"
-head = ('<title>AI-verslag GUI V2</title>\n'
+head = ('<title>LabSentry GUI V2</title>\n'
         '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap">\n'
         '<style>\n' + css + '\n</style>\n')
