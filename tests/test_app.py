@@ -41,6 +41,10 @@ def test_niveau_zonder_gegevens(monkeypatch):
     ("0 open, 0 bron(nen) met een beleid; meldwachter uit (de werker tikt)", "0 open, 0 source(s) with a policy; notification guard off"),
     ("3 op · laatste ronde 12:07", "3 up · last round 12:07"),
     ("update.voorbeeld.example: nieuw domein (16/12 14:24)", "update.voorbeeld.example: new domain (16/12 14:24)"),
+    ("camera-tuin: DGA-domeinen, laterale beweging", "camera-tuin: DGA domains, lateral movement"),
+    ("hue-bridge: phishing, grote upload", "hue-bridge: phishing, large upload"),
+    ("08:00 pbs (192.0.2.23): gedragsverandering 9.6/10 — upload: 60,0 GB per uur (normaal 143 MB, ×421,1)",
+     "behaviour change 9.6/10 — upload: 60,0 GB per hour (normally 143 MB, ×421,1)"),
 ])
 def test_samengestelde_tekst(nl, en):
     assert en in taal.vt(nl)

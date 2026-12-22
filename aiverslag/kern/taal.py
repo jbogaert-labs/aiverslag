@@ -82,7 +82,8 @@ def _laad():
             # voor de lettergrens; alleen met een vaste tekst vooraan van minstens 6 letters
             staart = len(delen) >= 3 and delen[-1] == "" and delen[-3].endswith(": ") and delen[0] != "" and \
                 sum(1 for c in delen[0] if c.isalpha()) >= 6
-            pat.append((re.compile(bron + "$", re.S), en, volg, stuk, letters, staart))
+            naam = len(delen) > 2 and delen[0] == "" and delen[2].startswith(": ")
+            pat.append((re.compile(bron + "$", re.S), en, volg, stuk, letters, staart, naam))
         pat.sort(key=lambda p: -p[4])                         # het meest bepaalde patroon eerst ('laatste ronde {0} ok' voor 'laatste ronde {0}')
         stukken = sorted((k for k in exact if len(k) <= 120 and (len(k) >= 5 or " " in k) and re.search(r"[^\W\d_]{3}", k)),
                          key=len, reverse=True)
@@ -99,6 +100,10 @@ def _letters(s):
     return sum(1 for c in s if c.isalpha())
 
 
+def _bekend(x, diep, c):
+    return x.strip() in c["al_en"] or vt(x, diep + 1) != x
+
+
 def vt(tekst, diep=0):
     """Eén tekst naar het Engels volgens de catalogus (witruimte errond blijft). Niets gevonden: de tekst zelf."""
     if not tekst or not isinstance(tekst, str):
@@ -112,12 +117,17 @@ def vt(tekst, diep=0):
         return tekst
     en = c["exact"].get(kern_)
     if en is None and diep < 3:
-        for rx, pen, volg, stuk, letters, staart in c["pat"]:
+        for rx, pen, volg, stuk, letters, staart, naam in c["pat"]:
             if stuk and stuk not in kern_:
                 continue
             r = rx.match(kern_)
-            if not r or letters < 20 and sum(_letters(NAAM.sub("", x)) for x in (r.groups()[:-1] if staart else r.groups())) > letters:
+            if not r:
                 continue
+            if letters < 20:                             # zelfde regel als vertaal.js: bekende waarden en één naam vóór ': ' tellen niet mee
+                lang = [(x, 0 if i == 0 and naam and not re.search(r"\s", x) else _letters(NAAM.sub("", x)))
+                        for i, x in enumerate(r.groups()[:-1] if staart else r.groups())]
+                if sum(n for _, n in lang) > letters and sum(0 if n and _bekend(x, diep, c) else n for x, n in lang) > letters:
+                    continue
             en = re.sub(r"\{(\d+)\}", lambda x: vt(r.group(volg.index(int(x.group(1))) + 1), diep + 1)
                         if int(x.group(1)) in volg else x.group(0), pen)
             break

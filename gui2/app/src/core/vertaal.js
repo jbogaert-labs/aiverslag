@@ -42,7 +42,7 @@ export function laad(cat) {
     // lettergrens; alleen met een vaste tekst vooraan van minstens 6 letters (zelfde regel als kern/taal.py)
     const staart = delen.length >= 3 && delen[delen.length - 1] === '' && delen[delen.length - 3].endsWith(': ') && delen[0] !== '' &&
       (delen[0].match(/\p{L}/gu) || []).length >= 6;
-    return { re: new RegExp(bron + '$', 's'), en, volg, stuk, letters, staart };
+    return { re: new RegExp(bron + '$', 's'), en, volg, stuk, letters, staart, naam: delen[0] === '' && delen.length > 2 && delen[2].startsWith(': ') };
   }).sort((a, b) => b.letters - a.letters);      // het meest bepaalde patroon eerst ('laatste ronde {0} ok' voor 'laatste ronde {0}')
   const stukken = Object.keys(cat.exact || {}).filter(k => k.length <= 120 && (k.length >= 5 || k.includes(' ')) && /\p{L}{3}/u.test(k)).sort((a, b) => b.length - a.length);
   STUK_EN = new Map(stukken.map(k => [k.toLowerCase(), cat.exact[k]]));
@@ -75,6 +75,9 @@ export function serverTekst(tekst) {
   return n;
 }
 
+const som = l => l.reduce((a, b) => a + b, 0);
+const bekend = (x, diep) => AL_EN.has(x.trim()) || (diep < 3 && vt(x, diep + 1) !== x);
+
 /** Eén tekst vertalen (zonder de witruimte errond). Niets gevonden: de tekst zelf. */
 export function vt(tekst, diep = 0) {
   if (!EXACT || !tekst) return tekst;
@@ -87,8 +90,12 @@ export function vt(tekst, diep = 0) {
       if (p.stuk && !kern.includes(p.stuk)) continue;
       const r = p.re.exec(kern);
       // de ingevulde waarden mogen niet meer letters hebben dan de vaste tekst: '{0} van {1}' vertaalt geen hele zin van de server
-      // (een vaste tekst van 20 letters of meer is eigen genoeg: daar mogen de waarden, zoals toestelnamen, langer zijn)
-      if (r && p.letters < 20 && r.slice(1, p.staart ? -1 : undefined).reduce((n, x) => n + (x.replace(NAAM, '').match(/\p{L}/gu) || []).length, 0) > p.letters) continue;
+      // (een vaste tekst van 20 letters of meer is eigen genoeg: daar mogen de waarden, zoals toestelnamen, langer zijn);
+      // een waarde die zelf te vertalen of al Engels is telt niet mee, en ook niet de ene naam vóór een dubbelepunt ('camera-tuin: …')
+      if (r && p.letters < 20) {
+        const lang = r.slice(1, p.staart ? -1 : undefined).map((x, i) => i === 0 && p.naam && !/\s/.test(x) ? 0 : (x.replace(NAAM, '').match(/\p{L}/gu) || []).length);
+        if (som(lang) > p.letters && som(lang.map((n, i) => n && bekend(r[i + 1], diep) ? 0 : n)) > p.letters) continue;
+      }
       if (r) { en = p.en.replace(/\{(\d+)\}/g, (x, n) => { const i = p.volg.indexOf(+n); return i < 0 ? x : vt(r[i + 1], diep + 1); }); break; }
     }
   }
