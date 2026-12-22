@@ -7215,7 +7215,11 @@
 "paars": "purple",
 "Een eigen afbeelding achter alle pagina's. Uit: de achtergrond van het thema; je afbeelding blijft bewaard.": "Your own image behind all pages. Off: the background of the theme; your image is kept.",
 "Er is nog geen verkeer gezien, maar het kan wel.": "No traffic has been seen yet, but it is possible.",
-"Mogelijk luistert de firewall zelf (GUI, SSH, VPN) op WAN, of is dit oude Shodan-data (wekelijks ververst).": "The firewall itself may be listening on WAN (GUI, SSH, VPN), or this is old Shodan data (refreshed weekly)."
+"Mogelijk luistert de firewall zelf (GUI, SSH, VPN) op WAN, of is dit oude Shodan-data (wekelijks ververst).": "The firewall itself may be listening on WAN (GUI, SSH, VPN), or this is old Shodan data (refreshed weekly).",
+"FOUT: het certificaat van de firewall wordt niet vertrouwd. Details staan in het log van aiverslag-web.": "ERROR: the certificate of the firewall is not trusted. Details are in the log of aiverslag-web.",
+"FOUT: de firewall antwoordde niet op tijd. Kijk eerst na of de wijziging toch is doorgevoerd.": "ERROR: the firewall did not answer in time. First check whether the change was applied anyway.",
+"FOUT: geen verbinding met de firewall. Details staan in het log van aiverslag-web.": "ERROR: no connection to the firewall. Details are in the log of aiverslag-web.",
+"FOUT: de fix kon niet worden uitgevoerd. Details staan in het log van aiverslag-web.": "ERROR: the fix could not be carried out. Details are in the log of aiverslag-web."
 },
 "patronen": {
 "'{0}' laat {1} → {2} toe": "'{0}' allows {1} → {2}",

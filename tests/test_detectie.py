@@ -83,6 +83,31 @@ def test_only_an_accepted_fix_counts(res, ok):
     assert fixes.gelukt(res) is ok
 
 
+RUN_FIX = """
+import sqlite3, requests, app, collect, fixes
+c = sqlite3.connect(":memory:"); c.row_factory = sqlite3.Row
+c.executescript("CREATE TABLE f_diensten(id INTEGER, status TEXT); INSERT INTO f_diensten VALUES(1,'open'),(2,'open');"
+                "CREATE TABLE actions(ts,cat,key,call,result);")
+app.guard = lambda r: None
+app.WAUTH = ("k", "s")
+app.load_fix = lambda cat, i: (c, {"key": "x"}, {"type": "restart_service", "param": "unbound"})
+def stuk(*a): raise requests.ConnectionError("secret-detail /opt/path")
+fixes.execute = stuk
+r = app.fix_run("diensten", 1, None)
+assert r["ok"] is False and r["result"].startswith("FOUT: geen verbinding") and "secret-detail" not in r["result"], r
+assert "secret-detail" in c.execute("SELECT result FROM actions").fetchone()[0]
+fixes.execute = lambda *a: 'HTTP 200: {"result":"ok"}'
+assert app.fix_run("diensten", 1, None)["ok"] is True
+assert [x[0] for x in c.execute("SELECT status FROM f_diensten ORDER BY id")] == ["fix uitgevoerd", "open"]
+"""
+
+
+def test_failed_fix_stays_open_and_keeps_details_in_the_log(tmp_path):
+    env = {**os.environ, "AIV_DATA": str(tmp_path), "DB": str(tmp_path / "v.db"), "AIV_ENV": str(tmp_path / "geen.env")}
+    p = subprocess.run([sys.executable, "-c", RUN_FIX], cwd=AIV, env=env, capture_output=True, text=True, timeout=120)
+    assert p.returncode == 0, p.stderr[-1500:]
+
+
 # ------------------------------------------------------------ configuration history
 def test_more_than_twelve_changes_are_all_kept(db, monkeypatch, tmp_path):
     hist = [{"id": f"config-{i}", "ts": 1_800_000_000 + i // 2, "gebruiker": "admin", "besch": ""} for i in range(1, 31)]
