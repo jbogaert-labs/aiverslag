@@ -20,7 +20,7 @@
 #  ext59: van buitenaf zonder app ook niet lezen: 🚦 Meldingsbeleid (/api/inzicht/meldbeleid*: syslogregels, trapinhoud, ontvangers) en
 #  /api/push/info (het pushlog); /api/meldbeleid/knop (de knop '🔕 1 u stil' in een ntfy-bericht) is vrij en zonder kop: een eenmalige
 #  code uit mb_code is de bescherming, en de ntfy-server of -app is geen pagina van deze site (geen same-origin, geen guard)
-import os, re, sys, glob, time, socket, sqlite3, ipaddress, threading
+import os, re, sys, glob, time, base64, socket, sqlite3, ipaddress, threading
 from urllib.parse import urlsplit
 
 from . import BASE, E, EI, aan
@@ -488,18 +488,34 @@ def authentik_gebruiker(r):
     pad = r.url.path or ""
     if pad.startswith(AUTHENTIK_ZONDER) or pad in WAN_VRIJ:
         return None
-    a = r.headers.get("authorization") or ""
-    if a.strip() or "av_app" in (r.headers.get("cookie") or ""):
+    geheim = E("WEB_AUTHENTIK_GEHEIM") or ""
+    a = (r.headers.get("authorization") or "").strip()
+    # 1.9.1: een browser die de weblogin nog kent, stuurt die mee; met het proxygeheim is de Authentik-controle toch bewezen
+    if (a and not (geheim and a.lower().startswith("basic "))) or "av_app" in (r.headers.get("cookie") or ""):
         return None
     if not is_proxy(bron_ip(r)):
         return None
-    geheim = E("WEB_AUTHENTIK_GEHEIM") or ""
     if geheim:
         import hmac
         kop = (E("WEB_AUTHENTIK_GEHEIM_KOP") or "X-Aiverslag-Proxy-Secret").strip().lower()
         if not hmac.compare_digest((r.headers.get(kop) or "").encode("utf-8", "replace"), geheim.encode("utf-8", "replace")):
             return None
     return naam
+
+
+def _met_login(request):
+    """1.9.1: verzoeken die de weblogin (ext7) niet opnieuw hoeven te doen, krijgen de verwachte kop:
+    - na Authentik, alleen als de proxy dat met WEB_AUTHENTIK_GEHEIM bewijst (anders vroeg de browser een tweede keer om een login);
+    - GET /api/inzicht/ping van deze server zelf, voor een monitor op de server (geeft alleen versie en stand, geen gegevens)."""
+    if not login_aan():
+        return
+    r = request
+    lokaal = (r.url.path == "/api/inzicht/ping" and r.method in ("GET", "HEAD") and _loopback(bron_ip(r))
+              and not any(r.headers.get(k) for k in ("x-forwarded-for", "forwarded", "cf-connecting-ip", "authorization")))
+    if not lokaal and not (E("WEB_AUTHENTIK_GEHEIM") and authentik_gebruiker(r) is not None):
+        return
+    kop = b"Basic " + base64.b64encode(f"{E('WEB_USER')}:{E('WEB_PASS')}".encode())
+    r.scope["headers"] = [h for h in r.scope["headers"] if h[0] != b"authorization"] + [(b"authorization", kop)]
 
 
 def wan_besluit(r):
@@ -774,6 +790,7 @@ def installeer(app, versie=None):
                 except Exception:
                     pass
             return resp
+        _met_login(request)
         t0 = time.time()
         resp = await call_next(request)
         try:

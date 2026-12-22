@@ -265,7 +265,7 @@ main() {
     fi
     if [ -z "$login" ]; then
       printf '\n  Without a web login, everyone on your network who can reach this server can open LabSentry.\n'
-      printf '  You can add one later: WEB_USER and WEB_PASS in %s, then systemctl restart aiverslag-web.\n\n' "$ENVF"
+      printf '  You can add one later: sudo bash /opt/aiverslag/weblogin.sh\n\n'
       if ask_yes "Create a web login now (user admin, random password)? [Y/n] " y; then login=1; else login=0; fi
     fi
     if [ "$ollama_local" != 1 ] && [ -z "$ollama_url" ]; then
@@ -329,7 +329,7 @@ main() {
       say "Saved your answers in $ENVF"
       as_root systemctl restart aiverslag-web.service || warn "restarting aiverslag-web failed (journalctl -u aiverslag-web)"
     fi
-    [ "$login" = 1 ] || printf '\n  No web login was created. Add one later: WEB_USER and WEB_PASS in %s.\n' "$ENVF"
+    [ "$login" = 1 ] || printf '\n  No web login was created. Add one later: sudo bash /opt/aiverslag/weblogin.sh\n'
     [ -n "$opn_url" ] || printf '  Fill in OPN_URL, OPN_KEY and OPN_SECRET in %s, then: systemctl restart aiverslag-web\n' "$ENVF"
   fi
   printf '\n  Documentation:  %s\n  Installer kept: %s\n' "$DOCS_URL" "$KEEP_DIR/aiverslag_install.sh"

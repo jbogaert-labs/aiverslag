@@ -78,6 +78,9 @@ location / {
 }
 ```
 
+Met het geheim hoeft wie door Authentik kwam, zich niet nog eens aan te melden als LabSentry ook een weblogin heeft. Zonder het geheim
+verschijnt de weblogin toch, en van buitenaf wordt de bezoeker daarna geweigerd: zet het geheim als je beide gebruikt.
+
 De toepassing negeert de Authentik-kop ook bij een app-sleutel, bij elke `Cookie`-kop met `av_app` erin (ook leeg) en op de paden
 van de eerste locatie hierboven.
 

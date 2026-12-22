@@ -172,7 +172,7 @@ maak_login() {
   local ww
   ww=$("$PY" -c 'import secrets, string; print("".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(24)))')
   [ "${#ww}" -ge 20 ] || return 1
-  ( umask 077; printf 'LabSentry web login\nuser: admin\npassword: %s\nChange it: WEB_USER / WEB_PASS in %s, then systemctl restart aiverslag-web\n' "$ww" "$ENVF" > "$LOGINF" ) \
+  ( umask 077; printf 'LabSentry web login\nuser: admin\npassword: %s\nChange it: sudo bash %s/weblogin.sh\n' "$ww" "$D" > "$LOGINF" ) \
     && chmod 600 "$LOGINF" && printf '\n# login for the web interface (installer)\nWEB_USER=admin\nWEB_PASS=%s\n' "$ww" >> "$ENVF"
 }
 # shellcheck disable=SC2016 # expanded by the inner shell, after the settings are read
@@ -644,7 +644,7 @@ if ! heeft_login; then
   else
     geel "    Warning: there is no web login. Everyone on your network who can reach this server can open LabSentry."
     geel "    Add one: AIV_LOGIN=1 bash $NAAM   (user admin, random password in $LOGINF),"
-    geel "    or set WEB_USER and WEB_PASS in $ENVF, then: systemctl restart aiverslag-web"
+    geel "    or choose your own: sudo bash $D/weblogin.sh"
   fi
 fi
 exit 0

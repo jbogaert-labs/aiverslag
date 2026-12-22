@@ -3,6 +3,7 @@
 Run from the repository root:  python -m pytest tests -q
 They need the packages of requirements.txt (FastAPI/Starlette for the request objects) and bash.
 """
+import base64
 import json
 import os
 import shutil
@@ -129,6 +130,43 @@ def test_authentik_geheim(monkeypatch):
     assert web.authentik_gebruiker(_ak(x_aiverslag_proxy_secret="fout")) is None
     assert web.authentik_gebruiker(_ak(x_aiverslag_proxy_secret="s3cr3t-lang-en-willekeurig")) == "admin"
     assert web.authentik_gebruiker(_ak(x_aiverslag_proxy_secret="é")) is None       # non-ASCII: no exception
+
+
+def _scope(r):
+    r.scope = {"headers": [(k.encode(), v.encode("utf-8")) for k, v in r.headers.items()]}
+    web._met_login(r)
+    return dict(r.scope["headers"]).get(b"authorization", b"").decode()
+
+
+def _login(monkeypatch):
+    monkeypatch.setenv("WEB_USER", "u")
+    monkeypatch.setenv("WEB_PASS", "p" * 24)
+    return "Basic " + base64.b64encode(b"u:" + b"p" * 24).decode()
+
+
+def test_no_second_login_after_authentik(monkeypatch):
+    monkeypatch.setenv("WEB_PROXY_IPS", "192.168.1.250")
+    want = _login(monkeypatch)
+    # without the shared secret the header proves nothing: the login stays
+    assert _scope(_ak()) == ""
+    monkeypatch.setenv("WEB_AUTHENTIK_GEHEIM", "s3cr3t-lang-en-willekeurig")
+    assert _scope(_ak()) == ""
+    assert _scope(_ak(x_aiverslag_proxy_secret="fout")) == ""
+    assert _scope(_ak(x_aiverslag_proxy_secret="s3cr3t-lang-en-willekeurig")) == want
+    # a browser that still remembers the login sends it along: allowed from outside only with the secret
+    monkeypatch.setenv("WEB_WAN", "app")
+    assert web.wan_besluit(_ak(authorization=want, x_aiverslag_proxy_secret="s3cr3t-lang-en-willekeurig"))[0] is True
+    assert web.wan_besluit(_ak(authorization=want))[0] is False
+    assert web.wan_besluit(_ak(authorization="Bearer x", x_aiverslag_proxy_secret="s3cr3t-lang-en-willekeurig"))[0] is False
+
+
+def test_local_monitor_may_ping_without_login(monkeypatch):
+    want = _login(monkeypatch)
+    assert _scope(req(peer="127.0.0.1", path="/api/inzicht/ping")) == want
+    assert _scope(req(peer="127.0.0.1", path="/api/inzicht/soc")) == ""
+    assert _scope(req(peer="192.168.1.5", path="/api/inzicht/ping")) == ""
+    assert _scope(req(peer="127.0.0.1", path="/api/inzicht/ping", x_real_ip="192.168.1.5")) == ""
+    assert _scope(req(peer="127.0.0.1", path="/api/inzicht/ping", cf_connecting_ip="203.0.113.7")) == ""
 
 
 def test_actie_voorvoegsel_alleen_exact(monkeypatch):
