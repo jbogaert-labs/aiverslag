@@ -115,7 +115,7 @@ export function heat(matrix, o = {}) {
   return g;
 }
 
-export function gauge(v, o = {}) {
+export function gauge(v, o = {}) {             // v = null: nog geen waarde (grijs streepje in plaats van 0)
   const w = Number(v) || 0;
   const R = 44, cx = 52, cy = 52;
   const ang = a => [cx + R * Math.cos(Math.PI * (1 - a)), cy - R * Math.sin(Math.PI * (1 - a))];
@@ -124,11 +124,11 @@ export function gauge(v, o = {}) {
   const s = goed ? 100 - w : w;
   const col = s >= 80 ? 'var(--err)' : s >= 60 ? 'var(--mid)' : s >= 40 ? 'var(--waak)' : 'var(--ok)';
   const W = o.w || 150;
-  return svg('svg', { class: 'meter-svg', viewBox: '0 0 104 66', width: W, height: W * 66 / 104, role: 'img', 'aria-label': `${o.lab || 'meter'}: ${Math.round(w)} van 100` },
+  return svg('svg', { class: 'meter-svg', viewBox: '0 0 104 66', width: W, height: W * 66 / 104, role: 'img', 'aria-label': v == null ? `${o.lab || 'meter'}: geen gegevens` : `${o.lab || 'meter'}: ${Math.round(w)} van 100` },
     svg('path', { d: boog(0, 1), fill: 'none', stroke: 'var(--s2)', 'stroke-width': 9, 'stroke-linecap': 'round' }),
-    svg('path', { class: 'meter-boog', d: boog(0, Math.max(.01, Math.min(1, w / 100))), fill: 'none', stroke: col, 'stroke-width': 9, 'stroke-linecap': 'round', pathLength: 100 }),
-    svg('text', { x: cx, y: cy - 4, 'text-anchor': 'middle', fill: 'var(--text-h)', 'font-size': '20', 'font-weight': '700' }, String(Math.round(w))),
-    svg('text', { x: cx, y: cy + 9, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': '8' }, o.lab || ''));
+    v == null ? null : svg('path', { class: 'meter-boog', d: boog(0, Math.max(.01, Math.min(1, w / 100))), fill: 'none', stroke: col, 'stroke-width': 9, 'stroke-linecap': 'round', pathLength: 100 }),
+    svg('text', { x: cx, y: cy - 4, 'text-anchor': 'middle', fill: 'var(--text-h)', 'font-size': '20', 'font-weight': '700' }, v == null ? '—' : String(Math.round(w))),
+    svg('text', { x: cx, y: cy + 9, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': '8.5' }, o.lab || ''));
 }
 
 /** punten: {e, v, t, col, r, href} */

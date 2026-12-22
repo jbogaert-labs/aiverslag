@@ -63,6 +63,8 @@ On a Debian 12/13 or Ubuntu 24.04 server, VM or LXC container:
 curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash
 ```
 
+On a minimal Debian: `apt install curl` first; as root, leave out `sudo` in the commands below.
+
 The script shows your machine next to the requirements, asks the language, a DNS name, HTTPS, a web login, Ollama and your
 OPNsense API key (Enter skips any of them), then downloads the installer of the latest release, checks its sha256 and runs it:
 Python, nginx with HTTPS, a service user and hardened systemd units. Open the address it prints. Running the same command

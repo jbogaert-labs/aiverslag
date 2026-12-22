@@ -9,8 +9,8 @@ import { toast } from '../ui/toast.js';
 import { dialog } from '../ui/dialoog.js';
 
 export const titel = 'Zelftest';
-const VOLG = { fout: 0, 'let op': 1, ok: 2, 'niet ingesteld': 3 };
-const DOT = { ok: 'ok', 'let op': 'mid', fout: 'err', 'niet ingesteld': 'off' };
+const VOLG = { fout: 0, 'let op': 1, ok: 2, 'nog niet gebeurd': 3, 'niet ingesteld': 4, 'niet van toepassing': 5 };
+const DOT = { ok: 'ok', 'let op': 'mid', fout: 'err', 'niet ingesteld': 'off', 'nog niet gebeurd': 'off', 'niet van toepassing': 'off' };
 
 export default async function zelftest(params, ctx) {
   const wortel = h('div'), lijst = h('div'), status = h('span.muted', { role: 'status' }), sam = h('.kpis', { style: { marginBottom: '12px' } });
@@ -24,11 +24,12 @@ export default async function zelftest(params, ctx) {
   }
   function teken() {
     const a = d.aantal || {};
-    sam.replaceChildren(kpi('ok', a.ok || 0, { cls: 'ok' }), kpi('let op', a['let op'] || 0, { cls: a['let op'] ? 'mid' : '' }), kpi('fout', a.fout || 0, { cls: a.fout ? 'err' : 'ok' }), kpi('niet ingesteld', a['niet ingesteld'] || 0));
+    sam.replaceChildren(kpi('ok', a.ok || 0, { cls: 'ok' }), kpi('let op', a['let op'] || 0, { cls: a['let op'] ? 'mid' : '' }), kpi('fout', a.fout || 0, { cls: a.fout ? 'err' : 'ok' }), kpi('niet ingesteld', a['niet ingesteld'] || 0),
+      ...[a['nog niet gebeurd'] ? kpi('nog niet gebeurd', a['nog niet gebeurd'], { d: 'komt vanzelf' }) : null, a['niet van toepassing'] ? kpi('niet van toepassing', a['niet van toepassing']) : null].filter(Boolean));
     const groepen = [];
     for (const c of d.checks || []) { let g = groepen.find(x => x[0] === c.groep); if (!g) { g = [c.groep, []]; groepen.push(g); } g[1].push(c); }
     lijst.replaceChildren(h('.grid', groepen.map(([g, cs]) => card(g, h('ul.lst', cs.sort((x, y) => (VOLG[x.status] ?? 4) - (VOLG[y.status] ?? 4)).map(c => h('li', { style: { alignItems: 'flex-start' } },
-      h('span', { title: c.status, style: { marginTop: '4px' } }, dot(DOT[c.status] || 'off')), h('.g', h('b', c.naam), h('span', c.detail || ''), c.tip ? h('span.mid', '→ ' + c.tip) : null), h('span.dim.num', c.ms != null ? c.ms + ' ms' : '')))),
+      h('span', { title: c.status, style: { marginTop: '4px' } }, dot(DOT[c.status] || 'off')), h('.g', h('b', c.naam), ['nog niet gebeurd', 'niet van toepassing'].includes(c.status) ? h('span.muted', c.status) : null, h('span', c.detail || ''), c.tip ? h('span.mid', '→ ' + c.tip) : null), h('span.dim.num', c.ms != null ? c.ms + ' ms' : '')))),
     { cls: 's6', accent: cs.some(c => c.status === 'fout') ? 'err' : cs.some(c => c.status === 'let op') ? 'mid' : '' }))));
   }
   const tekst = () => 'Zelftest AI-verslag ' + new Date((d?.ts || Date.now() / 1000) * 1000).toLocaleString('nl-BE') + '\n' + (d?.checks || []).map(c => `[${c.status}] ${c.groep} / ${c.naam}: ${c.detail || ''}${c.tip ? ' -> ' + c.tip : ''}`).join('\n');

@@ -214,7 +214,7 @@ export default async function bewaking(params, ctx) {
       h('.row', { style: { marginTop: '6px' } }, interval, traag, certd), h('.row', { style: { marginTop: '6px' } }, verlies, jitter), h('.row', { style: { marginTop: '6px' } }, ouder, groep), h('.row', { style: { marginTop: '6px' } }, notitie),
       h('.row', { style: { marginTop: '8px' } }, h('label.chk', aanv, ' aan'), h('label.chk', tlsc, ' TLS-certificaat controleren (alleen voor een geldig, publiek certificaat)')),
       uitslag,
-      h('p.muted', { style: { fontSize: '11.5px' } }, 'Ouder automatisch = de ping van hetzelfde toestel, anders de switch uit je poortkaart, anders de firewall. Een monitor is pas "neer" na ' + (O.neer_n || 2) + ' mislukte controles na elkaar.'),
+      h('p.muted', { style: { fontSize: 'max(11.5px,var(--klein))' } }, 'Ouder automatisch = de ping van hetzelfde toestel, anders de switch uit je poortkaart, anders de firewall. Een monitor is pas "neer" na ' + (O.neer_n || 2) + ' mislukte controles na elkaar.'),
       h('.row', { style: { marginTop: '12px', justifyContent: 'flex-end' } }, m && !auto ? h('button.btn.alt', { type: 'button', onclick: () => { sluit(); wis(); } }, '🗑 Wissen') : null,
         h('button.btn.alt', { type: 'button', onclick: test }, '🧪 Test'), h('button.btn.alt', { type: 'button', onclick: () => sluit() }, 'Annuleer'),
         h('button.btn', { type: 'button', onclick: bewaar }, m ? '💾 Bewaren' : '＋ Toevoegen'))), { breed: true });

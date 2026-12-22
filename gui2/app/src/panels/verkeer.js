@@ -40,7 +40,7 @@ export default async function verkeer(params, ctx) {
         kpi("nieuw tussen VLAN's", nieuwP.length, { cls: nieuwP.length ? 'mid' : 'ok' }), kpi('interne scans', (X.scans || []).length, { cls: (X.scans || []).length ? 'err' : 'ok' }), kpi('DNS buiten de firewall', (X.dns || []).length, { cls: (X.dns || []).length ? 'mid' : 'ok' })),
       h('.grid',
         card('🌍 uitgaand verkeer per land', uit.length ? h('div', hbars(uit.slice(0, 14).map(l => [`${l.vlag || ''} ${l.naam || l.land}`, l.pct, 'var(--c1)']), { fmt: pct }),
-          uit.length > 14 ? h('p.dim', { style: { fontSize: '11px', margin: '6px 0 0' } }, `+ ${uit.length - 14} andere landen`) : null) : empty(L.lerend ? 'Leerperiode: nog geen verkeer per land.' : 'Nog geen verkeer gemeten.'),
+          uit.length > 14 ? h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', margin: '6px 0 0' } }, `+ ${uit.length - 14} andere landen`) : null) : empty(L.lerend ? 'Leerperiode: nog geen verkeer per land.' : 'Nog geen verkeer gemeten.'),
         { cls: 's6', foot: [h('span', `Aandeel in verbindingen, ${L.met_p2p ? 'inclusief' : 'zonder'} P2P-toestellen` + ((L.p2p || []).length ? ` (${L.p2p.join(', ')})` : '') + '.')] }),
         card('inkomend (port-forwards)', inn.length ? hbars(inn.slice(0, 8).map(l => [`${l.vlag || ''} ${l.naam || l.land}`, l.pct, 'var(--c2)']), { fmt: pct }) : empty('Geen inkomende verbindingen gezien.'), { cls: 's6' }),
         card('eerste keer ooit', nieuw.length ? h('ul.lst', nieuw.map(n => h('li', h('span', n.vlag || '🌐'), h('.g', h('b', { style: { fontWeight: 400, whiteSpace: 'normal' } }, rich(n.tekst))), h('span.dim', dagTijd(n.ts)))))
@@ -52,7 +52,7 @@ export default async function verkeer(params, ctx) {
           h('.muted.klein-kop', `Nieuw sinds de leerperiode (${nieuwP.length})`), nieuwP.length ? h('ul.lst', nieuwP.map(paarRij)) : h('p.muted', { style: { margin: '0 0 8px' } }, 'Geen nieuwe interne verbindingen.'),
           (X.scans || []).length ? [h('.muted.klein-kop', 'Mogelijke interne scans'), h('ul.lst', X.scans.map(s => h('li', h('.g', h('b.err', { style: { fontWeight: 400, whiteSpace: 'normal' } }, '🚨 ', rich(s.tekst))), h('span.dim', dagTijd(s.ts)))))] : null,
           h('details.more', h('summary', `Gekend verkeer (${gekend.length})`), gekend.length ? h('ul.lst', gekend.map(paarRij)) : empty('Nog niets.'))), { cls: 's12' })),
-      h('p.dim', { style: { fontSize: '11px', marginTop: '10px' } }, geo.geladen ? [`GeoIP: ${geo.land || '?'} · ASN: ${geo.asn || '?'} · `, h('a', { href: 'https://db-ip.com', target: '_blank', rel: 'noopener' }, 'IP Geolocation by DB-IP')] : `GeoIP-databank nog niet geladen: ${geo.land_fout || '?'}`));
+      h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', marginTop: '10px' } }, geo.geladen ? [`GeoIP: ${geo.land || '?'} · ASN: ${geo.asn || '?'} · `, h('a', { href: 'https://db-ip.com', target: '_blank', rel: 'noopener' }, 'IP Geolocation by DB-IP')] : `GeoIP-databank nog niet geladen: ${geo.land_fout || '?'}`));
   }
   teken();
   return wortel;

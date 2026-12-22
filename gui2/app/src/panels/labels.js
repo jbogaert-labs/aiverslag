@@ -88,7 +88,7 @@ export default async function labels(params, ctx) {
         knop('terecht', '✓ Terecht (T)', '', 'Echt een probleem: onthouden voor dit patroon'),
         knop('vals', '✗ Vals alarm (V)', 'alt', 'Onterecht: hetzelfde patroon later lager inschatten'),
         h('button.btn.alt', { type: 'button', title: 'Weet ik niet: later', onclick: () => overslaan(i) }, 'Overslaan (S)')),
-      h('p.dim', { style: { margin: '10px 0 0', fontSize: '11.5px' } }, `nog ${rij.length} in de rij`)));
+      h('p.dim', { style: { margin: '10px 0 0', fontSize: 'max(11.5px,var(--klein))' } }, `nog ${rij.length} in de rij`)));
   }
 
   const toetsen = e => {

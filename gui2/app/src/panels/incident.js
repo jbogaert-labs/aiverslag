@@ -59,12 +59,12 @@ export default async function incident(params, ctx) {
     if (d.label) knoppen.push(h('button.btn.sm.alt', { type: 'button', onclick: e => label('', e.currentTarget) }, 'Label wissen'));
     const oordeelKaart = card('oordeel', h('div',
       h('p.hl', { style: { margin: '0 0 6px', fontWeight: 600 } }, rich(d.conclusie || '')),
-      h('.row', { style: { marginBottom: '6px' } }, graadTag(d.graad), h('span.muted', { style: { fontSize: '11.5px' } }, GRAAD[d.graad] || '')),
+      h('.row', { style: { marginBottom: '6px' } }, graadTag(d.graad), h('span.muted', { style: { fontSize: 'max(11.5px,var(--klein))' } }, GRAAD[d.graad] || '')),
       h('div', { style: { marginBottom: '6px' } }, h('span.muted', 'Gebaseerd op: '), d.bewijs_kort ? evKort(d.bewijs_kort) : '–'),
       (d.bronnen || []).length ? h('p.muted', { style: { margin: '0 0 10px', fontSize: '12px' } }, `${d.bronnen.length} onafhankelijke bron${d.bronnen.length === 1 ? '' : 'nen'}: ${d.bronnen.join(', ')}`) : null,
       h('.muted.klein-kop', 'Jouw beoordeling'),
       h('.row', knoppen), h('div', { style: { marginTop: '8px' } }, notitie),
-      d.label_ts ? h('p.dim', { style: { margin: '6px 0 0', fontSize: '11px' } }, 'label gezet ' + dagTijd(d.label_ts)) : null), { cls: 's5' });
+      d.label_ts ? h('p.dim', { style: { margin: '6px 0 0', fontSize: 'max(11px,var(--klein))' } }, 'label gezet ' + dagTijd(d.label_ts)) : null), { cls: 's5' });
 
     const gm = d.geheugen || [];
     const verloop = card('verloop', h('div',
@@ -97,7 +97,7 @@ export default async function incident(params, ctx) {
     const pad = card('🕸️ aanvalspad', h('div',
       ketenEl,
       h('details.more.graaf-det', { open: breed || null }, h('summary', `Volledige attack graph · ${(G.knopen || []).length} knopen · ${(G.lijnen || []).length} verbanden`),
-        !breed ? h('p.dim', { style: { fontSize: '11px', margin: '4px 0' } }, '← schuif om de hele graaf te zien →') : null,
+        !breed ? h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', margin: '4px 0' } }, '← schuif om de hele graaf te zien →') : null,
         graaf,
         h('.legend', h('span', h('i', { style: { background: 'var(--err)' } }), 'C2 / upload / binnen'), h('span', h('i', { style: { background: 'var(--mid)' } }), 'verkenning / lateraal'),
           h('span', h('i', { style: { background: 'var(--acc)' } }), 'DNS'), h('span', h('i', { style: { background: 'var(--ai)' } }), 'detectie'), h('span', h('i', { style: { background: 'var(--ok)' } }), 'verdediging'))),

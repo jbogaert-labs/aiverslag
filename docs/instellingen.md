@@ -80,7 +80,7 @@
 | `AI_BREKER_TTL_S` | getal (s) | `900` | Zo lang slaan webdienst, werker en briefing het model over na een mislukte proef of een CUDA-fout; daarna proeft de eerste die het nodig heeft opnieuw (één proces tegelijk). De uurrun proeft altijd bij haar start. |
 | `AI_PROBE_S` | getal (s) | `60` | Tijdslimiet van de proef van de AI-wachter: een kleine vraag aan het grote model (met de echte num_ctx), plus /api/version en /api/ps. Geen antwoord binnen deze tijd = het model antwoordt niet. |
 | `AI_MIN_TPS` | kommagetal (tok/s) | `8` | Trager dan zoveel tokens per seconde in de proef = 'te traag' (of 'draait op de CPU' als het model ook niet volledig in het GPU-geheugen staat): de AI-wachter zet het model uit. 0 = de snelheid niet nagaan. |
-| `AI_MIN_VRAM_PCT` | getal (%) | `90` | Staat minder van het model in het GPU-geheugen (/api/ps), dan draait het deels op de CPU: alleen een waarschuwing in het Stappenplan, behalve samen met een te lage snelheid (AI_MIN_TPS). |
+| `AI_MIN_VRAM_PCT` | getal (%) | `90` | Staat minder van het model in het GPU-geheugen (/api/ps), dan draait het deels op de CPU: alleen een waarschuwing in Taakbeheer, behalve samen met een te lage snelheid (AI_MIN_TPS). |
 | `AI_MELD` | aan | `1` | De AI-wachter meldt via ntfy, Telegram en webhook als het model wegvalt (met de reden), één keer ter herinnering en als het terug is. 0 = alleen in Taakbeheer. Met een actief meldingsbeleid voor deze bron neemt ext59 het versturen over (V5_MB_OVERNAME). |
 | `AI_MELD_HERINNER_U` | getal (u) | `12` | Eén herinnering als het AI-model na zoveel uur nog altijd uit staat. 0 = geen herinnering. |
 | `AI_MELD_PUSH` | aan | `1` | Meldingen van de AI-wachter en de schijfwachter ook als pushmelding naar de toestellen die in 🔔 Meldingen ingeschreven zijn, naast ntfy/Telegram/webhook. 0 = niet (ext60). |
@@ -560,7 +560,7 @@
 | `V5_OMADA_SCHRIJF_CLIENT_ID` | tekst · geheim | `—` | Client-id van een aparte Open API-app met schrijfrecht, alleen gebruikt om te blokkeren. Werkt pas samen met het bijbehorende secret; anders blokkeert het verslag via de lees-app. |
 | `V5_OMADA_SCHRIJF_CLIENT_SECRET` | tekst · geheim | `—` | Secret van die aparte schrijf-app (samen met V5_OMADA_SCHRIJF_CLIENT_ID). Zo blijft het token van elke gewone leesbeurt alleen-lezen. |
 
-## Bewaking: monitors, beschikbaarheid en meldingen (ext53)
+## Bewaking: monitors, beschikbaarheid en meldingen
 
 | Instelling | Type | Standaard | Uitleg |
 |---|---|---|---|
@@ -587,7 +587,7 @@
 | `V5_BEWAKING_SAMEN_S` | getal (s) | `120` | Monitors die binnen zoveel seconden na elkaar plat gaan, horen bij één storing (host, VLAN, stroom) en worden één melding. 0 = uit (ext63). |
 | `V5_BEWAKING_SAMEN_N` | getal | `3` | Vanaf zoveel monitors tegelijk plat: één melding 'n toestellen tegelijk plat' in plaats van één per toestel (ext63). |
 
-## Prestaties: cpu, geheugen, schijf en poorten van je toestellen, SNMP en drempels (ext54)
+## Prestaties: cpu, geheugen, schijf en poorten van je toestellen, SNMP en drempels
 
 | Instelling | Type | Standaard | Uitleg |
 |---|---|---|---|
@@ -619,7 +619,7 @@
 | `V5_SNMP_TIMEOUT_S` | kommagetal (s) | `2.0` | Hoe lang op één SNMP-antwoord gewacht wordt (0,5 tot 10 s); elk verzoek wordt één keer herhaald. |
 | `V5_SNMP_MAX_POORTEN` | getal | `128` | Hoogstens zoveel poorten per SNMP-toestel (lo, veth, docker en bridges tellen niet); over alle toestellen samen hoogstens 512. |
 
-## Ontdekking, rollen en kaart (ext55)
+## Ontdekking, rollen en kaart
 
 | Instelling | Type | Standaard | Uitleg |
 |---|---|---|---|
@@ -627,11 +627,11 @@
 | `V5_ONTDEK_INTERVAL_S` | getal (s) | `900` | Tijd tussen twee rondes van de ontdekking in de werker (300 tot 86400 s). 'Nu ontdekken' in 🗺️ Kaart kan hoogstens één keer per 10 min. |
 | `V5_ONTDEK_ACTIEF` | tekst | `eigen` | Bereik van de actieve netwerkscan: eigen (de netten van deze server), uit, of een komma-lijst van CIDR's of VLAN-nummers. De scan zit niet in deze versie: alleen getoond; uit weigert ook 'Nu scannen'. |
 | `V5_ONTDEK_BEWAAK_ROLLEN` | lijst | `server,nas,camera` | Rollen die standaard bewaakt worden (vanaf zekerheid 0,6), met monitors volgens de rol (ping, SSH, SMB, HTTPS, RTSP, IPP); nieuwe alleen als het toestel de laatste 24 u gezien werd. Per toestel aan of uit in 🗺️ Kaart; niet vanzelf voor een wisselend MAC-adres. |
-| `V5_ONTDEK_MAX_MON` | getal | `60` | Hoogstens zoveel rolmonitors in de bewaking (0 tot 300); wat erboven valt, staat als 'niet gemaakt' in het Stappenplan (fase U). 0 = geen rolmonitors. |
+| `V5_ONTDEK_MAX_MON` | getal | `60` | Hoogstens zoveel rolmonitors in de bewaking (0 tot 300); wat erboven valt, wordt niet gemaakt. 0 = geen rolmonitors. |
 | `V5_ONTDEK_VERGEET_D` | getal (d) | `180` | Een toestel dat zoveel dagen niet gezien werd, verdwijnt uit de inventaris (7 tot 3650); een toestel met een wisselend MAC-adres al na 14 dagen, tenzij je het een rol, naam, keuze of notitie gaf. |
 | `V5_KAART_GROEP_N` | getal | `25` | Meer dan zoveel losse toestellen in één net worden op de kaart groepen per rol (5 tot 500); toestellen met een wisselend MAC-adres staan altijd samen in één groep. |
 
-## Configuratiebeheer: versies, verschillen en regels (ext56)
+## Configuratiebeheer: versies, verschillen en regels
 
 | Instelling | Type | Standaard | Uitleg |
 |---|---|---|---|
@@ -652,7 +652,7 @@
 | `OPN_KEY_CONFIG` | tekst · geheim | `—` | Optionele aparte OPNsense-API-sleutel (key) om config.xml te downloaden, met alleen het recht 'Diagnostics: Configuration History' en 'System: Deny config write'. Leeg = OPN_KEY. |
 | `OPN_SECRET_CONFIG` | tekst · geheim | `—` | Secret-helft bij OPN_KEY_CONFIG; alleen samen met OPN_KEY_CONFIG gebruikt (anders OPN_KEY en OPN_SECRET). |
 
-## IP-analyse: aanmeldingen en verbindingen per IP, CSV (ext57)
+## IP-analyse: aanmeldingen en verbindingen per IP, CSV
 
 | Instelling | Type | Standaard | Uitleg |
 |---|---|---|---|
@@ -666,7 +666,7 @@
 | `V5_ANALYSE_TIJD_S` | getal (s) | `10` | Hoe lang één vraag van 🔎 IP-analyse (lijst, samenvatting, grafiek) mag duren (2 tot 60 s); daarna de vraag om een kortere periode of een filter. |
 | `V5_ANALYSE_CSV_MAX` | getal | `100000` | Hoogstens zoveel rijen in een CSV van 🔎 IP-analyse (1000 tot 1000000); daarna een slotregel 'afgekapt'. Met V5_EXPORT_ALLEEN_LAN=1 alleen vanaf het eigen netwerk. |
 
-## Meldingsbeleid: escalatie, schema's, e-mail, syslogregels en SNMP-traps (ext59)
+## Meldingsbeleid: escalatie, schema's, e-mail, syslogregels en SNMP-traps
 
 | Instelling | Type | Standaard | Uitleg |
 |---|---|---|---|
@@ -678,7 +678,7 @@
 | `V5_MB_MAX_UUR` | getal (per uur) | `6` | Plafond per kanaal per uur (1 tot 200). Voor een overgenomen bron geldt het strengste van dit plafond en dat van de bron zelf (bv. V5_BEWAKING_MELD_UUR). |
 | `V5_MB_APP_DAG` | getal (per 24 u) | `3` | Plafond voor het luide kanaal app (alarm in de Android-app) per 24 u (0 tot 50); 0 = kanaal app uit. |
 | `V5_MB_HEROPEN_MIN` | getal (min) | `15` | Komt een probleem binnen zoveel minuten na het oplossen terug (0 tot 240), dan gaat dezelfde melding weer open en volgt er geen nieuw bericht; het opgelost-bericht wacht zo lang. |
-| `V5_MB_TZ` | tekst | `Europe/Brussels` | Tijdzone (IANA-naam) van de schema's voor stilte en onderhoud. Ongeldig = Europe/Brussels, met een let op in het Stappenplan. |
+| `V5_MB_TZ` | tekst | `<TZ>` | Tijdzone (IANA-naam) van de schema's voor stilte en onderhoud. Leeg of ongeldig = TZ, en zonder TZ de tijdzone van het systeem. |
 | `V5_MB_VOORLOOP_S` | getal (s) | `300` | Zoveel seconden vroeger (0 tot 600) zet een onderhoudsschema de betrokken monitors van de bewaking op onderhoud. |
 | `V5_MB_LINK` | url | `<WEB_URL>` | Adres van het verslag in de berichten (link naar de melding) en voor de ntfy-knop. Leeg en geen WEB_URL = geen linkregels en geen ntfy-knoppen. |
 | `V5_MB_NTFY_KNOPPEN` | keuze | `auto` | ntfy-knop 🔕 1 u stil (eenmalige code). auto = alleen als NTFY_URL naar een privé-adres wijst of NTFY_TOKEN gezet is; aan; uit. Bevestigen gaat alleen via de app, webpush of de GUI. Keuzes: auto, aan, uit. |
@@ -715,7 +715,7 @@
 | `V5_MF_ACTIE` | aan | `0` | 1 = een nieuw item met ernst hoog maar zonder 'actie nodig' gaat in de samenvatting in plaats van meteen; hoog met actie nodig blijft meteen (ext62). *(alleen 1 = aan)* |
 | `V5_MF_BEWAAR_D` | getal (dagen) | `30` | Hoe lang de lijst van de meldfilter bewaard blijft (7 tot 365 dagen) (ext62). |
 
-## Over & updates: versie, zelf bijwerken, ClusterForge, Buy Me a Coffee (ext64)
+## Over & updates: versie, zelf bijwerken, ClusterForge, Buy Me a Coffee
 
 | Instelling | Type | Standaard | Uitleg |
 |---|---|---|---|
@@ -772,7 +772,7 @@
 | `AIV_ENV` | pad · intern | `/etc/aiverslag.env` | Pad van het instellingenbestand zelf; alleen zinvol als omgevingsvariabele (installer, tests), niet in het bestand. |
 | `AIV_NGINX` | pad · intern | `/etc/nginx` | Map van de nginx-configuratie; server_name-regels van de AI-verslagsite gelden als toegelaten hostnamen. Gezet door installer en tests. |
 | `AIV_SYSTEMCTL` | tekst · intern | `systemctl` | Commando waarmee webdienst en werker de systemd-diensten starten of opvragen; testhaak. |
-| `AIV_GH_STAAT` | pad · intern | `/var/lib/aiverslag-github` | Staatsmap van github_sync.sh (laatste.json); het Stappenplan en de zelftest lezen er de laatste momentopname uit als de dienstgebruiker de map mag lezen. Gezet door tests. |
+| `AIV_GH_STAAT` | pad · intern | `/var/lib/aiverslag-github` | Staatsmap van github_sync.sh (laatste.json), een script voor de ontwikkelserver. Gezet door tests. |
 | `AIV_TIJDENS_INSTALLATIE` | aan · intern | `0` | 1 = de rooktest loopt tijdens een installatie (gezet door de installer van ext59): de meldwachter staat dan stil, dus --v14 aanvaardt ook 'oud'. Niet in het env-bestand. *(alleen 1 = aan)* |
 | `AIV_SS` | tekst · intern | `ss` | Commando waarmee de meldwachter (ext59) nagaat wie UDP-poort 162 al gebruikt (ss -lunp); testhaak. |
 | `AIV_SYSTEMD` | pad · intern | `/etc/systemd/system` | Map waarin (naast /lib en /usr/lib/systemd/system) gekeken wordt of een systemd-unit bestaat; testhaak. |

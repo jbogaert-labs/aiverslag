@@ -554,7 +554,7 @@ def _reserveer(c, b, nu, gebeurtenis, proef=None):
 
 
 def _verstuur(m, wacht=False):
-    """Een gereserveerde melding via de kanalen van de bewaking (ntfy, Telegram, webhook), link #stappenplan. AI_MELD=0 of geen kanaal:
+    """Een gereserveerde melding via de kanalen van de bewaking (ntfy, Telegram, webhook), link #taakbeheer. AI_MELD=0 of geen kanaal:
     niets (de staat blijft bewaard). wacht=False: in een daemonthread (niemand wacht op de kanalen); bij het afsluiten van het proces
     wordt hij nog even afgewacht."""
     if not m:
@@ -567,7 +567,7 @@ def _verstuur(m, wacht=False):
         try:
             from . import bewaking
             if bewaking.kanalen():
-                ok = bewaking._stuur(m["titel"], m["tekst"], m["prio"], link="#stappenplan")
+                ok = bewaking._stuur(m["titel"], m["tekst"], m["prio"], link="#taakbeheer")
                 log(("melding verstuurd: " if ok else "melding versturen mislukt: ") + m["titel"])
             else:
                 log(f"geen bewakingskanaal voor: {m['titel']}")
@@ -593,7 +593,7 @@ def _webpush(m):
         if ext17.C is None:                    # buiten de uurrun (webdienst, werker) is ext17 nog niet geïnstalleerd
             import collect
             ext17.C = collect
-        n, err = ext17.send({"title": m["titel"], "body": m["tekst"], "url": "/#stappenplan", "tag": "ai-" + str(m.get("soort") or "melding"),
+        n, err = ext17.send({"title": m["titel"], "body": m["tekst"], "url": "/#taakbeheer", "tag": "ai-" + str(m.get("soort") or "melding"),
                              "level": "belangrijk", "ts": int(time.time())})
         log(f"pushmelding naar {n} toestel(len)" + (f" ({err})" if err else "") + ": " + m["titel"])
     except Exception as ex:
@@ -971,7 +971,7 @@ def sse():
 
 
 # ---------------------------------------------------------------- Stappenplan (fase V)
-def _rij(id_, tekst, stand, detail=None, link="#stappenplan"):
+def _rij(id_, tekst, stand, detail=None, link="#taakbeheer"):
     x = {"id": id_, "tekst": tekst, "stand": stand}
     if detail:
         x["detail"] = str(detail)[:300]

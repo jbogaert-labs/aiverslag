@@ -138,9 +138,9 @@ def t_ontdekking():
     try:
         slecht = _let_op(ontdekking.stappen())
     except Exception as ex:
-        slecht = f"Stappenplan niet leesbaar ({type(ex).__name__})"
+        slecht = f"stand niet leesbaar ({type(ex).__name__})"
     if slecht:
-        return "let op", (txt + " — " + slecht)[:300], "Zie Stappenplan › fase U en 🗺️ Kaart."
+        return "let op", (txt + " — " + slecht)[:300], "Zie 🗺️ Kaart."
     return "ok", txt, ""
 
 
@@ -166,9 +166,9 @@ def t_aiwachter():
     try:
         slecht = _let_op(aiwachter.stappen())
     except Exception as ex:
-        slecht = f"Stappenplan niet leesbaar ({type(ex).__name__})"
+        slecht = f"stand niet leesbaar ({type(ex).__name__})"
     if slecht:
-        return "let op", (txt + " — " + slecht)[:300], "Zie Stappenplan › fase V en Taakbeheer › AI-wachter."
+        return "let op", (txt + " — " + slecht)[:300], "Zie Taakbeheer › AI-wachter."
     return "ok", txt, ""
 
 
@@ -181,7 +181,7 @@ def routes(app, guard):
     w2.registreer(app, guard, {k: g[v] for k, v in ROUTES.items()}, {k: g[v] for k, v in POSTS.items()})
     try:
         import ext19
-        for groep, naam, fn in (("Netwerk", "Ontdekking (ext55)", t_ontdekking), ("AI", "AI-wachter (ext55)", t_aiwachter)):
+        for groep, naam, fn in (("Netwerk", "Ontdekking", t_ontdekking), ("AI", "AI-wachter", t_aiwachter)):
             if not any(n == naam for _, n, _ in ext19.CHECKS):
                 ext19.CHECKS.append((groep, naam, fn))
     except Exception as ex:

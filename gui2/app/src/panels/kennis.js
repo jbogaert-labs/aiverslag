@@ -56,7 +56,7 @@ export default async function kennis(params, ctx) {
             h('div', { style: { padding: '4px 0 10px 4px', fontSize: '12.5px' } },
               h('label.chk', h('input', { type: 'checkbox', checked: !!x.aan, onchange: async e => { const cb = e.target; if (!(await doe('/api/inzicht/kennis/aan', { id: x.id, aan: cb.checked }, cb.checked ? 'Regel staat aan' : 'Regel staat uit'))) cb.checked = !cb.checked; } }), 'regel gebruiken'),
               h('p', { style: { margin: '6px 0' } }, rich(x.uitleg)), x.actie ? h('p.ok', { style: { margin: '0 0 6px' } }, '👉 ', rich(x.actie)) : null,
-              h('p.dim', { style: { margin: 0, fontSize: '11px' } }, 'patroon: ', h('code', x.patroon), x.laatst ? ' · laatst ' + dagTijd(x.laatst) : ''),
+              h('p.dim', { style: { margin: 0, fontSize: 'max(11px,var(--klein))' } }, 'patroon: ', h('code', x.patroon), x.laatst ? ' · laatst ' + dagTijd(x.laatst) : ''),
               x.eigen ? h('button.mini.x', { type: 'button', style: { marginTop: '6px' }, onclick: async () => { if (await bevestig({ titel: 'Regel verwijderen?', tekst: 'Deze eigen regel uit de vakkennis verwijderen?', knop: 'Verwijderen', gevaar: true, reden: false, api: `POST /api/inzicht/kennis/weg {"id":"${x.id}"}` })) doe('/api/inzicht/kennis/weg', { id: x.id }, 'Regel verwijderd'); } }, 'Verwijderen') : null))),
           h('details.more', h('summary', '+ Eigen regel toevoegen'), regelForm)), { cls: 's7' }),
         card('🔍 zo ziet de AI het', h('div', h('p.muted', { style: { margin: '0 0 8px', fontSize: '12px' } }, 'Plak een melding: je ziet welke vakkennis en metingen de AI erbij krijgt.'), vb,

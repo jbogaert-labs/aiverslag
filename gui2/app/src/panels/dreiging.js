@@ -106,7 +106,7 @@ export default async function dreiging(params, ctx) {
       } }, 'Opslaan')),
       h('.muted.klein-kop', 'Dreigingslijsten van het verslag' + (v1.sleutel ? '' : ' · zonder abuse.ch-sleutel')),
       h('dl.kv', (v1.feeds || []).map(f => [h('dt', f.naam), h('dd', { class: f.fout ? 'mid' : '' }, f.ts ? `${getal(f.n)} · ${dagTijd(f.ts)}` : (f.fout || 'nog niet geladen'))])),
-      !v1.sleutel ? h('p.muted', { style: { fontSize: '11.5px' } }, 'ThreatFox (en mogelijk URLhaus) vragen een gratis Auth-Key: maak er een op auth.abuse.ch en zet ABUSECH_KEY=... in /etc/aiverslag.env.') : null,
+      !v1.sleutel ? h('p.muted', { style: { fontSize: 'max(11.5px,var(--klein))' } }, 'ThreatFox (en mogelijk URLhaus) vragen een gratis Auth-Key: maak er een op auth.abuse.ch en zet ABUSECH_KEY=... in /etc/aiverslag.env.') : null,
       h('div', { style: { marginTop: '8px' } }, zoekV1, zoekV1Res),
       (v1.items || []).length ? [h('.muted.klein-kop', `Recente treffers (${v1.items.length})`), h('ul.lst', v1.items.slice(0, 12).map(i => h('li', ernstTag(i.severity), h('.g', h('b', { style: { fontWeight: 400, whiteSpace: 'normal' } }, rich(i.titel))), h('span.dim', dagTijd(i.last_seen)))))] : null),
     { cls: 's7', foot: [h('button.mini', { type: 'button', onclick: async e => {
@@ -123,7 +123,7 @@ export default async function dreiging(params, ctx) {
     const brief = card('📰 dreigingsbriefing' + (b?.dag ? ' · ' + new Date(b.dag).toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'long' }) : ''),
       b?.samenvatting || punten.length ? h('div', b.samenvatting ? h('p.hl', { style: { margin: '0 0 8px', fontWeight: 600 } }, rich(b.samenvatting)) : null,
         h('ul.lst', punten.map(p => h('li', ernstTag(p.ernst), h('.g', h('b', { style: { whiteSpace: 'normal' } }, rich(p.titel || '')), p.tekst ? h('span', rich(p.tekst)) : null, p.actie ? h('span.ok', '👉 ', rich(p.actie)) : null)))),
-        h('p.muted', { style: { fontSize: '11px', margin: '8px 0 0' } }, b.ai ? `Geschreven door de AI uit ${b.feiten || 0} feiten en gecontroleerd op verzonnen CVE's, domeinen en IP-adressen${(b.geweigerd || []).length ? ` (${b.geweigerd.length} punt(en) geweigerd)` : ''}.` : 'Samengesteld zonder AI.'))
+        h('p.muted', { style: { fontSize: 'max(11px,var(--klein))', margin: '8px 0 0' } }, b.ai ? `Geschreven door de AI uit ${b.feiten || 0} feiten en gecontroleerd op verzonnen CVE's, domeinen en IP-adressen${(b.geweigerd || []).length ? ` (${b.geweigerd.length} punt(en) geweigerd)` : ''}.` : 'Samengesteld zonder AI.'))
         : empty(b?.fout ? 'De briefing mislukte: ' + b.fout : 'Nog geen briefing vandaag (elke ochtend na 7 u, als de AI vrij is).'),
       { cls: 's7', foot: [briefKnop, b?.ts ? h('span', 'laatste ' + dagTijd(b.ts)) : null] });
 
@@ -141,14 +141,14 @@ export default async function dreiging(params, ctx) {
     const tel = it.tellers || {};
     const bronnen = card(`🔌 dreigingsbronnen (${it.ok ?? 0}/${it.aan ?? 0} actueel)`, h('div',
       table([
-        { k: 'label', l: 'Bron', f: r => h('span', h('b', { style: { fontWeight: 500 } }, r.label || r.naam), r.sleutel && !r.ok ? h('br') : null, r.sleutel && !r.ok ? h('span.mid', { style: { fontSize: '11px' } }, `sleutel ${r.sleutel} niet ingesteld`) : r.fout ? h('br') : null, r.fout ? h('span.err', { style: { fontSize: '11px' } }, String(r.fout).slice(0, 140)) : null) },
+        { k: 'label', l: 'Bron', f: r => h('span', h('b', { style: { fontWeight: 500 } }, r.label || r.naam), r.sleutel && !r.ok ? h('br') : null, r.sleutel && !r.ok ? h('span.mid', { style: { fontSize: 'max(11px,var(--klein))' } }, `sleutel ${r.sleutel} niet ingesteld`) : r.fout ? h('br') : null, r.fout ? h('span.err', { style: { fontSize: 'max(11px,var(--klein))' } }, String(r.fout).slice(0, 140)) : null) },
         { k: 'st', l: 'Status', v: r => feedStatus(r)[0], f: r => tag(...feedStatus(r)) },
         { k: 'n', l: 'Items', r: true, f: r => h('span', getal(r.n), r.nieuw ? h('span.ok', ` (+${getal(r.nieuw)})`) : null) },
         { k: 'ts', l: 'Bijgewerkt', r: true, v: r => r.ts || 0, f: r => r.ts ? rel(r.ts) : '—' },
         { k: 'uur', l: 'Ritme', r: true, f: r => r.uur ? (r.uur >= 24 ? Math.round(r.uur / 24) + ' d' : r.uur + ' u') : '—' }], it.feeds || [], { sort: 'n', label: 'dreigingsfeeds', min: '520px' }),
       h('ul.lst', { style: { marginTop: '8px' } }, Object.entries(d.bronnen || {}).map(([k, v]) => h('li', dot(v?.nooit ? 'off' : v?.ok ? 'ok' : 'err'),
         h('.g', h('b', BRON[k] || k), h('span', v?.nooit ? 'nog niet' : v?.ok ? 'werkt' + (v.ts ? ' · ' + rel(v.ts) : '') + (k === 'firmware' && v.versie ? ` · ${v.versie}${v.updates ? ', ' + v.updates + ' updates' : ''}` : '') : 'fout: ' + (v?.fout || '?')))))),
-      h('p.muted', { style: { fontSize: '11.5px', margin: '8px 0 0' } }, `${getal(tel.kev ?? 0)} actief misbruikte kwetsbaarheden (KEV) · ${getal(tel.exploits ?? 0)} CVE's met een publieke exploit · ${getal(tel.datalekken ?? 0)} gekende datalekken` +
+      h('p.muted', { style: { fontSize: 'max(11.5px,var(--klein))', margin: '8px 0 0' } }, `${getal(tel.kev ?? 0)} actief misbruikte kwetsbaarheden (KEV) · ${getal(tel.exploits ?? 0)} CVE's met een publieke exploit · ${getal(tel.datalekken ?? 0)} gekende datalekken` +
         (tel.cat ? ' · ' + Object.entries(tel.cat).map(([k, n]) => `${getal(n)} ${k}`).join(' · ') : ''))),
     { cls: 's7', foot: [syncKnop, h('span', it.laatst?.ts ? 'laatste synchronisatie ' + rel(it.laatst.ts) : 'nog niet gesynchroniseerd')] });
 
@@ -177,7 +177,7 @@ export default async function dreiging(params, ctx) {
       h('.muted.klein-kop', 'Lookalike-domeinen die bestaan'),
       look.length ? h('ul.lst', look.map(l => h('li', h('.g', h('b', rich(l.dom), l.nieuw ? tag('nieuw', 'warn') : null, (l.mx || []).length ? tag('mailserver', 'mid') : null),
         h('span', `${l.techniek || ''} van ${l.voor || ''} · sinds ${dagTijd(l.eerst)}`))))) : h('p.muted', { style: { margin: 0 } }, 'Geen (of nog niet gecontroleerd; elke nacht).'),
-      (d.domeinen || []).length ? h('p.dim', { style: { fontSize: '11px', margin: '8px 0 0' } }, 'Domeinen: ' + d.domeinen.join(', ')) : null), { cls: 's6' });
+      (d.domeinen || []).length ? h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', margin: '8px 0 0' } }, 'Domeinen: ' + d.domeinen.join(', ')) : null), { cls: 's6' });
 
     const kev = card('🆕 nieuw op CISA KEV', (d.kev || []).length ? h('ul.lst', d.kev.map(k => h('li.click', { tabindex: 0, role: 'button', onclick: () => entiteit(k.id), onkeydown: e => { if (e.key === 'Enter') entiteit(k.id); } },
       dot(k.ransomware ? 'err' : k.exploit ? 'mid' : 'ok'), h('.g', h('b', `${k.id} · ${k.vendor || ''} ${k.product || ''}`), h('span', [k.naam, k.kev_datum ? 'toegevoegd ' + dag(k.kev_datum) : '', k.ransomware ? 'ransomware' : '', k.epss != null ? `EPSS ${getal(k.epss * 100, 1)} %` : ''].filter(Boolean).join(' · '))), h('span.muted', '›'))))
@@ -191,7 +191,7 @@ export default async function dreiging(params, ctx) {
     wortel.replaceChildren(
       hd('Dreiging', `Dreigingsinformatie uit ${it.aan ?? 0} bronnen in intel.db, ${nDet} open detecties, de dagelijkse briefing, je WAN-adres en je eigen domein.`, h('.row', periode)),
       h('.grid', brief, zoekKaart, ...groepen, bronnen, wan, wanV1(), firewall, domein, kev, arp),
-      h('p.dim', { style: { fontSize: '11px', marginTop: '12px' } }, `Dreigingsinformatie: v4 · ${it.laatst?.ts ? 'laatste synchronisatie ' + rel(it.laatst.ts) : 'nog niet gesynchroniseerd'} · AI-prompts met dreigingsinfo: ${d.ai?.blokken ?? 0} (deze webdienst)` + (d.ai?.fout ? ' · ⚠️ ' + d.ai.fout : '')));
+      h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', marginTop: '12px' } }, `Dreigingsinformatie: v4 · ${it.laatst?.ts ? 'laatste synchronisatie ' + rel(it.laatst.ts) : 'nog niet gesynchroniseerd'} · AI-prompts met dreigingsinfo: ${d.ai?.blokken ?? 0} (deze webdienst)` + (d.ai?.fout ? ' · ⚠️ ' + d.ai.fout : '')));
   }
   let t = null;
   ctx.op('feed', () => { clearTimeout(t); t = setTimeout(() => { if (ctx.actueel()) na(); }, 3000); });

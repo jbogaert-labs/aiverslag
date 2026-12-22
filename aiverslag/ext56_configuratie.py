@@ -149,13 +149,13 @@ def t_configuratie():
            f"{rg.get('geschonden', 0)} geschonden regel(s) · laatste ronde {_uur(lr.get('ts'))}")
     oud = werkdb.nu() - int(lr.get("ts") or 0)
     if lr.get("ts") and oud > 3 * K.interval_s() + 600:
-        return "let op", txt + f" — laatste ronde {oud // 60} min geleden (draait de werker?)", "Zie Taakbeheer en Stappenplan › fase W."
+        return "let op", txt + f" — laatste ronde {oud // 60} min geleden (draait de werker?)", "Zie Taakbeheer en 🗂️ Configuratie."
     try:
         slecht = _let_op(K.stappen())
     except Exception as ex:
-        slecht = f"Stappenplan niet leesbaar ({type(ex).__name__})"
+        slecht = f"stand niet leesbaar ({type(ex).__name__})"
     if slecht:
-        return "let op", (txt + " — " + slecht)[:300], "Zie Stappenplan › fase W en 🗂️ Configuratie."
+        return "let op", (txt + " — " + slecht)[:300], "Zie 🗂️ Configuratie."
     return "ok", txt, ""
 
 
@@ -168,7 +168,7 @@ def routes(app, guard):
     w2.registreer(app, guard, {k: g[v] for k, v in ROUTES.items()}, {k: g[v] for k, v in POSTS.items()})
     try:
         import ext19
-        naam = "Configuratiebeheer (ext56)"
+        naam = "Configuratiebeheer"
         if not any(n == naam for _, n, _ in ext19.CHECKS):
             ext19.CHECKS.append(("Netwerk", naam, t_configuratie))
     except Exception as ex:

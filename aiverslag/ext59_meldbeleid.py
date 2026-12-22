@@ -689,7 +689,7 @@ def t_meldbeleid():
             return "let op", f"werk.db zonder migratie 10 (versie {uv})", "Start de werker opnieuw: hij maakt de tabellen aan."
         o = mb.overzicht()
     except Exception as ex:
-        return "let op", f"werk.db niet leesbaar ({type(ex).__name__})", "Zie Taakbeheer en Stappenplan › fase Z."
+        return "let op", f"werk.db niet leesbaar ({type(ex).__name__})", "Zie Taakbeheer en 🚦 Meldingsbeleid."
     if not mb.actief():
         return "ok", "uit (V5_MB=0)", ""
     delen, slecht, tip = [], [], ""
@@ -724,7 +724,7 @@ def t_meldbeleid():
     except Exception as ex:
         slecht.append(f"passief niet leesbaar ({type(ex).__name__})")
     txt = "; ".join(slecht + delen)[:300]
-    return ("let op", txt, tip or "Zie Stappenplan › fase Z en 🚦 Meldingsbeleid.") if slecht else ("ok", txt, "")
+    return ("let op", txt, tip or "Zie 🚦 Meldingsbeleid.") if slecht else ("ok", txt, "")
 
 
 def _knop_zonder_login(app):
@@ -773,7 +773,7 @@ def routes(app, guard):
         log("doorgever:", type(ex).__name__)
     try:
         import ext19
-        naam = "Meldingsbeleid (ext59)"
+        naam = "Meldingsbeleid"
         if not any(n == naam for _, n, _ in ext19.CHECKS):
             ext19.CHECKS.append(("Meldingen", naam, t_meldbeleid))
     except Exception as ex:

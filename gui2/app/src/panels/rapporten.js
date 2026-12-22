@@ -40,7 +40,7 @@ export default async function rapporten(params, ctx) {
       card('details', details.length ? h('div', details) : empty('Niets bijzonders.'), { cls: 's8' }),
       card('risico en score', h('div', h('p', { style: { margin: '0 0 6px' } }, 'Netwerkscore ', h('b.hl', String(v.score ?? '—')), v.score_gisteren != null ? h('span.muted', ` (gisteren ${v.score_gisteren})`) : null),
         h('.muted.klein-kop', 'Top-toestellen'), (v.risico_top || []).length ? h('ul.klein-lijst', v.risico_top.map(x => h('li', rich(x)))) : h('p.muted', 'Geen toestellen met risicopunten.')), { cls: 's4' })),
-    h('p.dim', { style: { fontSize: '11px', marginTop: '10px' } }, 'Elke ochtend om 07:00 wordt het overzicht van de vorige dag vastgelegd; oranje = ongewoon veel (minstens twee keer het gemiddelde van de vorige 7 dagen).'));
+    h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', marginTop: '10px' } }, 'Elke ochtend om 07:00 wordt het overzicht van de vorige dag vastgelegd; oranje = ongewoon veel (minstens twee keer het gemiddelde van de vorige 7 dagen).'));
   }
 
   async function maand() {
@@ -65,7 +65,7 @@ export default async function rapporten(params, ctx) {
         h('dt', 'Landen'), h('dd', (m.nieuwe_landen || []).map(l => `${l.vlag || ''} ${l.naam || l.land}`).join(', ') || '—'), h('dt', 'Herstarts'), h('dd', String((m.herstarts || []).length)),
         h('dt', 'AI lager gezet'), h('dd', getal(m.aanpassingen?.verlaagd ?? 0)), h('dt', 'AI hoger gezet'), h('dd', getal(m.aanpassingen?.verhoogd ?? 0)), h('dt', 'Tegenstrijdigheden'), h('dd', getal(m.conflicten)),
         h('dt', 'Meldingen naar je telefoon'), h('dd', getal(m.meldingen))), { cls: 's8' })),
-    h('p.dim', { style: { fontSize: '11px', marginTop: '10px' } }, 'Op de 1e van elke maand wordt de vorige maand vastgelegd; de lopende maand is altijd live.'));
+    h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', marginTop: '10px' } }, 'Op de 1e van elke maand wordt de vorige maand vastgelegd; de lopende maand is altijd live.'));
   }
 
   async function week() {
@@ -90,15 +90,15 @@ export default async function rapporten(params, ctx) {
     return h('div',
       h('.row', { role: 'group', 'aria-label': 'Periode' }, [[7, '7 dagen'], [28, '28 dagen']].map(([v, l]) => h('button.mini', { type: 'button', class: keuze.week === v ? 'on' : '', 'aria-pressed': String(keuze.week === v), onclick: () => { keuze.week = v; t.kies('week'); } }, l))),
       h('.grid', { style: { marginTop: '12px' } },
-        card(rap.tekst ? '🗒️ ' + (rap.titel || 'weekrapport') : 'weekrapport', h('div', rap.tekst ? [h('p.dim', { style: { margin: '0 0 6px', fontSize: '11px' } }, 'weekrapport van ' + (datum(rap.ts)?.toLocaleString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) || '')),
+        card(rap.tekst ? '🗒️ ' + (rap.titel || 'weekrapport') : 'weekrapport', h('div', rap.tekst ? [h('p.dim', { style: { margin: '0 0 6px', fontSize: 'max(11px,var(--klein))' } }, 'weekrapport van ' + (datum(rap.ts)?.toLocaleString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) || '')),
           h('p', { style: { margin: '0 0 6px', fontSize: '12.5px', lineHeight: 1.6, whiteSpace: 'pre-line' } }, rich(rap.tekst)), (rap.tips || []).length ? h('ul.klein-lijst', rap.tips.map(x => h('li', rich(x)))) : null]
           : h('p.muted', { style: { margin: 0 } }, 'Nog geen weekrapport. Het wordt elke maandagochtend gemaakt, of nu met de knop hieronder.'), h('.row', { style: { marginTop: '10px' } }, maak)), { cls: 's12' }),
         h('.s12', h('.kpis', tegel('fw_blok', 'Blokkades (firewall)'), tegel('cs_alerts', 'CrowdSec-alerts'), tegel('nieuw', 'Nieuwe meldingen', true, v => getal(v, 0)), tegel('alarmen', 'Noodmeldingen', true, v => getal(v, 0)),
           tegel('zen_blk', 'Zenarmor-blokkades'), tegel('run_s', 'Gem. run-duur', true, v => getal(v / 60, 1) + ' min'))),
-        card('blokkades door de firewall per dag', h('div', bars(s.fw_blok || [], dg, { h: 150, label: 'firewallblokkades per dag', eenheid: 'blokkades' }), h('p.dim', { style: { fontSize: '11px', margin: '4px 0 0' } }, 'toegelaten verkeer telt niet mee')), { cls: 's6' }),
+        card('blokkades door de firewall per dag', h('div', bars(s.fw_blok || [], dg, { h: 150, label: 'firewallblokkades per dag', eenheid: 'blokkades' }), h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', margin: '4px 0 0' } }, 'toegelaten verkeer telt niet mee')), { cls: 's6' }),
         card('open meldingen per ernst', h('div', stackedBars(dg.map((x, i) => ({ dag: x, laag: (s.open_laag || [])[i] || 0, midden: (s.open_midden || [])[i] || 0, hoog: (s.open_hoog || [])[i] || 0 })), ['laag', 'midden', 'hoog'], ['laag', 'midden', 'hoog'], { h: 150, x: r => r.dag, label: 'open meldingen per ernst' }),
-          h('p.dim', { style: { fontSize: '11px', margin: '4px 0 0' } }, 'stand na de laatste run van elke dag')), { cls: 's6' }),
-        card('CrowdSec-alerts per dag', h('div', bars(s.cs_alerts || [], dg, { h: 140, col: 'var(--c2)', label: 'CrowdSec-alerts per dag' }), h('p.dim', { style: { fontSize: '11px', margin: '4px 0 0' } }, 'lokale detecties (aanvallen op je firewall)')), { cls: 's6' }),
+          h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', margin: '4px 0 0' } }, 'stand na de laatste run van elke dag')), { cls: 's6' }),
+        card('CrowdSec-alerts per dag', h('div', bars(s.cs_alerts || [], dg, { h: 140, col: 'var(--c2)', label: 'CrowdSec-alerts per dag' }), h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', margin: '4px 0 0' } }, 'lokale detecties (aanvallen op je firewall)')), { cls: 's6' }),
         card('aanvallers per land', (w.landen || []).length ? hbars(w.landen.map(([l, n]) => [String(l).slice(0, 24), n, 'var(--c2)'])) : empty(leeg), { cls: 's6' }),
         card('Zenarmor: verbindingen per dag', bars(s.zen_conn || [], dg, { h: 140, col: 'var(--c3)', label: 'Zenarmor-verbindingen per dag' }), { cls: 's6' }),
         card('Zenarmor: geblokkeerd per dag', bars(s.zen_blk || [], dg, { h: 140, col: 'var(--c4)', label: 'Zenarmor-blokkades per dag' }), { cls: 's6' }),
@@ -107,7 +107,7 @@ export default async function rapporten(params, ctx) {
           { cls: 's6', foot: [h('span', 'hoogste score in deze periode')] }),
         card('duur van elke analyse', runs.length > 1 ? line(runs.map(r => (r[1] || 0) / 60), runs.map(r => dagTijd(r[0])), { h: 150, eenheid: ' min', label: 'duur van elke analyse in minuten' }) : empty('nog geen gegevens'), { cls: 's6' }),
         card('nieuwe meldingen per dag', bars(s.nieuw || [], dg, { h: 140, col: 'var(--c6)', label: 'nieuwe meldingen per dag' }), { cls: 's6' })),
-      h('p.dim', { style: { fontSize: '11px', marginTop: '10px' } }, 'Cijfers worden na elke run bijgewerkt; de eerste dagen zijn nog onvolledig.'));
+      h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', marginTop: '10px' } }, 'Cijfers worden na elke run bijgewerkt; de eerste dagen zijn nog onvolledig.'));
   }
 
   async function dagrapport() {

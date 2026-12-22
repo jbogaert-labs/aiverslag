@@ -341,7 +341,7 @@ def overzicht(nu=None):
         if tw.terugval and tw.overgenomen:
             notities.append("Terugval: wat geen beleid past, gaat zoals vroeger.")
         if not mb.tz_geldig():
-            notities.append("V5_MB_TZ is geen geldige tijdzone: Europe/Brussels wordt gebruikt.")
+            notities.append(f"V5_MB_TZ is geen geldige tijdzone: {mb.tz_naam()} wordt gebruikt.")
         return {"versie": mb.VERSIE, "actief": mb.actief(), "meldwachter": mw, "kanalen": kanalen, "bronnen": bronnen,
                 "tellers": {"open": tel[0] or 0, "bevestigd": tel[1] or 0, "opgelost_24u": tel[2] or 0, "verstuurd_24u": verst or 0},
                 "tz": mb.tz_naam(), "tik": hart.get("ts"), "notities": notities}

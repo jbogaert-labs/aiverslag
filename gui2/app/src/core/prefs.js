@@ -12,16 +12,17 @@ export function lees(k) {
 }
 export function zet(k, v) {
   try { localStorage.setItem(P + k, JSON.stringify(v)); } catch { /* geen opslag: alleen voor deze sessie */ }
-  if (k === 'thema' || k === 'dichtheid') pasToe();
+  if (k === 'thema' || k === 'dichtheid' || k === 'effecten') pasToe();
 }
 
-/** Thema en dichtheid op <html>: data-thema = donker | licht (auto volgt het systeem). */
+/** Thema, dichtheid en effecten op <html>: data-thema = donker | licht (auto volgt het systeem). */
 export function pasToe() {
   const t = lees('thema');
   const licht = t === 'licht' || (t === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
   const r = document.documentElement;
   r.dataset.thema = licht ? 'licht' : 'donker';
   r.dataset.dichtheid = lees('dichtheid');
+  r.dataset.effecten = lees('effecten');
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', licht ? '#efefef' : '#141414');
 }
 matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', pasToe);

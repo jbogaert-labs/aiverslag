@@ -26,3 +26,12 @@ server {
         proxy_read_timeout 900s;
     }
 }
+
+# http://… stuurt door naar https; het CA-certificaat is hier ook te halen
+server {
+    listen 80;
+    listen [::]:80;
+    server_name aiverslag.example.org;               # je eigen naam en adres
+    location = /aiverslag-ca.crt { alias /etc/ssl/aiverslag/ca.crt; default_type application/x-x509-ca-cert; }
+    location / { return 301 https://$host$request_uri; }
+}

@@ -77,8 +77,17 @@ def ngfw(c):
     return uit
 
 
-def niveau(sc, inc, dets, blok, bronfout):
-    """Dreigingsniveau voor de band bovenaan: kritiek · verhoogd · waakzaam · normaal (met de reden)."""
+def zonder_gegevens(b3st):
+    """Waarom er nog niets te beoordelen is: 'sleutel' (de OPNsense-API is niet ingesteld), 'meting' (nog geen enkele bron gelezen), of ''."""
+    if not all(str(kern.E(k) or "").strip() for k in ("OPN_URL", "OPN_KEY", "OPN_SECRET")):
+        return "sleutel"
+    return "" if any(v and (v.get("ok") or v.get("laatst_ok")) for v in b3st.values()) else "meting"
+
+
+def niveau(sc, inc, dets, blok, bronfout, leeg=""):
+    """Dreigingsniveau voor de band bovenaan: kritiek · verhoogd · waakzaam · normaal · onbekend (met de reden)."""
+    if leeg and not inc and not dets:                     # niets gelezen is niet hetzelfde als niets gevonden
+        return {"niveau": "onbekend", "redenen": ["OPNsense is nog niet gekoppeld" if leeg == "sleutel" else "nog geen meting van de firewall"]}
     redenen = []
     hoog_inc = [i for i in inc if (i.get("prio") or 0) >= 7]
     dreig = [d for d in dets if d["claim"] in DREIGING and "tegengehouden" not in (d.get("uitleg") or "")]
@@ -131,6 +140,7 @@ def _start():
     b4 = bronnen.alle_status()
     bronfout = sum(1 for v in b3st.values() if v and not v.get("ok") and not v.get("nooit")) + ist["fout"] + \
         sum(1 for v in b4.values() if v and v.get("ok") is False)
+    leeg = zonder_gegevens(b3st)
     ci = intel.db()
     try:
         brief = intel.mget(ci, "briefing") or {}
@@ -159,7 +169,7 @@ def _start():
     per_claim = {}
     for d in dets:
         per_claim[d["claim"]] = per_claim.get(d["claim"], 0) + 1
-    return {"ts": kern.nu(), "versie": kern.APPVERSIE, "niveau": niveau(sc, inc, dets, blok, bronfout),
+    return {"ts": kern.nu(), "versie": kern.APPVERSIE, "niveau": niveau(sc, inc, dets, blok, bronfout, leeg), "leeg": leeg,
             "score": {k: sc.get(k) for k in ("score", "gisteren", "dag")} | {"reeks": [x[1] for x in (sc.get("reeks") or [])][-14:]},
             "incidenten": [{"id": i["id"], "titel": i["titel"], "prio": i["prio"], "ernst": i["ernst"], "vertrouwen": i["vertrouwen"],
                             "fasen": i["fasen"], "laatst": i["laatst"]} for i in inc[:5]], "incidenten_n": len(inc),

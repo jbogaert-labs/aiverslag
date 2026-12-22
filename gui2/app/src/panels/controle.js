@@ -89,7 +89,7 @@ export default async function controle(params, ctx) {
           h('.grid', { style: { gap: '10px', marginTop: '8px' } }, h('.s6', kol(c.a, zelfde ? 'Zegt' : 'Analyse A')), h('.s6', kol(c.b, zelfde ? 'Maar' : 'Analyse B'))),
           o ? callout(o.door === 'bewijs' ? 'ok' : 'ai', { style: { marginTop: '8px' } }, h('b', o.door === 'bewijs' ? 'Het bewijs beslist: ' : 'AI-herbeoordeling: '), `${o.oordeel || ''} · ernst ${getal(o.ernst, 0)} · vertrouwen ${getal(o.vertrouwen, 1)}/10`,
             (o.bewijs || []).length ? h('div', { style: { marginTop: '4px' } }, 'Geciteerd bewijs: ', o.bewijs.map(b => h('span.ev.r', b))) : null, o.tekst ? h('p', { style: { margin: '4px 0 0' } }, rich(o.tekst)) : null,
-            o.items ? h('p.muted', { style: { margin: '4px 0 0', fontSize: '11.5px' } }, 'Nu in het verslag: ' + Object.entries(o.items).map(([k, v]) => `${k} → ${v}`).join(' · ')) : null)
+            o.items ? h('p.muted', { style: { margin: '4px 0 0', fontSize: 'max(11.5px,var(--klein))' } }, 'Nu in het verslag: ' + Object.entries(o.items).map(([k, v]) => `${k} → ${v}`).join(' · ')) : null)
             : c.status === 'open' ? h('p.muted', { style: { fontSize: '12px', margin: '8px 0 0' } }, 'Wordt bij de volgende AI-run opnieuw beoordeeld (met verplichte verwijzing naar het bewijs).') : null);
       })) : empty('Geen tegenstrijdige oordelen gevonden.'), { cls: 's12' }),
       card(`bijgestelde oordelen (${bij.length})`, bij.length ? h('div', bij.map(oordeelRij)) : empty('De AI en het bewijs waren het overal eens.'), { cls: 's7' }),

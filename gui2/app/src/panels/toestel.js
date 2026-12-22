@@ -59,7 +59,7 @@ export default async function toestel(params, ctx) {
         h('ul.tl', es.map(e => h('li', { class: e.sev === 'hoog' ? 'hoog' : e.sev === 'midden' ? 'midden' : '' },
           e.extra ? h('details.more', h('summary', h('span.t', tijd(e.ts) + ' · ' + e.bron + ' '), rich(e.tekst)), h('pre', e.extra))
             : [h('span.t', tijd(e.ts) + ' · ' + e.bron), h('br'), rich(e.tekst)])))))) : empty('Nog niets bekend over dit toestel.'),
-      h('p.dim', { style: { fontSize: '11px', margin: '6px 0 0' } }, `${ev.length} gebeurtenissen` + (TL?.mac ? ` · ${TL.mac}` : '')));
+      h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', margin: '6px 0 0' } }, `${ev.length} gebeurtenissen` + (TL?.mac ? ` · ${TL.mac}` : '')));
   }
 
   function instellen() {
@@ -154,7 +154,7 @@ export default async function toestel(params, ctx) {
     const maxPct = Math.max(1, ...apps.map(a => a.pct_bytes || 0));
     kaarten.push(card('📦 toepassingen (7 dagen)', apps.length ? h('div', h('ul.lst', apps.slice(0, 10).map(a => h('li', h('.g', h('b', (a.risico ? '⚠️ ' : '') + a.app), h('span', `${bytes(a.bytes)} · ${getal(a.flows)} metingen`)),
       meter(100 * (a.pct_bytes || 0) / maxPct, a.risico ? 'var(--err)' : 'var(--acc)'), h('span.num', getal(a.pct_bytes, 1) + '%')))),
-    nieuwApps.length ? h('p.muted', { style: { fontSize: '11.5px', margin: '6px 0 0' } }, 'Nieuw: ' + nieuwApps.slice(0, 6).map(n => `${n.app} (${dagTijd(n.eerst)})`).join(', ')) : null)
+    nieuwApps.length ? h('p.muted', { style: { fontSize: 'max(11.5px,var(--klein))', margin: '6px 0 0' } }, 'Nieuw: ' + nieuwApps.slice(0, 6).map(n => `${n.app} (${dagTijd(n.eerst)})`).join(', ')) : null)
       : empty('Nog geen app-herkenning voor dit toestel.'), { cls: 's6' }));
     // bestemmingen
     const con = T3?.contacten || [];
@@ -176,7 +176,7 @@ export default async function toestel(params, ctx) {
     const re = T?.reeks || [], nm = T?.normaal || {};
     const mini = (k, lab, col, fmtv = getal) => re.length ? h('div', { style: { marginBottom: '8px' } }, h('.muted.klein-kop', lab),
       bars(re.map(x => x[k] || 0), re.map(x => tijd(x.t)), { h: 70, col, label: lab, eenheid: '' }),
-      h('.dim', { style: { fontSize: '11px' } }, `nu ${fmtv(re[re.length - 1]?.[k] || 0)}` + (nm[k]?.tekst ? ' · normaal ' + nm[k].tekst : ''))) : null;
+      h('.dim', { style: { fontSize: 'max(11px,var(--klein))' } }, `nu ${fmtv(re[re.length - 1]?.[k] || 0)}` + (nm[k]?.tekst ? ' · normaal ' + nm[k].tekst : ''))) : null;
     kaarten.push(card('laatste 48 uur', re.length ? h('div', mini('flows', 'verbindingen per meting', 'var(--acc)'), mini('dns', 'DNS-opvragingen per meting', 'var(--c3)'), mini('up', 'upload per uur', 'var(--mid)', bytes))
       : empty('Nog geen verkeersmetingen voor dit toestel.'), { cls: 's6' }));
     // activiteit per uur (inventaris)
@@ -186,7 +186,7 @@ export default async function toestel(params, ctx) {
     if (z) kaarten.push(card(`Zenarmor (48 u): ${getal(z.n)} verb., ${bytes(z.uit)} uit`, h('.grid', { style: { gap: '10px' } },
       h('.s6', h('.muted.klein-kop', 'Apps'), (z.apps || []).length ? hbars(z.apps.map(([n, v]) => [n, v, 'var(--c1)'])) : h('.dim', '-')),
       h('.s6', h('.muted.klein-kop', 'Landen'), (z.landen || []).length ? hbars(z.landen.map(([n, v]) => [n, v, 'var(--c2)'])) : h('.dim', '-')),
-      h('.s12', h('.muted.klein-kop', 'Bestemmingen'), (z.hosts || []).length ? hbars(z.hosts.map(([n, v]) => [n, v, 'var(--c3)'])) : h('.dim', '-'), PROF.extra ? h('p.muted', { style: { fontSize: '11.5px', whiteSpace: 'pre-line' } }, rich(PROF.extra)) : null)),
+      h('.s12', h('.muted.klein-kop', 'Bestemmingen'), (z.hosts || []).length ? hbars(z.hosts.map(([n, v]) => [n, v, 'var(--c3)'])) : h('.dim', '-'), PROF.extra ? h('p.muted', { style: { fontSize: 'max(11.5px,var(--klein))', whiteSpace: 'pre-line' } }, rich(PROF.extra)) : null)),
     { cls: 's6' }));
     // landen en netwerken
     if (T && !T.fout) kaarten.push(card('landen en netwerken', h('div',

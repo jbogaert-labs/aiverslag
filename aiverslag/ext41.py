@@ -14,10 +14,22 @@ import os
 import sys
 import json
 import time
+import gzip
+import functools
 
 C = None
 VERSIE = "41.0"
+# Alleen de vaste bestanden van de interface gaan ingepakt weg: daar staat niets geheims in. API-antwoorden niet (BREACH).
+GZIP_SOORT = {".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml"}
 STATIC_V2 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "v2")
+
+
+@functools.lru_cache(maxsize=256)
+def _gzip(pad, mtijd):
+    """Het ingepakte bestand; één keer per versie (mtijd) gemaakt en daarna uit het geheugen."""
+    with open(pad, "rb") as f:
+        return gzip.compress(f.read(), 9, mtime=0)
+
 HUB = None
 API_CACHE = ["/api/state", "/api/runinfo", "/api/focus", "/api/inzicht/start", "/api/inzicht/soc", "/api/inzicht/incidenten",
              "/api/inzicht/toestellen", "/api/inzicht/blokkades", "/api/inzicht/dreiging", "/api/inzicht/patronen", "/api/gui/manifest"]
@@ -561,11 +573,17 @@ def routes(app, guard):
         return FileResponse(p, headers={"Cache-Control": "no-cache"})
 
     @app.get("/v2/assets/{naam}", include_in_schema=False)
-    def asset(naam: str):
+    def asset(naam: str, r: Request):
         p = os.path.join(STATIC_V2, "assets", os.path.basename(naam))
         if not os.path.isfile(p):
             return Response(status_code=404)
-        return FileResponse(p, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+        kop = {"Cache-Control": "public, max-age=31536000, immutable"}
+        soort = GZIP_SOORT.get(os.path.splitext(p)[1])
+        if soort:
+            kop["Vary"] = "Accept-Encoding"
+            if "gzip" in (r.headers.get("accept-encoding") or "").lower():
+                return Response(_gzip(p, os.stat(p).st_mtime_ns), media_type=soort, headers=kop | {"Content-Encoding": "gzip"})
+        return FileResponse(p, headers=kop)
 
     return True
 

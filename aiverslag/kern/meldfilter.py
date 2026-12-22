@@ -37,7 +37,7 @@ CREATE INDEX IF NOT EXISTS mf_bericht_eerst ON mf_bericht(eerst)
 """
 _KLAAR = set()
 _LOCK = threading.Lock()
-BRON_LINK = {"#bewaking": "bewaking", "#prestaties": "prestaties", "#configuratie": "configuratie", "#stappenplan": "systeem",
+BRON_LINK = {"#bewaking": "bewaking", "#prestaties": "prestaties", "#configuratie": "configuratie", "#stappenplan": "systeem", "#taakbeheer": "systeem",
              "#meldingen": "meldingen"}
 
 

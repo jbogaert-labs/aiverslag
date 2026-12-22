@@ -12,6 +12,10 @@ import { toast } from '../ui/toast.js';
 import { rich } from '../ui/entiteit.js';
 import { store } from '../core/store.js';
 
+// namen voor de tabellen van de Inzicht-databank
+const TABEL = { dev_uur: 'toestel per uur', land_dag: 'land per dag', paar: 'toestelparen', bev: 'bevindingen', meting: 'metingen', gebeurtenis: 'gebeurtenissen', risico: 'risicoscores',
+  dreiging_contact: 'dreigingscontacten', in_bron: 'inkomende bronnen' };
+
 export const titel = 'Systeem';
 let tab = 'status';
 
@@ -44,7 +48,7 @@ export default async function systeem(params, ctx) {
             ? kpi('werkfactor', '×' + ri.tijden.werkfactor, { cls: ri.tijden.werkfactor < 1 ? 'mid' : '', d: ri.tijden.jacht ? `jacht ${ri.tijden.jacht.leads ?? 0} leads · ${ri.tijden.jacht.verkenning ?? 0} verkenning · ${ri.tijden.jacht.onderzoek ?? 0} onderzoek` : 'volgt het doel van de run' })
             : kpi('rem', ri?.tijden?.rem ? ri.tijden.rem + '/3' : '0/3', { d: ri?.tijden?.jacht ? `jacht ${ri.tijden.jacht.leads ?? 0} leads · ${ri.tijden.jacht.verkenning ?? 0} verkenning` : 'automatische rem' })),
         fasen.length ? h('div', { style: { marginTop: '10px' } }, hbars(fasen.slice(0, 14).map(([k, v]) => [k, Math.round(v), 'var(--c1)']), { fmt: v => duur(v) })) : empty('Nog geen fasetijden.'),
-        (ri?.tijden?.traagst || []).length ? h('p.muted', { style: { fontSize: '11.5px' } }, 'Traagste verzamelaars: ' + ri.tijden.traagst.map(([c, s]) => `${c} ${duur(s)}`).join(', ')) : null),
+        (ri?.tijden?.traagst || []).length ? h('p.muted', { style: { fontSize: 'max(11.5px,var(--klein))' } }, 'Traagste verzamelaars: ' + ri.tijden.traagst.map(([c, s]) => `${c} ${duur(s)}`).join(', ')) : null),
       { cls: 's7', foot: [testKnop, h('span', ri?.cti ? 'CrowdSec CTI ingesteld' : 'geen CrowdSec CTI-sleutel')] }),
       card('Inzicht · 10-minutentaak', h('div', mis(st),
         h('dl.kv', h('dt', 'Versie'), h('dd', st?.versie || '—'), h('dt', 'Laatste taak'), h('dd', taak.ts ? `${dagTijd(taak.ts)} (${rel(taak.ts)})` + (taak.stappen?.totaal_s ? ` · ${duur(taak.stappen.totaal_s)}` : '') : '—'),
@@ -61,7 +65,7 @@ export default async function systeem(params, ctx) {
         h('dt', 'Port-forwards'), h('dd', String(st.topologie.forwards ?? 0)), h('dt', 'WAN-regels'), h('dd', String(st.topologie.wanregels ?? 0)), h('dt', 'VPN'), h('dd', String(st.topologie.vpn ?? 0)),
         h('dt', 'Cloudflared'), h('dd', st.topologie.cloudflared ? 'ja' : 'nee'), h('dt', 'UPnP'), h('dd', st.topologie.upnp ? 'ja' : 'nee'), h('dt', 'Quarantaine-alias'), h('dd', st.topologie.quarantaine_alias ? 'ja' : 'nee')),
         h('.muted.klein-kop', 'Subnetten'), h('ul.klein-lijst', (st.topologie.subnetten || []).map(s => h('li', `${s.naam} · ${s.net} (${s.id})`))),
-        h('.muted.klein-kop', 'Tabellen (rijen)'), h('p', { style: { margin: 0, fontSize: '12px' } }, Object.entries(st.tabellen || {}).map(([k, v]) => `${k} ${getal(v)}`).join(' · '))) : empty('Geen topologie.'), { cls: 's5' }));
+        h('.muted.klein-kop', 'Tabellen (rijen)'), h('p', { style: { margin: 0, fontSize: '12px' } }, Object.entries(st.tabellen || {}).map(([k, v]) => `${TABEL[k] || k}: ${getal(v)}`).join(' · '))) : empty('Geen topologie.'), { cls: 's5' }));
   }
 
   // ---------------------------------------------------------------- beveiliging + schrijflog
@@ -87,7 +91,7 @@ export default async function systeem(params, ctx) {
     const laad = async () => {
       try {
         const r = await get('/api/schrijflog' + qs({ n: n.value, ip: ipIn.value.trim(), pad: padIn.value.trim() }), { vers: true });
-        doos.replaceChildren(h('p.muted', { style: { fontSize: '11.5px', margin: '0 0 6px' } }, `${getal(r.totaal)} schrijfacties in totaal · bewaard ${r.bewaar_dagen} dagen`),
+        doos.replaceChildren(h('p.muted', { style: { fontSize: 'max(11.5px,var(--klein))', margin: '0 0 6px' } }, `${getal(r.totaal)} schrijfacties in totaal · bewaard ${r.bewaar_dagen} dagen`),
           table([{ k: 'ts', l: 'Tijd', f: x => dagTijd(x.ts) }, { k: 'methode', l: 'Methode' }, { k: 'pad', l: 'Pad', wrap: true }, { k: 'status', l: 'Status', r: true, f: x => h('span', { class: x.status >= 400 ? 'err' : 'ok' }, x.status) },
             { k: 'ip', l: 'IP' }, { k: 'herkomst', l: 'Herkomst', wrap: true }, { k: 'duur_ms', l: 'ms', r: true }], r.items || [], { sort: 'ts', label: 'schrijflog', min: '760px', leeg: 'Nog geen schrijfacties gelogd.' }));
       } catch (e) { doos.replaceChildren(fout(e)); }
@@ -109,7 +113,7 @@ export default async function systeem(params, ctx) {
         h('dt', 'Ringbuffer'), h('dd', `${sse.ring} gebeurtenissen · epoch ${sse.epoch}`), h('dt', 'Sinds'), h('dd', dagTijd(sse.sinds)),
         sse.poll_fout ? [h('dt', 'Fout'), h('dd.err', sse.poll_fout)] : null,
         Object.keys(sse.bronnen_fout || {}).length ? [h('dt', 'Bronnen met fout'), h('dd.err', Object.entries(sse.bronnen_fout).map(([k, v]) => k + ': ' + v).join(' · '))] : null) : null,
-      h('p.muted', { style: { fontSize: '11.5px' } }, 'Deze pagina: ' + (store.state.live === 'live' ? 'live verbonden' : store.state.live) + (store.state.offline ? ' · offline (cache)' : ''))), { cls: 's6' }),
+      h('p.muted', { style: { fontSize: 'max(11.5px,var(--klein))' } }, 'Deze pagina: ' + (store.state.live === 'live' ? 'live verbonden' : store.state.live) + (store.state.offline ? ' · offline (cache)' : ''))), { cls: 's6' }),
       card('GUI V2', h('div', mis(man), man && !man.__fout ? h('dl.kv', h('dt', 'Versie'), h('dd', man.versie), h('dt', 'Build'), h('dd', man.build ? `${man.build} (${man.gebouwd})` : 'niet gebouwd'),
         h('dt', 'Standaard'), h('dd', man.standaard), h('dt', 'Klassiek'), h('dd', h('a', { href: man.klassiek || '/klassiek' }, man.klassiek || '/klassiek')), h('dt', 'Webdienst'), h('dd', man.app_versie)) : null,
       h('.row', { style: { marginTop: '10px' } }, h('button.mini', { type: 'button', onclick: async () => {

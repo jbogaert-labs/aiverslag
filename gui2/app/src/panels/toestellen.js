@@ -101,7 +101,7 @@ export default async function toestellen(params, ctx) {
     topBody.replaceChildren(top.length ? h('ul.lst', top.map(r => h('li.click', { tabindex: 0, role: 'link', onclick: () => ga(r), onkeydown: e => { if (e.key === 'Enter') ga(r); } },
       h('span.rang', r.rang || '•'), h('.g', h('b', naam(r), r.p2p ? tag('P2P', 'acc') : null), h('span', (r.delen || []).slice(0, 3).map(d => d.label).join(' · ') || r.gedrag_tekst || '')),
       meter(r.score, niveauKleur(r.niveau)), h('b.num', { style: { color: niveauKleur(r.niveau) } }, getal(r.score, 0))))) : empty('Nog geen toestellen met risicopunten.'),
-    top[0]?.koploper_dagen > 1 ? h('p.muted', { style: { fontSize: '11.5px', margin: '8px 0 0' } }, `⏱️ ${naam(top[0])} is al ${top[0].koploper_dagen} dagen het meest verdachte toestel.`) : null);
+    top[0]?.koploper_dagen > 1 ? h('p.muted', { style: { fontSize: 'max(11.5px,var(--klein))', margin: '8px 0 0' } }, `⏱️ ${naam(top[0])} is al ${top[0].koploper_dagen} dagen het meest verdachte toestel.`) : null);
   }
 
   const zoek = h('input.inp', { type: 'search', placeholder: 'Zoek op naam, IP, MAC, fabrikant, interface…', value: keuze.q, 'aria-label': 'Toestellen zoeken', oninput: e => { keuze.q = e.target.value; tbl.update(rijen.filter(past)); info(); } });
@@ -112,7 +112,7 @@ export default async function toestellen(params, ctx) {
     chips.forEach(c => { c.classList.toggle('on', c.dataset.f === keuze.filter); c.setAttribute('aria-pressed', String(c.dataset.f === keuze.filter)); });
     tbl.update(rijen.filter(past)); info();
   }
-  const infoEl = h('span.muted', { style: { fontSize: '11.5px' } });
+  const infoEl = h('span.muted', { style: { fontSize: 'max(11.5px,var(--klein))' } });
   const info = () => {
     const n = rijen.filter(past).length;
     const delen = [`${n} van ${rijen.length} toestellen`];

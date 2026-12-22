@@ -14,6 +14,7 @@ a reverse proxy in front of it, so that this decision is based on the real visit
    Entries a visitor wrote itself are never used.
 4. A request that carries `X-Forwarded-For` or `Forwarded` from a private address that is **not** declared counts as outside.
    The self-test (🩺, line *Security › Web access*) lists such addresses: put your proxy in `WEB_PROXY_IPS`.
+   When such a request is refused (HTTP 403), the answer names `WEB_PROXY_IPS` too.
 5. A declared proxy that does not pass on the visitor's address counts as outside too, because the visitor is unknown. The self-test
    lists that proxy as well. List only proxies in `WEB_PROXY_IPS`, not a whole network with ordinary devices in it.
 

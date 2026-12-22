@@ -83,9 +83,9 @@ export default async function geblokkeerd(params, ctx) {
   const fixEl = (t, f) => {
     const uit = !d.acties;
     if (KNOP.has(f.actie)) return h('li.fix', h('button.mini', { type: 'button', disabled: uit, title: uit ? 'Knoppen staan uit (V3_ACTIES=0)' : '', onclick: () => actie(t, f) }, f.label),
-      f.let_op ? h('span.muted', { style: { fontSize: '11.5px', marginLeft: '6px' } }, f.let_op) : null,
+      f.let_op ? h('span.muted', { style: { fontSize: 'max(11.5px,var(--klein))', marginLeft: '6px' } }, f.let_op) : null,
       f.api || f.cli ? h('details.more', h('summary', f.api ? 'API-oproep' : 'Opdracht'), h('pre', f.api || f.cli)) : null);
-    if (f.actie === 'v1_quarantaine') return h('li.fix', h('a.mini', { href: '#quarantaine' }, '🚧 ' + (f.label || 'Quarantaine van het verslag')), f.let_op ? h('span.muted', { style: { fontSize: '11.5px', marginLeft: '6px' } }, f.let_op) : null);
+    if (f.actie === 'v1_quarantaine') return h('li.fix', h('a.mini', { href: '#quarantaine' }, '🚧 ' + (f.label || 'Quarantaine van het verslag')), f.let_op ? h('span.muted', { style: { fontSize: 'max(11.5px,var(--klein))', marginLeft: '6px' } }, f.let_op) : null);
     return h('li.fix', h('details.more', h('summary', f.label || 'Hoe'), (f.stappen || []).length ? h('ol.steps', f.stappen.map(s => h('li', rich(s)))) : null,
       f.api ? [h('.muted.klein-kop', 'API-oproep'), h('pre', f.api)] : null, f.cli ? [h('.muted.klein-kop', 'Opdracht'), h('pre', f.cli)] : null));
   };
@@ -162,7 +162,7 @@ export default async function geblokkeerd(params, ctx) {
           (t.gedeeltelijk || []).map(g => gedeeltelijkEl(t, g)), h('a.mini', { href: '#toestel/' + t.ip }, 'Toestel →')))), { cls: 's12' }) : null,
         card(`📜 geschiedenis (${gesch.length})`, gesch.length ? h('ul.lst.scroll', gesch.map(x => h('li', h('span.muted.num', { style: { minWidth: '92px' } }, dagTijd(x.ts)), h('span', x.ok ? '✅' : '⚠️'),
           h('.g', h('b', { style: { whiteSpace: 'normal' } }, `${naamVan(x.ip)} — ${ACTIENAAM[x.actie] || x.actie}`, x.doel ? h('code', { style: { marginLeft: '6px' } }, String(x.doel).slice(0, 60)) : null),
-            h('span', rich(x.resultaat || '')), x.api ? h('code.dim', { style: { fontSize: '10.5px' } }, x.api) : null)))) : empty('Nog niets vrijgegeven of aangepast.'), { cls: 's6' }),
+            h('span', rich(x.resultaat || '')), x.api ? h('code.dim', { style: { fontSize: 'max(10.5px,var(--klein))' } }, x.api) : null)))) : empty('Nog niets vrijgegeven of aangepast.'), { cls: 's6' }),
         card('hoe werkt het?', h('div', { style: { fontSize: '12.5px', lineHeight: 1.6 } },
           h('p', { style: { margin: '0 0 6px' } }, 'Vrijgeven haalt het toestel uit de pf-tabel(len) en heft de CrowdSec-ban op. Maltrail zet een toestel tot middernacht terug: de vrijhoud-lus haalt het er dan elke minuut weer uit zolang het bewijs niet "laten" zegt.'),
           h('p', { style: { margin: '0 0 6px' } }, '"Niet opnieuw laten blokkeren" onthoudt 30 dagen dat jij dit toestel vrijgaf; het verslag stelt dan geen ban of quarantaine voor zonder nieuw, sterk bewijs.'),

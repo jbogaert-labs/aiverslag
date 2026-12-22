@@ -2,7 +2,7 @@
 # Langlopend werk (het pakket bouwen) gebeurt in de werker: de webdienst zet alleen een taak in de wachtrij.
 import os, time, json
 
-from .. import E, EI, EF, aan  # noqa: F401
+from .. import E, EI, EF, aan, taal  # noqa: F401
 from . import export_map, uitzonderingen_pad, nieuw_id, ID_RE, teksten
 
 
@@ -38,7 +38,7 @@ def lijst(req, body):
                 "instellingen": {"max_mb": EF("V5_EXPORT_MAX_MB", 20) if EF("V5_EXPORT_MAX_MB", 20) > 0 else 20.0, "prompts": EI("V5_EXPORT_PROMPTS", 50),
                                  "dagen_max": EI("V5_EXPORT_DAGEN_MAX", 30), "bewaar": EI("V5_EXPORT_BEWAAR", 10),
                                  "alleen_lan": aan("V5_EXPORT_ALLEEN_LAN", False)},
-                "sjabloon": teksten.OPDRACHT, "bijsturing_sjabloon": teksten.SJABLOON}
+                "sjabloon": teksten.opdracht(taal.verzoek_taal(req) == "en"), "bijsturing_sjabloon": teksten.SJABLOON}
     finally:
         c.close()
 

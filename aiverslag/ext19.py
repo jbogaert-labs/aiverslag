@@ -12,6 +12,7 @@ import requests, urllib3
 urllib3.disable_warnings()
 E = os.environ.get
 OK, WARN, ERR, OFF = "ok", "let op", "fout", "niet ingesteld"
+NVT, LATER = "niet van toepassing", "nog niet gebeurd"      # niet in gebruik op dit netwerk · komt vanzelf (een nieuwe installatie)
 _CACHE = {"t": 0, "ai": None, "v": None}
 _LOCK = threading.Lock()
 
@@ -37,6 +38,20 @@ def rows(j):
         for k in ("rows", "items", "data", "details"):
             if isinstance(j.get(k), list): return j[k]
     return []
+
+
+def ollama_lokaal():
+    """Draait Ollama op deze machine (OLLAMA wijst naar localhost)?"""
+    from urllib.parse import urlsplit
+    h = (urlsplit(E("OLLAMA", "http://127.0.0.1:11434")).hostname or "").lower()
+    return h in ("localhost", "::1") or h.startswith("127.")
+
+
+def nieuw(uren=3):
+    """Is dit een installatie van minder dan zoveel uur oud? Dan is 'nog nooit gebeurd' geen fout. De databank is het oudste bestand."""
+    try: return time.time() - min(os.stat(p).st_ctime for p in ("/etc/aiverslag.env", os.path.dirname(os.path.abspath(__file__)))
+                                  if os.path.exists(p)) < uren * 3600
+    except (OSError, ValueError): return False
 
 
 # ---------- OPNsense ----------
@@ -69,6 +84,7 @@ def t_rights():
     with cf.ThreadPoolExecutor(5) as ex:
         for (p, lab, priv), code in ex.map(one, RIGHTS):
             if code == 200: okn += 1
+            elif code == 404 and "crowdsec" in p: pass            # de plugin is niet geïnstalleerd: geen ontbrekend recht
             else: bad.append(f"{lab}: {code} (recht '{priv}')")
     if not bad: return OK, f"alle {okn} gebruikte API-onderdelen bereikbaar", ""
     return (ERR if okn < len(RIGHTS) / 2 else WARN), "; ".join(bad), "System → Access → Users → API-gebruiker van het AI-verslag → Effective Privileges: de genoemde rechten toevoegen."
@@ -89,8 +105,15 @@ def t_gw():
 
 
 # ---------- CrowdSec ----------
+CS_WEG = (NVT, "de CrowdSec-plugin staat niet op de firewall", "")
+
+def _cs_weg():
+    return opn("/api/crowdsec/service/status").status_code == 404
+
 def t_cs_svc():
-    j = opn("/api/crowdsec/service/status").json()
+    r = opn("/api/crowdsec/service/status")
+    if r.status_code == 404: return CS_WEG
+    j = r.json()
     st = str(j.get("status", "")).lower()
     return (OK, "CrowdSec-dienst draait", "") if st == "running" else (ERR, f"CrowdSec-dienst: {st or '?'}", "Services → CrowdSec → Overview, of op de firewall: service crowdsec start")
 
@@ -109,6 +132,7 @@ def t_cs_machine():
            (ERR, f"machine-login geweigerd (HTTP {r.status_code})", "Op de firewall: cscli machines list; desnoods cscli machines add aiverslag --password ... opnieuw.")
 
 def t_cs_bouncer():
+    if _cs_weg(): return CS_WEG
     L = rows(opn("/api/crowdsec/bouncers/search").json()) or rows(opn("/api/crowdsec/bouncers/get").json())
     fw = [b for b in L if "firewall" in json.dumps(b).lower()]
     if not fw: return WARN, "geen firewall-bouncer gevonden in de lijst", "Services → CrowdSec → Settings: 'Enable firewall bouncer'."
@@ -133,6 +157,7 @@ def t_cs_bouncer():
     return worst, "; ".join(out), ("De bouncer haalt geen beslissingen meer op: op de firewall service crowdsec_firewall restart (en pkg upgrade crowdsec-firewall-bouncer)." if worst != OK else "")
 
 def t_cs_bl():
+    if _cs_weg(): return CS_WEG
     import ext6
     b = ext6.banned(); n = len(b) + len(getattr(b, "nets", ()) or ())
     if n >= 1000: return OK, f"{n} adressen/netten op de CrowdSec-blocklist", ""
@@ -143,11 +168,15 @@ def t_cs_bl():
 def _zen_aan():   # ext61: ZEN_AAN=0 = Zenarmor niet in gebruik: geen storing omdat er nooit een push komt
     return str(E("ZEN_AAN", "1")).strip().lower() not in ("0", "nee", "no", "false", "uit", "off")
 
+ZEN_WEG = (NVT, "Zenarmor staat niet op de firewall", "")
+
+def _zen_diensten():
+    return [s for s in rows(opn("/api/core/service/search").json()) if re.search(r"zenarmor|sensei|eastpect", json.dumps(s), re.I)]
+
 def t_zen_svc():
     if not _zen_aan(): return OFF, "Zenarmor staat uit (ZEN_AAN=0): niet nagekeken", ""
-    L = rows(opn("/api/core/service/search").json())
-    z = [s for s in L if re.search(r"zenarmor|sensei|eastpect", json.dumps(s), re.I)]
-    if not z: return WARN, "geen Zenarmor-dienst in de lijst", ""
+    z = _zen_diensten()
+    if not z: return ZEN_WEG
     down = [str(s.get("id") or s.get("name")) for s in z if not int(float(s.get("running") or 0))]
     return (ERR, "draait niet: " + ", ".join(down), "Zenarmor → Dashboard: engine starten.") if down else (OK, f"{len(z)} Zenarmor-dienst(en) actief", "")
 
@@ -155,6 +184,7 @@ def t_zen_push():
     if not _zen_aan(): return OFF, "Zenarmor staat uit (ZEN_AAN=0): niet nagekeken", ""
     import ext5
     ps = ext5.pushes(48)
+    if not ps and not _zen_diensten(): return ZEN_WEG
     if not ps: return ERR, "nog nooit (of >48 u) een Zenarmor-push ontvangen", "Op de firewall: python3 /usr/local/sbin/zen_push.py en de cron-taak controleren."
     last = max(t for t, _ in ps); age = time.time() - last; p = max(ps, key=lambda x: x[0])[1]
     n = sum((p.get("meta") or {}).get("rows", {}).values()) if isinstance((p.get("meta") or {}).get("rows"), dict) else "?"
@@ -165,6 +195,7 @@ def t_zen_x():
     if not _zen_aan(): return OFF, "Zenarmor staat uit (ZEN_AAN=0): niet nagekeken", ""
     import ext5
     ps = ext5.pushes(2)
+    if not ps and not _zen_diensten(): return ZEN_WEG
     if not ps: return WARN, "geen recente push om te controleren", ""
     x = max(ps, key=lambda t: t[0])[1].get("x")
     if not isinstance(x, dict): return OFF, "push bevat nog geen extra's (zen_extra.py niet actief)", "Op de firewall: sh zen_extra_install.sh"
@@ -192,6 +223,10 @@ GPU_HOST = "Op de Proxmox-host: nvidia-smi en dmesg -T | grep -iE 'xid|nvrm'; he
 def t_gpu():
     # ext55: nvidia-smi kan na een GPU-fout blijven hangen (ook voorbij een subprocess-timeout): in een daemonthread, hoogstens 5 s;
     # "geen nvidia-smi" is iets anders dan "geen GPU", en "No devices were found" is een nette fout (vroeger een IndexError)
+    if not ollama_lokaal():
+        return NVT, "Ollama draait op een andere machine", ""
+    if not shutil.which("nvidia-smi") and not os.path.exists("/proc/driver/nvidia"):
+        return NVT, "geen NVIDIA-kaart gevonden: een lokaal model rekent dan op de processor of een andere kaart", ""
     if not shutil.which("nvidia-smi"):
         return ERR, "geen nvidia-smi gevonden (de NVIDIA-driver is niet geïnstalleerd of niet in het PATH)", "De NVIDIA-driver (met nvidia-smi) installeren."
     uit = {}
@@ -223,8 +258,9 @@ def t_ai_speed():
 
 # ---------- analyse ----------
 def t_units():
+    if not shutil.which("systemctl"): return NVT, "geen systemd op deze machine", ""
     out, bad = [], []
-    for u in ("aiverslag-run.timer", "aiverslag-web.service", "ollama.service", "nginx.service"):
+    for u in ("aiverslag-run.timer", "aiverslag-web.service") + (("ollama.service",) if ollama_lokaal() else ()) + ("nginx.service",):
         s = sh(["systemctl", "is-active", u]) or "?"
         out.append(f"{u.split('.')[0]}: {s}")
         if s != "active" and not (u == "nginx.service" and s == "inactive"): bad.append(u)
@@ -241,6 +277,8 @@ def t_lastrun():
         try: tij = json.loads(collect.getmeta(c, "tijden") or "{}")
         except Exception: tij = {}
     finally: c.close()
+    if not last and not (E("OPN_KEY") and E("OPN_SECRET")): return OFF, "nog geen analyse: eerst OPNsense koppelen", ""
+    if not last and (nieuw() or running): return LATER, "nog geen analyse: de eerste komt na het volgende volle uur, of start ze met 'Nu analyseren'", ""
     if not last: return ERR, "nog nooit een geslaagde analyse", "journalctl -u aiverslag-run.service -n 50"
     age = time.time() - last; dur = (tij.get("fasen") or {}).get("totaal")
     st = OK if age < 5400 else WARN if age < 3 * 3600 else ERR
@@ -445,7 +483,7 @@ def run(ai=False):
         return {"groep": g, "naam": n, "status": st, "detail": det, "tip": tip, "ms": int((time.time() - t0) * 1000)}
     with cf.ThreadPoolExecutor(8) as ex:
         res = list(ex.map(one, L))
-    cnt = {s: sum(1 for r in res if r["status"] == s) for s in (OK, WARN, ERR, OFF)}
+    cnt = {s: sum(1 for r in res if r["status"] == s) for s in (OK, WARN, ERR, OFF, NVT, LATER)}
     return {"ts": int(time.time()), "aantal": cnt, "checks": res}
 
 

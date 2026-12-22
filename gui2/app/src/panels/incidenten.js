@@ -51,7 +51,7 @@ export default async function incidenten(params, ctx) {
     const pts = zicht.map(i => ({ e: i.ernst || 0, v: i.vertrouwen || 0, t: i.titel, href: '#incident/' + i.id, r: i.status === 'open' ? 7 : 5,
       col: i.status === 'open' ? ((i.prio || 0) >= 5.6 ? 'var(--err)' : (i.prio || 0) >= 2.5 ? 'var(--mid)' : 'var(--c1)') : 'var(--dim)' }));
     scatBody.replaceChildren(pts.length ? scatter(pts, { w: 420, h: 250, label: 'incidenten: ernst tegenover vertrouwen' }) : empty('Geen incidenten in deze periode.'),
-      h('.muted', { style: { fontSize: '11px', marginTop: '6px' } }, 'Prioriteit = ernst × vertrouwen ÷ 10. Rood vlak = ernstig én bewezen (ernst ≥ 8, vertrouwen ≥ 7). Klik een punt om het incident te openen.'));
+      h('.muted', { style: { fontSize: 'max(11px,var(--klein))', marginTop: '6px' } }, 'Prioriteit = ernst × vertrouwen ÷ 10. Rood vlak = ernstig én bewezen (ernst ≥ 8, vertrouwen ≥ 7). Klik een punt om het incident te openen.'));
     keten.replaceChildren(open.length ? h('div', open.slice(0, 12).map(i => h('a.keten-rij', { href: '#incident/' + i.id },
       h('.ih', h('b', rich(i.titel)), statusTag(i.status, i.label), h('span.muted', dagTijd(i.laatst))), fasen(i.fasen, true)))) : empty('Niets open.'));
   }

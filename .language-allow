@@ -1,0 +1,11 @@
+# Exceptions for the language check: values you type literally in a setting or an API field.
+# English sentences that quote such a value (roles, modes, field names)
+^gui2/app/src/taal/en\.json:\d+:.*\brole 'beheer'
+^gui2/app/src/taal/en\.json:\d+:give exactly one of: aan, eigen, eigen_weg$
+^gui2/app/src/taal/en\.json:\d+:result: choose from ok, mislukt$
+^gui2/app/src/taal/en\.json:\d+:mode: proef, aan or uit \(trial, on or off\)$
+^gui2/app/src/taal/en\.json:\d+:give a type \(poort,
+# The rendered Settings screen: allowed values and defaults of a setting (the list of AI roles, auto/on/off)
+^instellingen\.txt:\d+:(default: )?[a-z-]+((,| · )[a-z-]+)+$
+# The rendered Knowledge screen: the regular expression of a built-in rule, which matches Dutch and English log text
+^kennis\.txt:\d+:pattern:

@@ -56,7 +56,7 @@ export default async function crashPaneel() {
 
   function foutRij(f) {
     const [bn, bc] = BRON[f.bron] || [f.bron, ''];
-    const pre = nietVertalen(h('pre', { style: { whiteSpace: 'pre-wrap', fontSize: '11.5px', maxHeight: '320px', overflow: 'auto', margin: '6px 0' } }, f.tb || f.tekst));
+    const pre = nietVertalen(h('pre', { style: { whiteSpace: 'pre-wrap', fontSize: 'max(11.5px,var(--klein))', maxHeight: '320px', overflow: 'auto', margin: '6px 0' } }, f.tb || f.tekst));
     return h('details', { style: { borderTop: '1px solid var(--line)', padding: '6px 0' } },
       h('summary', { style: { cursor: 'pointer' } }, tag(bn, bc), ' ', h('b', f.soort), ': ', nietVertalen(h('span', String(f.tekst || '').slice(0, 160))),
         ' ', h('span.muted', `· ${f.n}× · laatst ${rel(f.laatst)}`)),

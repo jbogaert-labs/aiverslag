@@ -525,6 +525,15 @@ def wan_besluit(r):
     return True, ""
 
 
+def wan_tip(r):
+    """Bij een weigering: waarom een bezoeker van thuis hier toch als buiten telt (het adres zelf staat in de zelftest, niet in het antwoord)."""
+    if onbekende_proxy(r):
+        return "Dit verzoek kwam via een proxy die niet in WEB_PROXY_IPS staat (/etc/aiverslag.env): zet het adres van de proxy daar, dan telt het adres van de bezoeker."
+    if proxy_zonder_klant(r):
+        return "De proxy in WEB_PROXY_IPS geeft het adres van de bezoeker niet door: laat hem X-Forwarded-For meesturen."
+    return ""
+
+
 def herkomst(r):
     delen = []
     cf = (r.headers.get("cf-connecting-ip") or "").strip()
@@ -752,7 +761,8 @@ def installeer(app, versie=None):
                           f"{herkomst(request) or 'geen app'}); WEB_WAN={wan_modus()}", file=sys.stderr, flush=True)
             try:
                 from . import taal
-                waarom = taal.voor(request, waarom)
+                tip = wan_tip(request)
+                waarom = taal.voor(request, waarom) + (". " + taal.voor(request, tip) if tip else "")
             except Exception:
                 pass
             resp = JSONResponse({"detail": waarom, "wan": True}, status_code=403, headers=headers(request))

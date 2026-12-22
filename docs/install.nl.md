@@ -3,7 +3,7 @@
 *[English](install.md)*
 
 Deze handleiding installeert AI-verslag op een verse Debian 12/13- of Ubuntu 24.04-machine (VM of LXC-container) naast je
-OPNsense-firewall. Dat duurt ongeveer 20 minuten, plus de tijd om een model te downloaden. Voer elk commando uit als root.
+OPNsense-firewall. Dat duurt enkele minuten, plus de tijd om een model te downloaden. Voer elk commando uit als root.
 
 ## Snelle installatie (één regel)
 
@@ -11,22 +11,24 @@ OPNsense-firewall. Dat duurt ongeveer 20 minuten, plus de tijd om een model te d
 curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash
 ```
 
+Op een kale Debian: eerst `apt install curl`; als root laat je `sudo` weg in de commando's hieronder.
+
 Het script ([`docs/install.sh`](install.sh)) toont deze machine naast de vereisten en vraagt bij een nieuwe installatie:
 
 - de taal van meldingen en AI-verslagen (`en` of `nl`; de schermtaal kies je per browser);
 - een DNS-naam waarmee je het opent (komt in `WEB_HOSTS` en in het certificaat);
 - nginx met HTTPS (poort 80 en 443 moeten vrij zijn), of alleen `127.0.0.1:8088` voor je eigen reverse proxy;
-- een weblogin (standaard: **geen** — iedereen die de server in je netwerk bereikt, kan het openen; voeg later `WEB_USER` /
-  `WEB_PASS` toe in `/etc/aiverslag.env`);
+- een weblogin (standaard: **ja** — gebruiker `admin` met een willekeurig wachtwoord in `/root/aiverslag-login.txt`; antwoord `n`
+  om dat over te slaan, dan kan iedereen die de server in je netwerk bereikt het openen);
 - Ollama op deze machine, of het adres van een Ollama-server in je netwerk;
 - het OPNsense-adres, de API-key en het secret (het secret wordt niet getoond terwijl je typt).
 
-Met Enter sla je elke vraag over. Daarna haalt het `aiverslag_install.sh` van de laatste vrijgave met de sha256 binnen,
+Met Enter kies je de standaard van een vraag, of sla je ze over. Daarna haalt het `aiverslag_install.sh` van de laatste vrijgave met de sha256 binnen,
 controleert die, bewaart een kopie in `/root/aiverslag-installer/` en voert hem uit. Hetzelfde commando opnieuw werkt bij.
 
 Opties na `bash -s --`: `--stand` (tonen, niets veranderen), `--controle` (instellingen nakijken), `--terug` (laatste update
 ongedaan maken), `--forceer`, `--snel`, `--host=naam`, `--login` (een weblogin maken), `--yes` (geen vragen).
-Omgevingsvariabelen: `AIVERSLAG_VERSION=v1.8.4` (een vaste vrijgave), `AIV_TAAL`, `AIV_LOGIN`, `AIV_NGINX`, `AIV_OLLAMA`,
+Omgevingsvariabelen: `AIVERSLAG_VERSION` (de tag van een vaste vrijgave in plaats van de laatste), `AIV_TAAL`, `AIV_LOGIN`, `AIV_NGINX`, `AIV_OLLAMA`,
 `OLLAMA`, `OPN_URL`, `OPN_KEY`, `OPN_SECRET`, `NONINTERACTIVE=1`, `AIV_SKIP_CHECKS=1`. Bijvoorbeeld zonder vragen:
 
 ```bash
@@ -39,9 +41,8 @@ Elke vrijgave heeft een installer, `aiverslag_install.sh`, met de sha256 ernaast
 niets (geen oudere code, geen adressen uit iemands netwerk).
 
 ```bash
-V=v1.8.4                                                   # de vrijgave die je wilt, zie de pagina Releases
-curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh
-curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/download/$V/aiverslag_install.sh.sha256
+curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/latest/download/aiverslag_install.sh
+curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/latest/download/aiverslag_install.sh.sha256
 sha256sum -c aiverslag_install.sh.sha256
 sudo bash aiverslag_install.sh --stand                     # toont wat hij zal doen, verandert niets
 sudo bash aiverslag_install.sh                             # installeert: pakketten, code, dienstgebruiker, units, HTTPS
@@ -97,7 +98,7 @@ mkdir -p /opt/aiverslag/backups/nieuw && chmod 700 /opt/aiverslag/backups     # 
 cd /opt/aiverslag && venv/bin/python -m kern.installatie verhuis /opt/aiverslag /var/lib/aiverslag /etc/aiverslag.env /opt/aiverslag/backups/nieuw
 chown -R aiverslag:aiverslag /var/lib/aiverslag
 chown root:aiverslag /etc/aiverslag.env && chmod 640 /etc/aiverslag.env
-nano /etc/aiverslag.env                                  # minstens OPN_URL, OPN_KEY, OPN_SECRET
+nano /etc/aiverslag.env                                  # minstens OPN_URL, OPN_KEY, OPN_SECRET; WEB_USER en WEB_PASS voor een weblogin
 cd /opt/aiverslag && venv/bin/python -m kern.instellingen --controle --env /etc/aiverslag.env
 ```
 
@@ -139,11 +140,13 @@ zodat browsers de header niet dubbel krijgen.
 Achter een reverse proxy: lees ook [Reverse proxy en toegang van buitenaf](reverse-proxy.md) en zet de proxy in `WEB_PROXY_IPS`.
 
 `https_setup.sh` maakt een lokale CA en een servercertificaat. Installeer `https://<adres>/aiverslag-ca.crt` één keer op elk
-toestel om de browserwaarschuwing kwijt te raken (nodig voor pushmeldingen op telefoons).
+toestel om de browserwaarschuwing kwijt te raken (nodig voor pushmeldingen op telefoons). `http://<adres>/` stuurt door naar HTTPS en
+biedt het certificaat ook aan, op `http://<adres>/aiverslag-ca.crt`. Een installatie van vóór deze doorverwijzing krijgt ze door
+`https_setup.sh` opnieuw te draaien; de CA blijft dezelfde.
 
 ## 7. Eerste run
 
-Open `https://<adres>/`; het *Stappenplan* (🗺️) toont wat ingesteld is en wat nog ontbreekt. Start een eerste analyse met
+Open `https://<adres>/`; de *Zelftest* (🩺) toont wat werkt en wat nog ontbreekt. Start een eerste analyse met
 *Nu analyseren*. Het eerste uurverslag verschijnt na het volgende volle uur.
 
 ## Taal
@@ -156,5 +159,24 @@ Nederlands is. Logregels in het journal blijven Nederlands.
 ## Bijwerken en verwijderen
 
 - Bijwerken: *Over & updates › Controleren op updates › Nu bijwerken*, of `sudo bash aiverslag_install.sh` uit een vrijgave.
-- Verwijderen: `systemctl disable --now 'aiverslag-*'`, wis `/etc/systemd/system/aiverslag-*`, `/opt/aiverslag`,
-  `/var/lib/aiverslag`, `/etc/aiverslag.env` en de nginx-site.
+- Verwijderen, met alle gegevens en de lokale back-ups (het toont de lijst en vraagt eerst bevestiging):
+
+  ```bash
+  curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash -s -- --uninstall
+  ```
+
+  Of `sudo bash aiverslag_install.sh --uninstall` met de installer van een vrijgave. `--keep-data` houdt de gegevens, de back-ups,
+  de instellingen en de certificaten; een latere installatie neemt ze weer op. Met de hand is het hetzelfde als:
+
+  ```bash
+  systemctl stop 'aiverslag-*'
+  systemctl disable $(systemctl list-unit-files 'aiverslag-*' --no-legend | awk '{print $1}')
+  rm -rf /etc/systemd/system/aiverslag-* /opt/aiverslag /var/lib/aiverslag /var/log/aiverslag \
+         /etc/aiverslag.env /etc/ssl/aiverslag /root/aiverslag-ca.crt /root/aiverslag-login.txt \
+         /root/aiverslag-installer /var/lib/systemd/timers/stamp-aiverslag-* \
+         /etc/nginx/sites-enabled/aiverslag /etc/nginx/sites-available/aiverslag
+  userdel aiverslag
+  systemctl daemon-reload && systemctl reload nginx
+  ```
+
+  Verwijder ook de CA van AI-verslag van de toestellen waarop je ze installeerde. nginx, Python en Ollama blijven staan.

@@ -58,7 +58,7 @@ export default async function patronen(params, ctx) {
           h('.g', h('b', x.naam || x.dev), h('span', `${getal(x.n)} opvragingen · ${getal(x.nieuw)} nieuwe domeinen · ${getal(x.nx)} NXDOMAIN · ${getal(x.blok)} geblokkeerd`)), h('span.num', { class: pct > 25 ? 'err' : 'muted' }, getal(pct, 0) + '% NX')); })) : empty('Nog geen gegevens.'), { cls: 's5' }),
         card('🔝 meest opgevraagd (24 u)', table([{ k: 'dom', l: 'Domein', f: r => rich(r.dom) }, { k: 'n', l: 'Opvragingen', r: true, f: r => getal(r.n) }, { k: 'devs', l: 'Toestellen', r: true },
           { k: 'nx', l: 'NX / blok', r: true, f: r => h('span', r.nx ? getal(r.nx) + ' NX ' : '', r.blok ? tag(getal(r.blok) + ' geblokkeerd', 'mid') : null) }], DNS.top || [], { sort: 'n', label: 'meest opgevraagd', leeg: 'Nog geen gegevens.', min: '480px' }), { cls: 's12' })),
-      h('p.dim', { style: { fontSize: '11px', marginTop: '10px' } }, `DNS-log: ${b.ok ? 'werkt' : 'fout'} · laatst ${rel(b.laatst_ok || b.ts)}` + (b.laatste?.rijen != null ? ` · ${getal(b.laatste.rijen)} regels in de laatste lezing` : '') + (b.totaal != null ? ` · ${getal(b.totaal)} in totaal` : ''),
+      h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', marginTop: '10px' } }, `DNS-log: ${b.ok ? 'werkt' : 'fout'} · laatst ${rel(b.laatst_ok || b.ts)}` + (b.laatste?.rijen != null ? ` · ${getal(b.laatste.rijen)} regels in de laatste lezing` : '') + (b.totaal != null ? ` · ${getal(b.totaal)} in totaal` : ''),
         b.waarschuwing ? h('span.mid', ' · ' + b.waarschuwing) : null));
   }
 
@@ -79,7 +79,7 @@ export default async function patronen(params, ctx) {
         h('div', { style: { padding: '4px 0 10px 4px' } }, h('p', { style: { margin: '0 0 6px', fontSize: '12.5px' } }, rich(v.waarom)),
           (v.hoe || []).length ? h('ol.steps', v.hoe.map(s => h('li', rich(s)))) : null,
           (v.toestellen || []).length ? h('.row', { style: { marginTop: '6px' } }, h('span.muted', 'Toestellen:'), v.toestellen.map(x => tag(x))) : null,
-          v.bron ? h('p.dim', { style: { margin: '6px 0', fontSize: '11px' } }, 'Gebaseerd op: ' + v.bron) : null,
+          v.bron ? h('p.dim', { style: { margin: '6px 0', fontSize: 'max(11px,var(--klein))' } }, 'Gebaseerd op: ' + v.bron) : null,
           h('button.mini', { type: 'button', onclick: async () => { try { await post('/api/inzicht/beleid/negeer', { id: v.id }); toast('Voorstel verborgen', 'ok'); her(); } catch (e) { toast(e.message, 'err'); } } }, 'Niet nodig — verbergen')))) : empty('Geen voorstellen: je regels sluiten mooi aan bij het verkeer.')), { cls: 's12' });
   }
 

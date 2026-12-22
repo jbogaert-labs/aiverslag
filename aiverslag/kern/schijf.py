@@ -134,7 +134,7 @@ def _stuur(m):
     try:
         from . import bewaking
         if bewaking.kanalen():
-            bewaking._stuur(m["titel"], m["tekst"], m["prio"], link="#stappenplan")
+            bewaking._stuur(m["titel"], m["tekst"], m["prio"], link="#taakbeheer")
     except Exception as ex:
         log("melding:", repr(ex)[:200])
     try:

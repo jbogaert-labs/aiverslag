@@ -146,7 +146,7 @@ def install(mod):
 
 def t_small():
     if not SMALL: return "niet ingesteld", "MODEL_KLEIN is leeg: alles draait op het grote model", ""
-    if not available(): return "fout", f"{SMALL} is niet geïnstalleerd in Ollama", f"ollama pull {SMALL}"
+    if not available(): return "let op", f"{SMALL} is niet geïnstalleerd in Ollama: het grote model doet ook het kleine werk", f"ollama pull {SMALL}"
     try:
         c = C.db()
         try: m = (json.loads(C.getmeta(c, "tijden") or "{}").get("modellen") or {}).get("per_fase") or {}

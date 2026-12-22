@@ -14,12 +14,12 @@ export const GROEPEN = [
     ['wijzigingen', '📜', 'Wijzigingen'], ['meldingen', '🔔', 'Meldingen'], ['meldbeleid', '🚦', 'Meldingsbeleid']]],
   ['AI', [['chat', '💬', 'Chat'], ['analist', '🧪', 'AI-analist'], ['controle', '⚖️', 'AI-controle'], ['labels', '🎯', 'Labelsprint'], ['kennis', '📚', 'Kennis'], ['voorstellen', '🧭', 'Voorstellen']]],
   ['Systeem', [['taakbeheer', '📊', 'Taakbeheer'], ['zelftest', '🩺', 'Zelftest'], ['systeem', '⚙️', 'Systeem'], ['instellingen', '🎛️', 'Instellingen'], ['updates', '🔄', 'Updates'],
-    ['crash', '🐞', 'Crashrapporten'], ['app', '📱', 'App koppelen'], ['export', '📦', 'Export'], ['backup', '💾', 'Back-up'], ['stappenplan', '🗺️', 'Stappenplan'],
+    ['crash', '🐞', 'Crashrapporten'], ['app', '📱', 'App koppelen'], ['export', '📦', 'Export'], ['backup', '💾', 'Back-up'],
     ['over', 'ℹ️', 'Over & updates']]],
 ];
 /** Paneel → categorie (ook de detailpanelen incident en toestel, die bij hun lijst horen). */
 export const GROEP_VAN = Object.fromEntries(GROEPEN.flatMap(([g, l]) => l.map(([id]) => [id, g])));
-GROEP_VAN.incident = 'Overzicht'; GROEP_VAN.toestel = 'Analyse';
+GROEP_VAN.incident = 'Overzicht'; GROEP_VAN.toestel = 'Analyse'; GROEP_VAN.stappenplan = 'Systeem';   // de bouwlijst staat niet in het menu; #stappenplan werkt nog
 export const GEPLAND = new Set();
 export const ONDER = [['soc', '🛰️', 'SOC'], ['verslag', '📋', 'Verslag'], ['incidenten', '🚨', 'Incident'], ['toestellen', '🖥️', 'Toestel'], ['meer', '☰', 'Meer']];
 
@@ -64,5 +64,5 @@ export const ALIAS = { overzicht: 'soc', start: 'soc', home: 'soc', blokkades: '
 
 export function naamVan(id) {
   for (const [, links] of GROEPEN) for (const [i, ic, lab] of links) if (i === id) return { icoon: ic, naam: paneelNaam(lab) };
-  return id === 'incident' ? { icoon: '🚨', naam: paneelNaam('Incident') } : id === 'toestel' ? { icoon: '🖥️', naam: paneelNaam('Toestel') } : { icoon: '•', naam: id };
+  return id === 'incident' ? { icoon: '🚨', naam: paneelNaam('Incident') } : id === 'toestel' ? { icoon: '🖥️', naam: paneelNaam('Toestel') } : id === 'stappenplan' ? { icoon: '🗺️', naam: paneelNaam('Stappenplan') } : { icoon: '•', naam: id };
 }

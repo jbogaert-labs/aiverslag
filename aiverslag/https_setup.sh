@@ -11,6 +11,9 @@ UPSTREAM="${UPSTREAM:-127.0.0.1:8088}"          # uvicorn
 HSTS='add_header Strict-Transport-Security "max-age=31536000" always;'
 [ "${AIV_HSTS:-1}" = 0 ] && HSTS='# HSTS: gezet door de reverse proxy ervoor (AIV_HSTS=0)'
 D=/etc/ssl/aiverslag
+# taal van de uitvoer: AIV_TAAL uit de omgeving of uit /etc/aiverslag.env (en of nl)
+TAAL="${AIV_TAAL:-$(sed -n 's/^AIV_TAAL=//p' "${AIV_ENV:-/etc/aiverslag.env}" 2>/dev/null | tail -1 | tr -d "\"' ")}"
+T() { if [ "$TAAL" = en ]; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }        # T "Nederlands" "English"
 
 apt-get install -y nginx openssl >/dev/null
 mkdir -p $D && cd $D
@@ -28,8 +31,10 @@ if [ ! -f ca.key ]; then
   openssl req -x509 -newkey rsa:4096 -sha256 -days 3650 -nodes -keyout ca.key -out ca.crt \
     -subj "/O=AI-verslag/CN=AI-verslag lokale CA" \
     -addext "basicConstraints=critical,CA:TRUE,pathlen:0" -addext "keyUsage=critical,keyCertSign,cRLSign" \
-    -addext "nameConstraints=critical,$NC"
-  echo ">>> nieuwe CA gemaakt (alleen geldig voor: privé-adressen, localhost, $(hostname)${NAME:+, $NAME}${AIV_CA_DOMEINEN:+, $AIV_CA_DOMEINEN})"
+    -addext "nameConstraints=critical,$NC" 2>"$D/openssl.log" || { cat "$D/openssl.log" >&2; exit 1; }
+  rm -f "$D/openssl.log"
+  EIGEN="localhost, $(hostname)${NAME:+, $NAME}${AIV_CA_DOMEINEN:+, $AIV_CA_DOMEINEN}"
+  T ">>> nieuwe CA gemaakt (alleen geldig voor: privé-adressen, $EIGEN)" ">>> new CA created (only valid for: private addresses, $EIGEN)"
 fi
 
 # 2. servercertificaat, ondertekend door de CA
@@ -50,11 +55,16 @@ cp ca.crt /root/aiverslag-ca.crt
 PORT=443
 if ss -ltnp | grep -E ':443 ' | grep -vq nginx; then PORT=8443; fi
 
+# http → https op poort 80, tenzij een ander programma die poort gebruikt; IPv6 alleen als de kernel het heeft
+HTTP80=1
+if ss -ltnp | grep -E ':80 ' | grep -vq nginx; then HTTP80=0; fi
+V6() { [ ! -e /proc/net/if_inet6 ] || printf '\n    listen [::]:%s;' "$1"; }
+DOEL="https://\$host"; [ "$PORT" = 443 ] || DOEL="https://\$host:$PORT"
+
 # 4. nginx
 cat > /etc/nginx/sites-available/aiverslag <<EOF
 server {
-    listen $PORT ssl;
-    listen [::]:$PORT ssl;
+    listen $PORT ssl;$(V6 "$PORT ssl")
     server_name $IP $NAME $(hostname) localhost;
 
     ssl_certificate     $D/fullchain.crt;
@@ -81,6 +91,18 @@ server {
     }
 }
 EOF
+if [ "$HTTP80" = 1 ]; then
+  cat >> /etc/nginx/sites-available/aiverslag <<EOF
+
+# http://… stuurt door naar https; het CA-certificaat is hier ook te halen (een telefoon krijgt dan geen waarschuwing)
+server {
+    listen 80;$(V6 80)
+    server_name $IP $NAME $(hostname) localhost;
+    location = /aiverslag-ca.crt { alias $D/ca.crt; default_type application/x-x509-ca-cert; }
+    location / { return 301 $DOEL\$request_uri; }
+}
+EOF
+fi
 ln -sf /etc/nginx/sites-available/aiverslag /etc/nginx/sites-enabled/aiverslag
 nginx -t
 systemctl enable --now nginx >/dev/null 2>&1 || true
@@ -88,7 +110,9 @@ systemctl reload nginx
 
 echo
 echo "================================================================"
-echo " Klaar:  https://$IP$( [ $PORT = 443 ] || echo :$PORT )/"
-echo " CA-certificaat: /root/aiverslag-ca.crt  (ook via https://$IP:$PORT/aiverslag-ca.crt)"
+ADRES="https://$IP$( [ $PORT = 443 ] || echo :$PORT )"
+CAURL="$ADRES/aiverslag-ca.crt"; [ "$HTTP80" = 0 ] || CAURL="http://$IP/aiverslag-ca.crt"
+T " Klaar:  $ADRES/" " Done:  $ADRES/"
+T " CA-certificaat: /root/aiverslag-ca.crt  (ook via $CAURL)" " CA certificate: /root/aiverslag-ca.crt  (also at $CAURL)"
 openssl x509 -in server.crt -noout -subject -enddate -ext subjectAltName | sed 's/^/ /'
 echo "================================================================"

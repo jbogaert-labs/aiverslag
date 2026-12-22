@@ -1,9 +1,11 @@
 // core/fx.js — effecten van de terminal-identiteit: sterrenveld (0/1-glyphs, verbindingslijnen, muisafstoting), bliksem bij
-// blokkeren/fixen, vuur + oranje flits bij Clear all, blauwe vonken bij ✓, flits en schudden. Pauzeert bij een verborgen tabblad,
+// blokkeren/fixen, vuur + oranje flits bij Clear all, blauwe vonken bij ✓, flits en schudden. Pauzeert bij een verborgen tabblad en na 30 s zonder invoer,
 // staat uit bij prefers-reduced-motion of als de gebruiker effecten uitzet. Kleur volgt het thema (--fx-rgb).
 import { effectenAan } from './prefs.js';
 
 let bg, top, fl, c, t, W = 0, H = 0, P = [], bolts = [], vuur = [], ringen = [], raf = 0, lus = false, aan = false, rgb = '220,220,220';
+let laatst = 0;                       // tijdstip van de laatste invoer: na 30 s zonder staat het sterrenveld stil
+const RUST_MS = 30000;
 const muis = { x: -1e4, y: -1e4 };
 
 function kleur() { rgb = getComputedStyle(document.documentElement).getPropertyValue('--fx-rgb').trim() || '220,220,220'; }
@@ -18,8 +20,7 @@ function maat() {
 }
 
 function net() {
-  if (!aan) { raf = 0; return; }
-  if (document.hidden) { raf = requestAnimationFrame(net); return; }
+  if (!aan || document.hidden || performance.now() - laatst > RUST_MS) { raf = 0; return; }
   c.clearRect(0, 0, W, H);
   for (const p of P) {
     p.x += p.vx; p.y += p.vy;
@@ -112,11 +113,19 @@ export function alarmFlits() {
   flits('rgba(229,139,139,.18)');
 }
 
+/** Er is invoer: het sterrenveld (weer) laten bewegen. */
+function wakker() {
+  laatst = performance.now();
+  if (aan && !raf) raf = requestAnimationFrame(net);
+}
+
 export function start() {
   bg = document.getElementById('bg'); top = document.getElementById('top'); fl = document.getElementById('flash');
   c = bg.getContext('2d'); t = top.getContext('2d');
   addEventListener('resize', () => { if (aan) maat(); });
-  addEventListener('pointermove', e => { muis.x = e.clientX; muis.y = e.clientY; }, { passive: true });
+  addEventListener('pointermove', e => { muis.x = e.clientX; muis.y = e.clientY; wakker(); }, { passive: true });
+  for (const n of ['pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(n, wakker, { passive: true });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wakker(); });
   ververs();
 }
 /** Opnieuw nagaan of effecten aan moeten (voorkeur, reduced motion) en de kleur van het thema nemen. */
@@ -124,6 +133,6 @@ export function ververs() {
   kleur();
   const moet = effectenAan();
   bg.style.display = top.style.display = moet ? '' : 'none';
-  if (moet && !aan) { aan = true; maat(); if (!raf) raf = requestAnimationFrame(net); }
+  if (moet && !aan) { aan = true; maat(); wakker(); }
   else if (!moet && aan) { aan = false; cancelAnimationFrame(raf); raf = 0; c.clearRect(0, 0, W, H); }
 }

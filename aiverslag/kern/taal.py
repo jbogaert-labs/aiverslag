@@ -83,12 +83,16 @@ def _laad():
             staart = len(delen) >= 3 and delen[-1] == "" and delen[-3].endswith(": ") and delen[0] != "" and \
                 sum(1 for c in delen[0] if c.isalpha()) >= 6
             pat.append((re.compile(bron + "$", re.S), en, volg, stuk, letters, staart))
+        pat.sort(key=lambda p: -p[4])                         # het meest bepaalde patroon eerst ('laatste ronde {0} ok' voor 'laatste ronde {0}')
         stukken = sorted((k for k in exact if len(k) <= 120 and (len(k) >= 5 or " " in k) and re.search(r"[^\W\d_]{3}", k)),
                          key=len, reverse=True)
         _CAT.update(pad=pad, mtime=mt, exact=exact, pat=pat,
                     stuk=re.compile(r"(?<![\w])(" + "|".join(map(_esc, stukken)) + r")(?![\w])", re.I) if stukken else None,
                     stuk_en={k.lower(): exact[k] for k in stukken}, al_en=set(exact.values()))
     return _CAT
+
+
+NAAM = re.compile(r"\S*(?:[._/@]|\d)\S*")      # domeinen, paden, adressen en namen met een cijfer: geen woorden van een zin
 
 
 def _letters(s):
@@ -112,12 +116,12 @@ def vt(tekst, diep=0):
             if stuk and stuk not in kern_:
                 continue
             r = rx.match(kern_)
-            if not r or sum(_letters(x) for x in (r.groups()[:-1] if staart else r.groups())) > letters:
+            if not r or letters < 20 and sum(_letters(NAAM.sub("", x)) for x in (r.groups()[:-1] if staart else r.groups())) > letters:
                 continue
             en = re.sub(r"\{(\d+)\}", lambda x: vt(r.group(volg.index(int(x.group(1))) + 1), diep + 1)
                         if int(x.group(1)) in volg else x.group(0), pen)
             break
-    if en is None and c["stuk"] is not None and len(kern_) <= 120:
+    if en is None and c["stuk"] is not None and len(kern_) <= 120 and " · " not in kern_:     # losse delen: _opgesplitst
         gedekt = [0]
 
         def vervang(w):
@@ -130,7 +134,27 @@ def vt(tekst, diep=0):
         uit = c["stuk"].sub(vervang, kern_)
         if uit != kern_ and gedekt[0] >= _letters(kern_) - 4:
             en = uit
+    if en is None and diep < 4:
+        en = _opgesplitst(kern_, diep, c)
     return tekst if en is None else m.group(1) + en + m.group(3)
+
+
+def _opgesplitst(tekst, diep, c):
+    """Een regel uit losse zinnen of delen ('3 op · laatste ronde 12:07'): elk deel apart, zoals opgesplitst() in core/vertaal.js.
+    Bij een komma of streepje moet minstens de helft van de letters vertaald raken."""
+    rand = re.match(r"^((?:· )?)([\s\S]*?)((?: ·)?)$", tekst)
+    if rand.group(1) or rand.group(3):
+        e = vt(rand.group(2), diep + 1)
+        return None if e == rand.group(2) else rand.group(1) + e + rand.group(3)
+    for s in (None, " · ", " — ", "; ", " | ", ", "):           # None: per zin
+        delen = re.split(r"(?<=[.!?]) (?=[A-ZÀ-Þ])", tekst) if s is None else tekst.split(s)
+        if len(delen) < 2:
+            continue
+        en = [vt(d, diep + 1) for d in delen]
+        gedekt = sum(_letters(d) for d, e in zip(delen, en) if e != d or d.strip() in c["al_en"])
+        if en != delen and (s not in (" — ", ", ") or gedekt * 2 >= _letters(tekst)):
+            return (s or " ").join(en)
+    return None
 
 
 def regels(tekst):
