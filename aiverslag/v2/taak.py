@@ -70,6 +70,7 @@ def _gedaan(c, k):
     if _D["overgeslagen"]:
         return                         # de stap ervoor werd door de deadline overgeslagen: volgende ronde opnieuw
     kern.mset(c, "stap_" + k, kern.nu())
+    c.commit()                         # meteen vastleggen: de volgende stap wacht op het netwerk en mag inzicht.db niet op slot houden
 
 
 def onderhoud(c):
