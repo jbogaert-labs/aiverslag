@@ -1,33 +1,31 @@
 # v2/opn.py — kleine OPNsense-API-client voor Inzicht (states, NDP, interfaces …).
+#  De enige plek die een verbinding met OPNsense opent. Ruwe antwoorden en getypeerde fouten: kern/bronnen/opnsense.py.
 #  Leest met dezelfde sleutel als v1 (OPN_URL / OPN_KEY / OPN_SECRET uit /etc/aiverslag.env); schrijven en firmware: zie maak().
-import requests
+from kern import tls
 
 from . import kern
-
-try:
-    import urllib3
-    urllib3.disable_warnings()
-except Exception:
-    pass
 
 
 class OPN:
     def __init__(self, url, key, secret, verify=False, timeout=30):
         self.url = url.rstrip("/")
         self.timeout = timeout
-        self.s = requests.Session()
+        self.s = tls.Sessie(verify)
         self.s.auth = (key, secret)
-        self.s.verify = verify
         self.s.headers["User-Agent"] = "aiverslag-inzicht/" + kern.APPVERSIE
         self.laatste_fout = ""
 
+    def verzoek(self, methode, pad, body=None, params=None, timeout=None, stream=False):
+        """Eén oproep, het antwoord zoals het is (requests.Response, ook bij een foutcode)."""
+        return self.s.request(methode, self.url + pad, json=body, params=params, timeout=timeout or self.timeout, stream=stream)
+
     def get(self, pad, params=None, timeout=None):
-        r = self.s.get(self.url + pad, params=params, timeout=timeout or self.timeout)
+        r = self.verzoek("GET", pad, params=params, timeout=timeout)
         r.raise_for_status()
         return r.json()
 
     def post(self, pad, data=None, timeout=None):
-        r = self.s.post(self.url + pad, json=data or {}, timeout=timeout or self.timeout)
+        r = self.verzoek("POST", pad, data or {}, timeout=timeout)
         r.raise_for_status()
         return r.json()
 
@@ -66,9 +64,11 @@ class OPN:
 #  schrijven OPN_KEY_RW / OPN_SECRET_RW      (Inzicht-knoppen: aliassen, regels, CrowdSec, Maltrail); v1 (Fix, quarantaine) gebruikt
 #            OPN_WKEY / OPN_WSECRET en valt sinds ext40 terug op OPN_KEY_RW — zet beide op dezelfde schrijfsleutel
 #  firmware  OPN_KEY_FW / OPN_SECRET_FW      (System: Firmware — versie, updates en 's nachts 'pkg audit')
+#  config    OPN_KEY_CONFIG / OPN_SECRET_CONFIG  (config.xml downloaden, configuratiebeheer)
 #  Zonder aparte sleutel valt elk terug op de leessleutel, zoals vroeger (dan moet die alle rechten hebben).
 SOORTEN = {"lezen": [("OPN_KEY", "OPN_SECRET")], "schrijven": [("OPN_KEY_RW", "OPN_SECRET_RW"), ("OPN_KEY", "OPN_SECRET")],
-           "firmware": [("OPN_KEY_FW", "OPN_SECRET_FW"), ("OPN_KEY", "OPN_SECRET")]}
+           "firmware": [("OPN_KEY_FW", "OPN_SECRET_FW"), ("OPN_KEY", "OPN_SECRET")],
+           "config": [("OPN_KEY_CONFIG", "OPN_SECRET_CONFIG"), ("OPN_KEY", "OPN_SECRET")]}
 
 
 def sleutel(soort="lezen"):
@@ -79,14 +79,13 @@ def sleutel(soort="lezen"):
     return None, None, None
 
 
-def maak(soort="lezen"):
+def maak(soort="lezen", auth=None):
+    """De client, of None zonder adres of sleutel. auth = (key, secret) als de aanroeper zijn sleutel zelf kiest (v1-knoppen)."""
     url = kern.E("OPN_URL")
-    key, secret, _ = sleutel(soort)
+    key, secret = auth or sleutel(soort)[:2]
     if not (url and key and secret):
         return None
-    from kern import tls
-    verify = tls.opn()                                  # 1.8.4: een onbestaand CA-pad is een fout, niet stil geen controle
-    return OPN(url, key, secret, verify=verify, timeout=kern.EI("INZ_API_TIMEOUT", 30))
+    return OPN(url, key, secret, verify=tls.opn(), timeout=kern.EI("INZ_API_TIMEOUT", 30))
 
 
 def _int(x):

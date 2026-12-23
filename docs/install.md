@@ -106,6 +106,15 @@ cd /opt/aiverslag && venv/bin/python -m kern.instellingen --controle --env /etc/
 In OPNsense, create the API key under *System › Access › Users* (a dedicated user with read access to the firewall, DNS and
 diagnostics pages is enough to start).
 
+Let LabSentry check the certificate of the firewall, so that nobody in between can read the API key. This shows the fingerprint and
+the line for `/etc/aiverslag.env`; compare the fingerprint with *System › Trust › Certificates* first. It also works with the
+self-signed certificate of OPNsense and with an IP address. After renewing that certificate, set the new fingerprint (the self-test
+shows it).
+
+```bash
+cd /opt/aiverslag && venv/bin/python -m kern.tls https://192.0.2.1        # the address of your firewall
+```
+
 ## 5. systemd units
 
 ```bash

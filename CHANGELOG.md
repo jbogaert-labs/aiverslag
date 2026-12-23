@@ -5,11 +5,21 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Added
+- **Check the certificate of the firewall, also a self-signed one on an IP address.** `INZ_OPN_VERIFY` accepts the SHA-256 fingerprint
+  of the certificate (`sha256:…`). No API key is sent to another certificate. A new installation shows the fingerprint and asks to
+  confirm it; on an existing one nothing changes until you set it, and the self-test shows the line to add. `PVE_VERIFY`, `ZBX_VERIFY`,
+  `INZ_CS_VERIFY` and `INZ_MT_VERIFY` accept a fingerprint too.
+
 ### Changed
 - The thresholds for a port scan, blocked devices and internal scans count per 3 hours, also when the first analysis after a standstill
   catches up on more. One blocked packet per hour for a day is no longer a port scan.
 - The backup now contains every `aiverslag-*` systemd unit with your own changes to it, which units are enabled, and a `WERK_DB` that is
   stored outside the data folder. `herstel.sh` uses the configured `AIV_DATA`, `DB` and `WERK_DB`.
+- All parts reach OPNsense through one client.
+- `INZ_CS_VERIFY` now applies to every connection with the CrowdSec LAPI. Not set, each part keeps doing what it did. It and
+  `INZ_MT_VERIFY` also accept a CA file, and `true`, `ja` or `aan` now turn verification on.
+- The self-test reports an `OPN_URL` with `http://` as an error, and also looks at CrowdSec and Maltrail.
 
 ### Fixed
 - "Marked as normal" for a device or a kind of alert also rejected findings of the AI hunt about other devices: 192.0.2.1 reached
@@ -33,6 +43,9 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
   no longer claims that everything is as before: it says that the databases keep their contents and where the copy is.
 - The weekly restore test reports databases that are missing from the backup. It said "ok" with three of the four missing.
 - A database that cannot be copied consistently now makes the backup fail with its name, instead of saving a possibly damaged copy.
+- `True`, `JA` or `Aan` in a TLS setting was read as the path of a CA file.
+- With `REQUESTS_CA_BUNDLE` set, a connection without verification failed on a self-signed certificate.
+- The curl example of a fix uses the CA file from `INZ_OPN_VERIFY` instead of `-k`.
 
 ## [1.10.0]
 

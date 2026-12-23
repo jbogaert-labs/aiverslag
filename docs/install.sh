@@ -7,7 +7,8 @@
 #   1. shows this machine next to the minimum and recommended requirements (CPU, memory, disk);
 #   2. new install: asks the language (English or Dutch), a DNS name, HTTPS, a web login and Ollama, and checks that
 #      ports 80 and 443 are free for nginx;
-#   3. new install: asks the OPNsense address and API key (Enter skips; you can fill them in later);
+#   3. new install: asks the OPNsense address and API key (Enter skips; you can fill them in later), and at the end whether
+#      the certificate of the firewall is the right one;
 #   4. downloads aiverslag_install.sh of the latest release from GitHub with its sha256 and checks it;
 #   5. runs it: a new install sets up Python, nginx, HTTPS, a service user and the systemd units; an existing install is
 #      updated (backup first, rolled back on any error). /etc/aiverslag.env is never overwritten on an update.
@@ -121,6 +122,34 @@ env_set() {
   printf '%s=%s\n' "$key" "$value" >>"$tmp"
   as_root sh -c "cat '$tmp' > '$ENVF'"
   rm -f "$tmp"
+}
+
+# New install: check the certificate of the firewall from now on, so that nobody in between can read the API key. A home firewall
+# has a self-signed certificate: its fingerprint is pinned after you confirm it. Never set without an answer.
+check_opn_certificate() {
+  local url=$1 value
+  case "$url" in https://*) ;; *) return 0 ;; esac
+  as_root grep -q '^INZ_OPN_VERIFY=' "$ENVF" && return 0
+  # an older release has no such option and prints nothing
+  value=$(as_root env PYTHONSAFEPATH=1 PYTHONPATH="$APP_DIR" "$APP_DIR/venv/bin/python" -m kern.tls --kort "$url" 2>/dev/null) || value=""
+  case "$value" in
+    1) say "The certificate of $url is trusted: it is checked from now on (INZ_OPN_VERIFY=1)." ;;
+    sha256:*)
+      printf '\n  The certificate of %s has this fingerprint (SHA-256):\n\n    %s\n\n' "$url" "${value#sha256:}"
+      printf '  Compare it with OPNsense: System › Trust › Certificates, or the certificate your browser shows.\n\n'
+      if ! has_tty; then
+        printf '  To have it checked, add to %s: INZ_OPN_VERIFY=%s\n' "$ENVF" "$value"
+        return 0
+      fi
+      if ! ask_yes "Is it the same? Then LabSentry only sends the API key to this certificate. [Y/n] " y; then
+        warn "the certificate of the firewall is not checked. The self-test shows how to turn that on (INZ_OPN_VERIFY)."
+        return 0
+      fi
+      ;;
+    *) return 0 ;;
+  esac
+  env_set INZ_OPN_VERIFY "$value"
+  as_root systemctl restart aiverslag-web.service || warn "restarting aiverslag-web failed (journalctl -u aiverslag-web)"
 }
 
 check_system() {
@@ -343,6 +372,7 @@ main() {
       as_root systemctl restart aiverslag-web.service || warn "restarting aiverslag-web failed (journalctl -u aiverslag-web)"
     fi
     [ "$login" = 1 ] || printf '\n  No web login was created. Add one later: sudo bash /opt/aiverslag/weblogin.sh\n'
+    [ -z "$opn_url" ] || check_opn_certificate "$opn_url"
     [ -n "$opn_url" ] || printf '  Fill in OPN_URL, OPN_KEY and OPN_SECRET in %s, then: systemctl restart aiverslag-web\n' "$ENVF"
   fi
   printf '\n  Documentation:  %s\n  Installer kept: %s\n' "$DOCS_URL" "$KEEP_DIR/aiverslag_install.sh"

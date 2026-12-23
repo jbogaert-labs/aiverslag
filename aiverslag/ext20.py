@@ -114,7 +114,7 @@ def pve_fix():
         k = (m.group(1) + "/" + m.group(2)) if m else path.split("?")[0]
         if BAD.get(k, 0) > time.time(): return None
         try:
-            r = requests.get(f"{ext14.PVE_URL}/api2/json{path}", headers={"Authorization": f"PVEAPIToken={ext14.PVE_TOKEN}"}, verify=_tlsv.pve(), timeout=8)
+            r = _tlsv.request(_tlsv.pve(), "GET", f"{ext14.PVE_URL}/api2/json{path}", headers={"Authorization": f"PVEAPIToken={ext14.PVE_TOKEN}"}, timeout=8)
             if r.status_code == 403:
                 BAD[k] = time.time() + 86400; C.ERRORS.append(f"proxmox: token mist rechten voor {k} (1x per dag gemeld)"); return None
             r.raise_for_status(); return r.json().get("data")

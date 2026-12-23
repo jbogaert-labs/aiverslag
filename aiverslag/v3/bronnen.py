@@ -9,14 +9,9 @@ from collections import defaultdict, Counter
 
 import requests
 
+from kern import tls
 from v2 import kern, geo, feeds
 from . import bewijs
-
-try:
-    import urllib3
-    urllib3.disable_warnings()
-except Exception:
-    pass
 
 
 # ---------------------------------------------------------------- hulp
@@ -335,8 +330,7 @@ def fwlog(c, c1, topo, client):
 # ---------------------------------------------------------------- CrowdSec
 def _cs_sessie():
     url = (kern.E("CS_URL") or "").rstrip("/")
-    s = requests.Session()
-    s.verify = kern.E("INZ_CS_VERIFY", "0") == "1"
+    s = tls.Sessie(tls.cs())
     s.headers["User-Agent"] = "aiverslag-inzicht/" + kern.APPVERSIE
     return url, s
 
@@ -697,8 +691,7 @@ def maltrail(c, c1, client, topo=None):
         agg = {}
         for dg in dagen:
             # per dag een eigen sessie: de server onthoudt per sessie één open logbestand (bij een vervolgstuk zou hij de vorige dag lezen)
-            s = requests.Session()
-            s.verify = kern.E("INZ_MT_VERIFY", "0") == "1"
+            s = tls.Sessie(tls.mt())
             s.headers["User-Agent"] = "aiverslag-inzicht/" + kern.APPVERSIE
             _mt_login(s, url, gebruiker, hsh)
             pos = int((cur.get(dg) or {}).get("pos") or 0)

@@ -1,11 +1,11 @@
 import os, sys, re, json, time, sqlite3, hashlib, ipaddress, collections, datetime
 from kern import getal_uit, komma_uit
-from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
-import requests, urllib3
+from kern import tls as _tlsv
+from kern.bronnen import opnsense as _opn  # de ene OPNsense-client
+import requests
 import fixes, llm
 from kern import db as _kdb, cache as _kcache, hooks as _hooks, run as _krun     # ext40 (kern/)
 from kern import aiwachter as _aiw                                                # ext55: de AI-wachter
-urllib3.disable_warnings()
 
 # zonder deze drie start de webdienst toch: het overzicht en de zelftest zeggen wat ontbreekt
 BASE = os.environ.get("OPN_URL", "").rstrip("/")
@@ -81,8 +81,7 @@ def setmeta(c, k, v):
 
 def api(path, body=None):
     try:
-        if body is None: r = requests.get(BASE + path, auth=AUTH, verify=_tlsv.opn(), timeout=30)
-        else: r = requests.post(BASE + path, json=body, auth=AUTH, verify=_tlsv.opn(), timeout=60)
+        r = _opn.verzoek("GET", path, timeout=30) if body is None else _opn.verzoek("POST", path, body, timeout=60)
         r.raise_for_status(); return r.json()
     except Exception as e:
         ERRORS.append(f"{path}: {str(e)[:80]}"); print("API-fout", path, e, file=sys.stderr); return None
@@ -251,9 +250,9 @@ def cs_get(path, params=None):
         return None
     try:
         if "tok" not in _CS or time.time() - _CS.get("ts", 0) > 600:
-            r = requests.post(url + "/v1/watchers/login", json={"machine_id": mid, "password": pw}, timeout=(5, 15))
+            r = _tlsv.request(_tlsv.cs(True), "POST", url + "/v1/watchers/login", json={"machine_id": mid, "password": pw}, timeout=(5, 15))
             r.raise_for_status(); _CS["tok"] = r.json()["token"]; _CS["ts"] = time.time()
-        r = requests.get(url + path, params=params, headers={"Authorization": "Bearer " + _CS["tok"]}, timeout=(5, 30))
+        r = _tlsv.request(_tlsv.cs(True), "GET", url + path, params=params, headers={"Authorization": "Bearer " + _CS["tok"]}, timeout=(5, 30))
         r.raise_for_status(); return r.json()
     except Exception as e:
         _CS.pop("tok", None); ERRORS.append(f"crowdsec LAPI {path}: {str(e)[:70]}")
@@ -831,8 +830,7 @@ PROBES = [("GET", "/api/core/system/status"), ("GET", "/api/core/service/search"
 def probe():
     for m, p in PROBES:
         try:
-            r = requests.request(m, BASE + p, json={"current": 1, "rowCount": 3, "searchPhrase": ""} if m == "POST" else None,
-                                 auth=AUTH, verify=_tlsv.opn(), timeout=30)
+            r = _opn.verzoek(m, p, {"current": 1, "rowCount": 3, "searchPhrase": ""} if m == "POST" else None, timeout=30)
             try: j = r.json(); keys = list(j)[:8] if isinstance(j, dict) else f"lijst van {len(j)}"
             except Exception: keys = "geen JSON"
             print(r.status_code, m, p, keys)

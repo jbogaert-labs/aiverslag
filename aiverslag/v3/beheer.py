@@ -97,20 +97,10 @@ def _app():
         c1.close()
 
 
-def _verify():
-    from kern import tls
-    return tls.opn()                                    # 1.8.4: een onbestaand CA-pad is een fout, niet stil geen controle
-
-
 def alias_inhoud(naam, timeout=8):
     """De adressen in een OPNsense-alias (lijst van tekst), of werpt. Alleen lezen."""
-    import requests
-    url = (kern.E("OPN_URL") or "").rstrip("/")
-    key, secret = kern.E("OPN_KEY"), kern.E("OPN_SECRET")
-    if not (url and key and secret):
-        raise RuntimeError("geen OPNsense-API ingesteld")
-    r = requests.get(f"{url}/api/firewall/alias_util/list/{naam}", params={"rowCount": -1}, auth=(key, secret),
-                     verify=_verify(), timeout=timeout)
+    from kern.bronnen import opnsense
+    r = opnsense.verzoek("GET", f"/api/firewall/alias_util/list/{naam}", params={"rowCount": -1}, timeout=timeout)
     r.raise_for_status()
     j = r.json()
     rijen = j.get("rows") if isinstance(j, dict) else None

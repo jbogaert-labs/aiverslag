@@ -10,8 +10,7 @@
 #         onderaan app.py (na ext24):     import ext25; ext25.routes(app, guard)
 import os, re, sys, time, secrets, ipaddress, threading
 from kern import komma_uit
-from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
-import requests
+from kern.bronnen import opnsense as _opn  # de ene OPNsense-client
 
 E = os.environ.get
 C = None
@@ -39,10 +38,9 @@ def wauth():
     return (k, s) if k and s else None
 
 def opn(m, path, body=None, t=30):
-    import collect
     a = wauth()
     if not a: raise RuntimeError("geen schrijf-key (OPN_WKEY/OPN_WSECRET in /etc/aiverslag.env)")
-    r = requests.request(m, collect.BASE + path, json=body if m != "GET" else None, auth=a, verify=_tlsv.opn(), timeout=t)
+    r = _opn.verzoek(m, path, body if m != "GET" else None, auth=a, timeout=t)
     try: j = r.json()
     except ValueError: j = {"raw": r.text[:200]}
     if r.status_code >= 400: raise RuntimeError(f"{path}: HTTP {r.status_code} {str(j)[:120]}")
