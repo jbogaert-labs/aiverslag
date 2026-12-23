@@ -5,7 +5,23 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Added
+- **Check the certificate of the firewall, also a self-signed one on an IP address.** `INZ_OPN_VERIFY` accepts the SHA-256 fingerprint
+  of the certificate (`sha256:…`). No API key is sent to another certificate. A new installation shows the fingerprint and asks to
+  confirm it; on an existing one nothing changes until you set it, and the self-test shows the line to add. `PVE_VERIFY`, `ZBX_VERIFY`,
+  `INZ_CS_VERIFY` and `INZ_MT_VERIFY` accept a fingerprint too.
+- `zenpush.py` on the firewall can check the certificate of LabSentry: set `ca` (the LabSentry CA) or `vingerafdruk` (SHA-256) in
+  `zenpush.json`. Without it nothing changes; `zenpush.py --test` shows how to turn it on. Copy the new script to the firewall yourself.
+
 ### Changed
+- The thresholds for a port scan, blocked devices and internal scans count per 3 hours, also when the first analysis after a standstill
+  catches up on more. One blocked packet per hour for a day is no longer a port scan.
+- The backup now contains every `aiverslag-*` systemd unit with your own changes to it, which units are enabled, and a `WERK_DB` that is
+  stored outside the data folder. `herstel.sh` uses the configured `AIV_DATA`, `DB` and `WERK_DB`.
+- All parts reach OPNsense through one client.
+- `INZ_CS_VERIFY` now applies to every connection with the CrowdSec LAPI. Not set, each part keeps doing what it did. It and
+  `INZ_MT_VERIFY` also accept a CA file, and `true`, `ja` or `aan` now turn verification on.
+- The self-test reports an `OPN_URL` with `http://` as an error, and also looks at CrowdSec and Maltrail.
 - The self-test has a new line "Database maintenance": it warns when the nightly clean-up of `inzicht.db` has not succeeded for two days.
 - `verslag2.db` and `werk.db` are made smaller once a month when more than a quarter of the file is empty. They never shrank after a peak.
 - More old data is cleaned up: CrowdSec CTI answers after 90 days, closed hypotheses after 180 days, expired extra evidence, old
@@ -13,6 +29,30 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
 - A schema change reaches `inzicht.db` and `intel.db` completely, and a database from a newer version is reported.
 
 ### Fixed
+- "Marked as normal" for a device or a kind of alert also rejected findings of the AI hunt about other devices: 192.0.2.1 reached
+  192.0.2.10 there too.
+- When the AI judgement failed while a virus was found, another threat of the same run stayed silent for 7 days without being reported.
+- Several emergency pushes that reached no device are all sent again; the newest used to replace the others. The warning that LabSentry
+  no longer runs is tried again too.
+- `BACKUP_KOPIE` may be a folder directly under the root, such as `/backup`. For a system folder the installer and the self-test say
+  that another folder is needed.
+- Two backups at the same time (the nightly one and "Create now") wait for each other instead of breaking each other off.
+- A monitored device that is on but rarely talks through the firewall is no longer reported as offline: it gets a ping first.
+- VLAN policy: a floating rule without "quick" no longer hides the pass rule below it.
+- A failed GeoIP or ASN download no longer counts as done; it shows as a failed step and is tried again after an hour.
+- When a run catches up after a standstill and the firewall log is longer than `LOG_LIMIT`, the self-test says how many hours are missing.
+- Labels that stayed Dutch in the English interface, and the language check that did not see them.
+- **Restoring a backup could damage a database or silently bring back the old data.** `herstel.sh` left the alert watcher running and the
+  old `-wal` files in place. It now checks the databases in the backup first, stops everything that uses them, refuses to continue while
+  another process has one open, and checks them again afterwards. If something fails, the previous databases are put back.
+- `herstel.sh` keeps all previous databases in `/opt/aiverslag/backups/voor-herstel-<time>/`, not only `verslag2.db`.
+- An update copies the databases to its backup folder first (of the last update only, and only with enough free disk space). Rolling back
+  no longer claims that everything is as before: it says that the databases keep their contents and where the copy is.
+- The weekly restore test reports databases that are missing from the backup. It said "ok" with three of the four missing.
+- A database that cannot be copied consistently now makes the backup fail with its name, instead of saving a possibly damaged copy.
+- `True`, `JA` or `Aan` in a TLS setting was read as the path of a CA file.
+- With `REQUESTS_CA_BUNDLE` set, a connection without verification failed on a self-signed certificate.
+- The curl example of a fix uses the CA file from `INZ_OPN_VERIFY` instead of `-k`.
 - The 10-minute task no longer keeps `inzicht.db` locked while it waits for the firewall, CrowdSec or Maltrail. Saving a label or
   releasing a device could fail in the meantime.
 - Nightly maintenance could be skipped forever on a slow system, so the database kept growing. Overdue maintenance now runs first.

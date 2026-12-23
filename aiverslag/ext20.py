@@ -49,6 +49,13 @@ def match(r, cat, key, titel, extra=""):
     if r["bereik"] == "apparaat": return r["ent"] in IPRE.findall(f"{key} {titel} {extra}")
     return True
 
+def raakt_hypothese(r, hkey):
+    """Slaat deze regel op die hypothese van de AI-jacht? Hele adressen en hele sleuteldelen: 192.168.1.1 is 192.168.1.10 niet en 'in' staat niet
+    in 'linkedin'."""
+    if r["bereik"] == "item": return hkey == r["sleutel"]
+    if r["bereik"] == "apparaat": return r["ent"] in IPRE.findall(hkey)
+    return r["soort"].split(":")[-1] in hkey.split(":")
+
 def find(rs, cat, key, titel, extra=""):
     for r in rs:
         if match(r, cat, key, titel, extra): return r
@@ -107,7 +114,7 @@ def pve_fix():
         k = (m.group(1) + "/" + m.group(2)) if m else path.split("?")[0]
         if BAD.get(k, 0) > time.time(): return None
         try:
-            r = requests.get(f"{ext14.PVE_URL}/api2/json{path}", headers={"Authorization": f"PVEAPIToken={ext14.PVE_TOKEN}"}, verify=_tlsv.pve(), timeout=8)
+            r = _tlsv.request(_tlsv.pve(), "GET", f"{ext14.PVE_URL}/api2/json{path}", headers={"Authorization": f"PVEAPIToken={ext14.PVE_TOKEN}"}, timeout=8)
             if r.status_code == 403:
                 BAD[k] = time.time() + 86400; C.ERRORS.append(f"proxmox: token mist rechten voor {k} (1x per dag gemeld)"); return None
             r.raise_for_status(); return r.json().get("data")
@@ -227,8 +234,8 @@ def routes(app, guard):
                         c.execute(f"DELETE FROM f_{ct} WHERE id=?", (x["id"],))
                     else:
                         c.execute(f"UPDATE f_{ct} SET severity='laag', actie_nodig=0 WHERE id=?", (x["id"],))
-            c.execute("UPDATE hypotheses SET status='afgewezen' WHERE key LIKE ?", ("%" + (ent or s.split(":")[-1]) + "%",)) if bereik != "item" else \
-                c.execute("UPDATE hypotheses SET status='afgewezen' WHERE key=?", (key,))
+            c.executemany("UPDATE hypotheses SET status='afgewezen' WHERE key=?",
+                          [(h[0],) for h in c.execute("SELECT key FROM hypotheses").fetchall() if raakt_hypothese(rr, h[0])])
             scope = {"item": "dit item", "apparaat": f"'{s}' over {ent}", "soort": f"alle '{s}'-meldingen"}[bereik]
             c.execute("INSERT INTO geheugen(ts, soort, tekst) VALUES(?,?,?)",
                       (int(time.time()), "normaal", C.clip(f"Beheerder: '{titel}' is normaal ({scope})" + (f": {reden}" if reden else "") +

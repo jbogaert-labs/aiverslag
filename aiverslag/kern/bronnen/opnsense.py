@@ -37,9 +37,9 @@ class RaarAntwoord(BronFout):
     soort = "antwoord"
 
 
-def _client(sleutel):
+def _client(sleutel, auth=None):
     from v2 import opn
-    c = opn.maak(sleutel)
+    c = opn.maak(sleutel, auth)
     if c is None:
         raise Onbereikbaar("geen OPNsense-API ingesteld (OPN_URL / OPN_KEY / OPN_SECRET)")
     return c
@@ -59,6 +59,19 @@ def _meet(pad, s, fout):
         meet.noteer("opnsense", pad[:120], s, fout=fout)
     except Exception:
         pass
+
+
+def verzoek(methode, pad, body=None, params=None, timeout=None, sleutel="lezen", auth=None, stream=False):
+    """Eén oproep met het ruwe antwoord (requests.Response, ook bij een foutcode); een verbindingsfout blijft een fout van requests.
+    Voor de oudere onderdelen, die zelf de statuscode lezen en zelf hun gelijktijdigheid regelen; nieuwe code gebruikt vraag()."""
+    cl = _client(sleutel, auth)
+    t0, fout = time.perf_counter(), True
+    try:
+        r = cl.verzoek(methode, pad, body, params=params, timeout=timeout, stream=stream)
+        fout = r.status_code >= 400
+        return r
+    finally:
+        _meet(pad.split("?", 1)[0], time.perf_counter() - t0, fout)
 
 
 def vraag(paden, methode="GET", body=None, params=None, timeout=None, ruw=False, sleutel="lezen", recht=None, tip=None):
@@ -85,10 +98,8 @@ def vraag(paden, methode="GET", body=None, params=None, timeout=None, ruw=False,
             try:
                 with _SEM:
                     _tel_api()
-                    if methode == "GET":
-                        r = cl.s.get(cl.url + pad, params=params, timeout=timeout or cl.timeout)
-                    else:
-                        r = cl.s.post(cl.url + pad, json=body if body is not None else {}, params=params, timeout=timeout or cl.timeout)
+                    r = cl.verzoek(methode, pad, None if methode == "GET" else body if body is not None else {}, params=params,
+                                   timeout=timeout)
             except Exception as ex:
                 _meet(pad, time.perf_counter() - t0, True)
                 raise Onbereikbaar(f"{type(ex).__name__}: {ex}"[:200], pad=pad)

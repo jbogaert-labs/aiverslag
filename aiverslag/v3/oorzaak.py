@@ -10,6 +10,7 @@
 import re, json, hashlib
 from collections import defaultdict
 
+from kern import tls
 from v2 import kern
 from . import verbanden
 
@@ -294,7 +295,7 @@ def _groep(x, rest, per_id, alive):
     actie = next((s["param"].get("actie") for s in gev if s["param"].get("actie")), "?")
     label_t, fix_t = INFO.get(comp, (f"{comp} {node}".strip(), ""))
     fmt = {"n": node or (nodes[0] if nodes else "?"), "lijst": ", ".join(nodes) or "?", "pool": pool, "actie": actie}
-    label, fix = label_t.format(**fmt), fix_t.format(**fmt)
+    label, fix = label_t.format(**fmt), fix_t.format(**fmt).replace("curl -k ", "curl " + tls.curl(tls.pve()))
     obs_ids = {o["id"] for o in x["obs"]}
     oorzaak_item = next((o for o in x["obs"] if o.get("key")), None)
     n_gev = len([i for i in rest if i not in obs_ids])

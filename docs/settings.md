@@ -29,7 +29,7 @@
 | `LOG_MODULES` | list | `<LOG_MODULES_EXTRA>` | OPNsense log modules (core) checked every run for errors and warnings. Only used when LOG_MODULES_EXTRA is empty. |
 | `LOG_MODULES_EXTRA` | list | `system,audit,configd,lighttpd,crowdsec` | Same as LOG_MODULES, but takes precedence. Only system, audit, resolver, filter, routing, dhcpd, ntpd, configd, lighttpd, portalauth, pkg, dnsmasq, kea and crowdsec count. |
 | `LOG_CANDIDATES` | list | `squid/access,squid/cache,clamav/clamd,clamav/freshclam,ci…` | Log sources of plugins (module/name, e.g. squid/access) tested daily; for those that return data, every run reads the new lines (Squid, ClamAV, C-ICAP, VPN, Monit …). |
-| `INZ_OPN_VERIFY` | text | `0` | TLS verification of the OPNsense API for all parts: 0 = none, 1 = system CAs, or the path to a CA file (e.g. the firewall's certificate). A path that does not exist gives an error (1.8.4). |
+| `INZ_OPN_VERIFY` | text | `0` | TLS verification of the OPNsense API for all parts: 0 = none, 1 = system CAs, sha256:… = the fingerprint of the certificate (for a self-signed certificate, also on an IP address; the self-test shows it), or the path to a CA file. A path that does not exist or another certificate gives an error. |
 | `INZ_API_TIMEOUT` | number (s) | `30` | Timeout per OPNsense API call of Inzicht and the newer parts (v3–V5); the pf state table gets at least 60 s. The hourly analysis has its own fixed timeouts. |
 | `V3_DNS_MIN` | number (min) | `10` | Every how many minutes Inzicht fetches the Unbound DNS query log (Status › DNS Overview). The task runs every 10 min, so the value is rounded up to a multiple of 10. |
 | `V3_DNS_LIMIET` | number (queries) | `3000` | Number of DNS queries per requested page; with V3_DNS_PAGINAS the maximum per round. If more comes in, the source status reports that the reading was cut off. |
@@ -163,7 +163,7 @@
 | `OWN_DNS` | list | `—` | IP addresses of your own DNS servers: traffic to them does not count as DNS bypass, and reverse DNS (PTR) asks these servers (max. 3) instead of the system resolver. |
 | `VLAN_BEHEER_POORTEN` | list | `22,80,443,8443,4443` | Ports on the firewall itself that count as management (GUI/SSH) in the VLAN policy; traffic to them from a network without management rights is a violation. |
 | `VLAN_STATES_MAX` | number (per run) | `8000` | Maximum number of active connections (pf states) the VLAN check fetches per run; higher = more complete with a lot of traffic. |
-| `MIN_BLOCKS` | number (blocks) | `20` | An external IP only gets its own firewall item (blocks or port scan) from this many blocked log lines in the analysis window; for internal devices 5 applies. |
+| `MIN_BLOCKS` | number (blocks) | `20` | An external IP only gets its own firewall item (blocks or port scan) from this many blocked log lines within 3 hours; for internal devices 5 applies. |
 | `AGG_MIN` | number (IPs) | `3` | From this many external IPs with blocked traffic (port scan or many blocks), their items are merged into one item 'External scans'. Fewer = each IP separately. |
 | `DNS_MAL_RE` | regex | `mal\|phish\|threat\|abuse\|ransom\|botnet\|c2\|urlhaus\|s…` | Pattern (case-insensitive) on the name of the Unbound blocklist: a blocked query from such a list counts as malware/phishing (high from 5 queries). Empty = every blocklist counts. |
 | `DNSQ_NX` | number (domains) | `20` | From this many different domains answered NXDOMAIN (does not exist) per device in one run an alert follows: wrong setting or DGA malware. Reverse DNS (in-addr.arpa) becomes low. |
@@ -333,7 +333,7 @@
 | `CTI_DAY_MAX` | number (per day) | `6` | Maximum number of CTI lookups per day; priority high may add CTI_RESERVE. Note: ext7 reads the same key with default 30, but that lookup has been replaced and does not count. |
 | `CTI_RESERVE` | number (per day) | `10` | Extra lookups per day on top of CTI_DAY_MAX, only for priority high (internal device involved); the monthly maximum still applies. |
 | `CTI_RUN_MAX` | number (per run) | `3` | Maximum number of real CTI lookups per analysis run (automatic choice and hunt); the chat and the lookup button in the web page do not count. |
-| `INZ_CS_VERIFY` | on/off | `0` | Verify the TLS certificate of the CrowdSec LAPI (CS_URL) (system CAs) when Inzicht fetches alerts and decisions. Only 1 turns verification on; any other value = no verification. *(only 1 = on)* |
+| `INZ_CS_VERIFY` | text | `—` | TLS verification of the CrowdSec LAPI (CS_URL) for all parts: 0 = none, 1 = system CAs, sha256:… = the fingerprint of the certificate (for a self-signed certificate, also on an IP address; the self-test shows it), or the path to a CA file. A path that does not exist or another certificate gives an error. Not set = as before: the hourly analysis verifies with the system CAs, Inzicht does not verify. |
 | `V3_CROWDSEC` | on/off | `1` | Fetches CrowdSec alerts and active decisions (also bans of own devices): via the LAPI if CS_URL is set, otherwise or on error via the OPNsense API. 0 = do not fetch. |
 | `V3_CS_MIN` | number (min) | `30` | Every how many minutes CrowdSec is read; rounded up to a multiple of 10 min. |
 
@@ -352,10 +352,10 @@
 | `MALTRAIL_HASH` | text · secret | `<sha256 of MALTRAIL_PASSWORD, otherwise from OPNsense>` | SHA-256 hash of the Maltrail password, as in the Maltrail configuration. Empty = calculated from MALTRAIL_PASSWORD, otherwise read from the plugin configuration in OPNsense. |
 | `PVE_URL` | url | `—` | Address of the Proxmox API, e.g. https://192.168.1.5:8006. With PVE_TOKEN, nodes, VMs, failed tasks and failed logins appear in the category Other services. |
 | `PVE_TOKEN` | text · secret | `—` | Proxmox API token as user@realm!tokenname=secret, with read rights (Sys.Audit, Sys.Syslog, VM.Audit, Datastore.Audit). |
-| `PVE_VERIFY` | text | `0` | TLS verification of the Proxmox API: 0 = none, 1 = system CAs, or the path to a CA file (e.g. a copy of /etc/pve/pve-root-ca.pem). A path that does not exist gives an error (1.8.4). |
+| `PVE_VERIFY` | text | `0` | TLS verification of the Proxmox API: 0 = none, 1 = system CAs, sha256:… = the fingerprint of the certificate (for a self-signed certificate, also on an IP address; the self-test shows it), or the path to a CA file (e.g. a copy of /etc/pve/pve-root-ca.pem). A path that does not exist or another certificate gives an error. |
 | `ZBX_URL` | url | `—` | Address of the Zabbix API (…/zabbix/api_jsonrpc.php). With ZBX_TOKEN the open Zabbix problems (severity warning or higher) enter the analysis. |
 | `ZBX_TOKEN` | text · secret | `—` | API token of a read-only Zabbix user; without a token Zabbix stays out of the analysis. |
-| `ZBX_VERIFY` | text | `0` | TLS verification of the Zabbix API: 0 = none, 1 = system CAs, or the path to a CA file. A path that does not exist gives an error (1.8.4). |
+| `ZBX_VERIFY` | text | `0` | TLS verification of the Zabbix API: 0 = none, 1 = system CAs, sha256:… = the fingerprint of the certificate (for a self-signed certificate, also on an IP address; the self-test shows it), or the path to a CA file. A path that does not exist or another certificate gives an error. |
 | `SYSLOG_DIR` | path | `/var/log/remote` | Directory in which rsyslog writes a .log file per device; every run reads the new lines for errors and failed logins. No files = off. |
 | `SYSLOG_MAX_BYTES` | number (B) | `20000000` | Read at most this many bytes per syslog file per run; if more was added, only the newest part is read. |
 | `SYSLOG_NOISE` | regex | `systemd-resolved\|NetworkManager.*dhcp\|avahi\|cron\[\|CR…` | Regular expression (case-insensitive) for syslog lines that are ignored as noise. |
@@ -364,7 +364,7 @@
 | `ZS_H` | decimal (h) | `6` | How many hours of Zenarmor summaries (the push from the firewall) the overview item and the AI tools zen, zen_top and zenarmor look at. Higher = longer period. |
 | `DOMEINEN` | list | `—` | Your own domains: monitored for new certificates (CT), TLS, DNS records and expiry date; also for lookalikes and SPF/DMARC (when V4_DOMEINEN is empty) and anonymisation in the export. Note: the export has no default. |
 | `DOMEIN_H` | decimal (h) | `12` | Every how many hours the domain monitoring requests everything again (DNS records, crt.sh, TLS per host, expiry date); in between it reports based on the last stored state. |
-| `INZ_MT_VERIFY` | on/off | `0` | Verify the TLS certificate of the Maltrail server (system CAs) when Inzicht fetches the events. Only 1 turns verification on; any other value = no verification. *(only 1 = on)* |
+| `INZ_MT_VERIFY` | text | `0` | TLS verification of the Maltrail server: 0 = none, 1 = system CAs, sha256:… = the fingerprint of the certificate (for a self-signed certificate, also on an IP address; the self-test shows it), or the path to a CA file. A path that does not exist or another certificate gives an error. |
 | `V3_MALTRAIL` | on/off | `1` | Reads the alerts of the Maltrail server on the firewall (port 8338) for the patterns and the Blocked overview. 0 = off. Not installed: look again every 6 h; unreachable: every hour. |
 | `V3_MALTRAIL_MIN` | number (min) | `10` | Every how many minutes Maltrail is read; rounded up to a multiple of 10 min. |
 | `V3_MALTRAIL_F2B` | regex | `attacker\|reputation\|potential[^"]*(web scan\|directory …` | Recognises which Maltrail alerts put the source on BlocklistMaltrail until midnight (like the plugin's FAIL2BAN_REGEX); case does not matter. Adjust it if you changed that regex in Maltrail. |

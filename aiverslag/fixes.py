@@ -1,5 +1,6 @@
-import re, ipaddress, json, os, shlex, requests
-from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
+import re, ipaddress, json, os, shlex
+from kern import tls as _tls
+from kern.bronnen import opnsense as _opn  # de ene OPNsense-client
 ALIAS = os.environ.get("BLOCK_ALIAS", "AI_Blocklist")
 DENY = {"pf", "routing", "webgui", "configd", "login", "openssh", "sysctl"}
 
@@ -30,7 +31,7 @@ def describe(fix, base):
     pl = plan(fix)
     if not pl: return {"call": None, "curl": "", "note": "Handmatige stap, geen automatische call."}
     m, path, body = pl; url = base + path
-    curl = (f"curl -k -u \"$OPN_WKEY:$OPN_WSECRET\" -X {m} -H 'Content-Type: application/json' "
+    curl = (f"curl {_tls.curl(_tls.opn())}-u \"$OPN_WKEY:$OPN_WSECRET\" -X {m} -H 'Content-Type: application/json' "
             f"-d {shlex.quote(json.dumps(body))} {shlex.quote(url)}")
     note = (f"Vereist alias '{ALIAS}' met een block-regel. Wijziging geldt direct in de pf-tabel."
             if fix["type"] == "block_ip" else ("De service wordt gestart." if fix["type"] == "start_service" else "De service wordt kort herstart."))
@@ -38,7 +39,7 @@ def describe(fix, base):
 
 def execute(fix, base, auth):
     m, path, body = plan(fix)
-    r = requests.request(m, base + path, json=body, auth=auth, verify=_tlsv.opn(), timeout=30)
+    r = _opn.verzoek(m, path, body, auth=auth, timeout=30)
     return f"HTTP {r.status_code}: {r.text[:400]}"
 
 

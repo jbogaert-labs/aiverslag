@@ -198,22 +198,59 @@ def ai_check(c, cands):
     return json.loads(llm.llm(llm.FAST, prompt, SCHEMA, predict=300, temp=0.1, keep="2m"))
 
 OPNIEUW_MAX = 6
+WACHT_MAX = 20                                               # zoveel berichten wachten hoogstens op een nieuwe poging
+
+def wachtrij(c):
+    """De pushes die nog geen enkel toestel bereikten, oudste eerst."""
+    try: w = json.loads(C.getmeta(c, "push_wacht") or "[]")
+    except Exception: w = []
+    try: oud = json.loads(C.getmeta(c, "push_open") or "{}")         # t/m 1.10.0: plaats voor één bericht
+    except Exception: oud = {}
+    return ([oud] if oud else []) + w
+
+def _bewaar_wacht(c, w):
+    C.setmeta(c, "push_open", "{}"); C.setmeta(c, "push_wacht", json.dumps(w)); c.commit()
 
 def onthoud(c, payload, n, titel, keys_):
     """Geen enkel toestel bereikt (pushdienst onbereikbaar): de push volgt in de volgende runs. Het alarm in de webpagina en de app
     staat er al, dus dat komt er niet nog eens bij."""
     if n or not c.execute("SELECT 1 FROM push_subs LIMIT 1").fetchone(): return
-    C.setmeta(c, "push_open", json.dumps({"payload": payload, "titel": titel, "keys": list(keys_), "n": 0, "ts": int(time.time())})); c.commit()
+    w = wachtrij(c) + [{"payload": payload, "titel": titel, "keys": list(keys_), "n": 0, "ts": int(time.time())}]
+    for o in w[:-WACHT_MAX]: log(c, o["titel"], o["payload"].get("body") or "", "push niet gelukt: te veel wachtende berichten", o["keys"])
+    _bewaar_wacht(c, w[-WACHT_MAX:])
 
 def opnieuw(c):
-    try: o = json.loads(C.getmeta(c, "push_open") or "{}")
-    except Exception: o = {}
-    if not o: return
-    o["n"] += 1
-    n, err = send(o["payload"])
-    klaar = n or o["n"] >= OPNIEUW_MAX or time.time() - o["ts"] > 86400
-    C.setmeta(c, "push_open", "{}" if klaar else json.dumps(o)); c.commit()
-    if klaar: log(c, o["titel"], o["payload"].get("body") or "", f"verzonden naar {n} (poging {o['n'] + 1})" if n else f"push niet gelukt na {o['n'] + 1} pogingen ({err})", o["keys"])
+    w = wachtrij(c)
+    if not w: return
+    blijft, err = [], ""
+    for o in w:
+        # één mislukte poging per run volstaat: na 20 fouten wordt een toestel uitgeschreven, en de rest zou nu ook niet aankomen
+        o["n"] += 1; n = 0
+        if not err: n, err = send(o["payload"]); err = "" if n else err or "geen toestel bereikt"
+        if n: log(c, o["titel"], o["payload"].get("body") or "", f"verzonden naar {n} (poging {o['n'] + 1})", o["keys"])
+        elif o["n"] >= OPNIEUW_MAX or time.time() - o["ts"] > 86400:
+            log(c, o["titel"], o["payload"].get("body") or "", f"push niet gelukt na {o['n'] + 1} pogingen ({err})", o["keys"])
+        else: blijft.append(o)
+    _bewaar_wacht(c, blijft)
+
+
+def stil_check(c):
+    """Waakhond: LabSentry analyseert al uren niet meer (alleen bij niveau 'kritiek'). Eén alarm per stilstand; bereikt de push niemand, dan
+    volgt hij in de volgende rondes. Niet via de wachtrij hierboven: die loopt mee met de analyse, en die draait nu net niet."""
+    cf = cfg(c)
+    if cf["level"] != "kritiek" or not cf["rules"].get("stil", True): return
+    last = int(float(C.getmeta(c, "last_ok") or 0))
+    if not last or time.time() - last <= float(cf["stale_h"]) * 3600: return
+    eerste = C.getmeta(c, "push_stale") != str(last)
+    poging = 1 if eerste else int(C.getmeta(c, "push_stale_poging") or 0)        # 0 = klaar
+    if not poging: return
+    C.setmeta(c, "push_stale", str(last)); C.setmeta(c, "push_stale_poging", (poging + 1) % (OPNIEUW_MAX + 2)); c.commit()
+    titel, body = "LabSentry draait niet meer", f"Laatste analyse: {time.strftime('%d/%m %H:%M', time.localtime(last))}. Controleer aiverslag-run.service."
+    n, err = send({"title": "⚠️ " + titel, "body": body, "url": "/", "tag": "stale", "level": "kritiek", "ts": int(time.time())})
+    if n or not c.execute("SELECT 1 FROM push_subs LIMIT 1").fetchone(): C.setmeta(c, "push_stale_poging", 0); c.commit()
+    if eerste: log(c, titel, body, f"verzonden naar {n}" if n else f"alarm in de webpagina (push: {err})", (), alarm=1)
+    elif n: log(c, titel, body, f"verzonden naar {n} (poging {poging})")
+    elif poging > OPNIEUW_MAX: log(c, titel, body, f"push niet gelukt na {poging} pogingen ({err})")
 
 
 def check(c):
@@ -722,15 +759,7 @@ def routes(app, guard):
             time.sleep(900)
             try:
                 c = db()
-                try:
-                    cf = cfg(c)
-                    if cf["level"] != "kritiek" or not cf["rules"].get("stil", True): continue
-                    last = int(float(C.getmeta(c, "last_ok") or 0))
-                    if last and time.time() - last > float(cf["stale_h"]) * 3600 and C.getmeta(c, "push_stale") != str(last):
-                        C.setmeta(c, "push_stale", str(last)); c.commit()
-                        body = f"Laatste analyse: {time.strftime('%d/%m %H:%M', time.localtime(last))}. Controleer aiverslag-run.service."
-                        n, err = send({"title": "⚠️ LabSentry draait niet meer", "body": body, "url": "/", "tag": "stale", "level": "kritiek", "ts": int(time.time())})
-                        log(c, "LabSentry draait niet meer", body, f"verzonden naar {n}" if n else f"alarm in de webpagina (push: {err})", (), alarm=1)
+                try: stil_check(c)
                 finally: c.close()
             except Exception as ex: print("push-waakhond:", repr(ex), file=sys.stderr)
     threading.Thread(target=watch, daemon=True).start()

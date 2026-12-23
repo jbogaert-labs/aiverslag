@@ -1,7 +1,7 @@
 # ext2: CrowdSec-blocklist via bouncer-key, audit, certificaten, uptime/CPU, verkeer, inventaris met diff
 import os, re, sys, json, time, ipaddress, hashlib, statistics, collections
-from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
-import requests
+from kern import tls as _tlsv
+from kern.bronnen import opnsense as _opn  # de ene OPNsense-client
 
 E = os.environ.get
 C = None
@@ -15,8 +15,7 @@ def qapi(path, body=None):
     if k in C._CACHE: return C._CACHE[k]
     res = None
     try:
-        if body is None: r = requests.get(C.BASE + path, auth=C.AUTH, verify=_tlsv.opn(), timeout=30)
-        else: r = requests.post(C.BASE + path, json=body, auth=C.AUTH, verify=_tlsv.opn(), timeout=60)
+        r = _opn.verzoek("GET", path, timeout=30) if body is None else _opn.verzoek("POST", path, body, timeout=60)
         if r.status_code == 200: res = r.json()
     except Exception: res = None
     C._CACHE[k] = res
@@ -35,7 +34,7 @@ def ban_load():
     key, url = E("CS_KEY", ""), E("CS_URL", "").rstrip("/")
     if not (key and url): return False
     try:
-        r = requests.get(url + "/v1/decisions/stream", params={"startup": "true"}, headers={"X-Api-Key": key}, timeout=90)
+        r = _tlsv.request(_tlsv.cs(True), "GET", url + "/v1/decisions/stream", params={"startup": "true"}, headers={"X-Api-Key": key}, timeout=90)
         r.raise_for_status(); j = r.json() or {}
     except Exception as ex:
         C.ERRORS.append(f"crowdsec decisions: {ex!r}"[:90]); return bool(_BAN["ips"])

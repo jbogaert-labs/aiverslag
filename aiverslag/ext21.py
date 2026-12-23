@@ -82,6 +82,22 @@ def sources(c=None):
     return out
 
 
+def _leeft(rs):
+    """Welke van deze stille toestellen (rijen van apparaat) staan toch aan? Een toestel dat alleen binnen zijn eigen netwerk praat, komt niet
+    langs de firewall: geen ARP, geen Zenarmor, en zijn lease vernieuwt het pas na uren. Dus eerst een ping; antwoordt het daar niet op, dan
+    zet de ping het nog wel in de ARP-tabel van de firewall als het aan staat."""
+    try: from kern.bewaking.controles import ping
+    except ImportError: return set()
+    leeft = {r["sleutel"] for r in rs if ping(r["ip"], timeout=1.5, n=2).ok}
+    rest = [r for r in rs if r["sleutel"] not in leeft and r["mac"]]
+    if rest:
+        import ext6
+        arp = {(str(x.get("ip") or ""), mac_of(x.get("mac"))) for x in C.rows_of(ext6.qapi("/api/diagnostics/interface/getArp", cache=False) or [])
+               if x.get("expired") not in (True, "1", 1)}
+        leeft |= {r["sleutel"] for r in rest if (r["ip"], r["mac"]) in arp}
+    return leeft
+
+
 def col_apparaten(c, since):
     import ext5, ext10, hunt
     ensure(c); now = int(time.time()); out = []
@@ -172,10 +188,15 @@ def col_apparaten(c, since):
             out.append(C.F(f"dev:app:{k}", "laag", f"{lab(k)} gebruikt nieuwe apps: {', '.join(new[:4])}",
                            f"Voor het eerst gezien door Zenarmor: {', '.join(new[:6])}. Meestal een nieuwe app of update.", len(new)))
     # 3d. bewaakte toestellen offline
-    for k, r in names.items():
-        if r["bewaken"] and r["laatst"] and now - r["laatst"] > BEWAAK_H * 3600:
+    stil = [r for r in names.values() if r["bewaken"] and r["laatst"] and now - r["laatst"] > BEWAAK_H * 3600]
+    # heeft een ander toestel dit adres intussen, dan zegt een antwoord niets over dit toestel
+    leeft = _leeft([r for r in stil if not any(x["ip"] == r["ip"] and (x["laatst"] or 0) > r["laatst"] for x in names.values())]) if stil else set()
+    c.executemany("UPDATE apparaat SET laatst=? WHERE sleutel=?", [(now, k) for k in leeft])
+    for r in stil:
+        k = r["sleutel"]
+        if k not in leeft:
             out.append(C.F(f"dev:weg:{k}", "midden", f"{lab(k)} is al {(now - r['laatst']) / 3600:.0f} uur offline",
-                           f"Laatst gezien {time.strftime('%d/%m %H:%M', time.localtime(r['laatst']))} op {r['intf'] or '?'}.", 1,
+                           f"Laatst gezien {time.strftime('%d/%m %H:%M', time.localtime(r['laatst']))} op {r['intf'] or '?'}. Geen antwoord op een ping.", 1,
                            actie="Controleer stroom/netwerk van dit toestel."))
     _L["v"] = leads[:2]; _L["ts"] = now
     tot = len(names); new7 = sum(1 for r in names.values() if (r["eerst"] or 0) > now - 7 * 86400 and r["eerst"] > t0 + 3600)

@@ -179,7 +179,9 @@ def _draai(args, log, T0):
         client = opnmod.maak() if kern.aan("INZ_STROOM", True) else None
         t = _stap(log, "topologie", topomod.laad, c, c1, client) or topomod.Topo({})
         if args.geo or args.alles or _aan_de_beurt(c, "geo", 6 * 3600):
-            _stap(log, "geo", geo.bijwerken, force=args.geo)
+            r = _stap(log, "geo", geo.bijwerken, force=args.geo)
+            if r and r.get("fout"):                    # een mislukte download: niet gedaan, geo.py wacht zelf een uur tot de volgende poging
+                log["geo"].update(ok=False, fout=r["fout"][:300])
             if gelukt(log, "geo"):
                 _gedaan(c, "geo")
         if _onderhoud_achter(c):

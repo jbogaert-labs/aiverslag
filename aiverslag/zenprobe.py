@@ -1,9 +1,7 @@
 # Zoekt welke Zenarmor-API-endpoints op deze OPNsense data teruggeven en schrijft ze (met --write) naar zen.json.
 #   cd /opt/aiverslag && set -a && . /etc/aiverslag.env && set +a && venv/bin/python zenprobe.py [--write]
-import os, sys, json, requests, urllib3
-from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
-urllib3.disable_warnings()
-B = os.environ["OPN_URL"].rstrip("/"); A = (os.environ["OPN_KEY"], os.environ["OPN_SECRET"])
+import os, sys, json
+from kern.bronnen import opnsense as _opn  # de ene OPNsense-client
 ROWS = {"current": 1, "rowCount": 50, "searchPhrase": ""}
 Z = "/api/zenarmor/"
 CAND = ["query/activity", "query/index", "query/devices", "query/device_metadata", "query/deviceMetadata",
@@ -25,7 +23,7 @@ found = []
 for p in CAND:
     hit = None
     for m, b in (("GET", None), ("POST", ROWS), ("POST", {})):
-        try: r = requests.request(m, B + Z + p, json=b, auth=A, verify=_tlsv.opn(), timeout=20)
+        try: r = _opn.verzoek(m, Z + p, b, timeout=20)
         except Exception as e: print("FOUT", m, p, str(e)[:60]); break
         if r.status_code != 200: continue
         try: j = r.json()

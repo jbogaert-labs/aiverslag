@@ -108,6 +108,15 @@ cd /opt/aiverslag && venv/bin/python -m kern.instellingen --controle --env /etc/
 Maak in OPNsense de API-sleutel aan onder *System › Access › Users* (een aparte gebruiker met leestoegang tot de firewall-, DNS-
 en diagnosepagina's volstaat om te beginnen).
 
+Laat LabSentry het certificaat van de firewall controleren, zodat niemand onderweg de API-sleutel kan lezen. Dit toont de
+vingerafdruk en de regel voor `/etc/aiverslag.env`; vergelijk de vingerafdruk eerst met *System › Trust › Certificates*. Het werkt ook
+met het zelfgetekende certificaat van OPNsense en met een IP-adres. Vernieuw je dat certificaat, zet dan de nieuwe vingerafdruk (de
+zelftest toont hem).
+
+```bash
+cd /opt/aiverslag && venv/bin/python -m kern.tls https://192.0.2.1        # het adres van je firewall
+```
+
 ## 5. systemd-units
 
 ```bash
