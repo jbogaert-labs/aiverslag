@@ -90,6 +90,10 @@ export function vt(tekst, diep = 0) {
   const kern = m[2];
   if (!kern || !/\p{L}/u.test(kern) || AL_EN.has(kern)) return tekst;
   let en = EXACT.get(kern);
+  if (en == null && kern.startsWith('→ ')) {      // een tip ('→ Zet …'): eerst zonder de pijl, anders slikt een kort patroon als '{0} van {1}' die mee in
+    const zonder = vt(kern.slice(2), diep);
+    if (zonder !== kern.slice(2)) en = '→ ' + zonder;
+  }
   if (en == null) {
     for (const p of PAT) {
       if (p.stuk && !kern.includes(p.stuk)) continue;

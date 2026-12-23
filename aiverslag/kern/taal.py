@@ -121,6 +121,9 @@ def vt(tekst, diep=0):
     if kern_ in c["al_en"]:
         return tekst
     en = c["exact"].get(kern_)
+    if en is None and kern_.startswith("→ "):                             # een tip ('→ Zet …'): eerst zonder de pijl, anders slikt een kort
+        zonder = vt(kern_[2:], diep)                                      # patroon als '{0} van {1}' ook de pijl en de rest van de zin in
+        en = None if zonder == kern_[2:] else "→ " + zonder
     if en is None and diep == 0 and kern_.startswith("🎯 Ernst"):      # de oordeelregel: altijd zin per zin, anders slikt het patroon
         en = _opgesplitst(kern_, diep, c)                             # van de eerste zin de volgende zinnen in
     if en is None and diep < 3:
