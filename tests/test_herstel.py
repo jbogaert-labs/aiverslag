@@ -284,3 +284,28 @@ def test_backup_contains_own_units_and_a_work_database_elsewhere(bk, monkeypatch
     for x in ("aiverslag-web.service.d/own.conf", "systemd/aiverslag-trap.socket", "sockets.target.wants/aiverslag-trap.socket", "elders/werk.db"):
         assert [n for n in namen if n.endswith(x)], x
     assert hersteltest.toets(pad)["ok"]
+
+
+def _functie(naam):
+    tekst = open(os.path.join(ROOT, "release/installer.sh"), encoding="utf-8").read()
+    return tekst[tekst.index(f"\n{naam}() {{"):].split("\n}\n", 1)[0] + "\n}\n"
+
+
+def test_update_copies_the_databases_including_the_wal(tmp_path):
+    data = tmp_path / "data"
+    data.mkdir()
+    for n in DBS:
+        vul(data / n, 5, "a")
+    p = schrijver(data / "inzicht.db", 20)
+    try:
+        s = f"""BK={tmp_path}/bk; GEGEVENS={data}; WERKDB={data}/werk.db; PY={sys.executable}; mkdir $BK
+        metenv() {{ "$@"; }}
+        {_functie("db_kopie")}{_functie("db_melding")}
+        db_kopie; echo "rc=$?"; db_melding $BK"""
+        r = subprocess.run(["bash", "-uc", s], capture_output=True, text=True, env={**os.environ, "DB": str(data / "verslag2.db")})
+    finally:
+        p.kill()
+        p.wait()
+    assert "rc=0" in r.stdout and "bk/databanken/" in r.stdout, r.stdout + r.stderr
+    assert lees(tmp_path / "bk/databanken/inzicht.db") == [("a", 5), ("wal", 20)]
+    assert sorted(os.listdir(tmp_path / "bk/databanken")) == sorted(DBS)

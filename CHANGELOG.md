@@ -14,6 +14,8 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
   old `-wal` files in place. It now checks the databases in the backup first, stops everything that uses them, refuses to continue while
   another process has one open, and checks them again afterwards. If something fails, the previous databases are put back.
 - `herstel.sh` keeps all previous databases in `/opt/aiverslag/backups/voor-herstel-<time>/`, not only `verslag2.db`.
+- An update copies the databases to its backup folder first (of the last update only, and only with enough free disk space). Rolling back
+  no longer claims that everything is as before: it says that the databases keep their contents and where the copy is.
 - The weekly restore test reports databases that are missing from the backup. It said "ok" with three of the four missing.
 - A database that cannot be copied consistently now makes the backup fail with its name, instead of saving a possibly damaged copy.
 
