@@ -2,6 +2,7 @@
 
 Run from the repository root:  python -m pytest tests -q
 """
+import asyncio
 import json
 import os
 import sqlite3
@@ -9,6 +10,7 @@ import subprocess
 import sys
 import types
 
+import fastapi
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -20,6 +22,7 @@ import ext5  # noqa: E402
 import ext6  # noqa: E402
 import ext16  # noqa: E402
 import ext17  # noqa: E402
+import ext20  # noqa: E402
 import ext21  # noqa: E402
 import ext22  # noqa: E402
 import ext24  # noqa: E402
@@ -59,6 +62,37 @@ def test_marked_as_normal_does_not_reach_a_similar_item():
     assert oordeel._normaal({"key": "dev:data:192.168.1.10"}, bron) is None
     assert oordeel._normaal({"key": "dev:data:192.168.1.1"}, bron)
     assert oordeel._normaal({"key": "dev:data:192.168.1.1:443"}, bron)
+
+
+@pytest.mark.parametrize("key,bereik,ent,wel,niet", [
+    ("gedrag:lateraal:192.168.1.1", "apparaat", "192.168.1.1", ["jacht:lateraal:192.168.1.1", "jacht:beacon:192.168.1.1>8.8.8.8:443"],
+     ["jacht:lateraal:192.168.1.10", "jacht:lateraal:192.168.1.123"]),
+    ("jacht:in:443", "soort", "", ["jacht:in:443", "jacht:in:22"], ["jacht:dns:linkedin.com", "jacht:lateraal:192.168.1.1"]),
+    ("jacht:in:443", "item", "", ["jacht:in:443"], ["jacht:in:4433"])])
+def test_marked_as_normal_rejects_only_its_own_hypotheses(tmp_path, monkeypatch, key, bereik, ent, wel, niet):
+    pad = str(tmp_path / "v.db")
+
+    def verbind():
+        c = sqlite3.connect(pad)
+        c.row_factory = sqlite3.Row
+        return c
+    c = verbind()
+    c.executescript("CREATE TABLE f_net(id INTEGER PRIMARY KEY, key, titel, uitleg, severity, actie_nodig); CREATE TABLE hypotheses(key, status);"
+                    "CREATE TABLE approved(cat, key, titel, ts, PRIMARY KEY(cat, key)); CREATE TABLE geheugen(ts, soort, tekst);")
+    c.execute("INSERT INTO f_net VALUES(1,?,'T','','hoog',1)", (key,))
+    c.executemany("INSERT INTO hypotheses VALUES(?,'open')", [(h,) for h in wel + niet])
+    c.commit()
+    monkeypatch.setattr(ext20, "C", types.SimpleNamespace(db=verbind, clip=collect.clip))
+    monkeypatch.setattr(collect, "CATS", {"net": ""})
+    monkeypatch.setitem(ext20._R, "t", 0)
+    app = fastapi.FastAPI()
+    ext20.routes(app, lambda rq: None)
+    maak = next(r.endpoint for r in app.routes if getattr(r, "path", "") == "/api/normaal/{cat}/{i}")
+
+    async def body():
+        return {"bereik": bereik, "ent": ent}
+    asyncio.run(maak("net", 1, types.SimpleNamespace(json=body)))
+    assert [r["key"] for r in c.execute("SELECT key FROM hypotheses WHERE status='afgewezen'")] == wel
 
 
 # ------------------------------------------------------------ settings
@@ -281,6 +315,62 @@ def test_push_that_reached_nobody_is_sent_again(db, monkeypatch):
     ext34.check(db)
     assert len(verstuurd) == 3                                                       # delivered once, then silent
     assert db.execute("SELECT COUNT(*) FROM push_log WHERE alarm=1").fetchone()[0] == 1    # and one alarm in the app
+
+
+def test_failed_judgement_reports_the_virus_and_keeps_the_rest_for_later(db, monkeypatch):
+    verstuurd = _poort(db, monkeypatch, {"items": []})                                 # an answer without a usable judgement
+    ext17.candidates(db, None).reverse()                                              # the scan is listed before the virus
+    ext34.check(db)
+    assert "Virus on 192.168.1.9" in verstuurd[0]["title"] and "Ook:" not in verstuurd[0]["body"]
+    assert list(json.loads(collect.getmeta(db, "pw_incidenten"))) == ["virus:192.168.1.9"]
+    assert list(json.loads(collect.getmeta(db, "pw_beoordeeld"))) == ["av:found:192.168.1.9"]
+    assert db.execute("SELECT titel FROM push_log WHERE status LIKE 'niet gemeld%'").fetchone()[0] == "Scan by 192.168.1.50"
+
+
+def _push(db, monkeypatch, bereikt):
+    """bereikt: a list with one bool, so a test can switch the push service on."""
+    verstuurd = []
+    monkeypatch.setattr(ext17, "C", collect)
+    monkeypatch.setattr(ext17, "_MIG", [])
+    monkeypatch.setattr(ext17, "send", lambda p, only=None: (verstuurd.append(p["title"]), (1, "") if bereikt[0] else (0, "timeout"))[1])
+    ext17.ensure(db)
+    db.execute("INSERT INTO push_subs(endpoint) VALUES('https://push.example/1')")
+    return verstuurd
+
+
+def test_every_waiting_push_is_sent_again(db, monkeypatch):
+    bereikt = [False]
+    verstuurd = _push(db, monkeypatch, bereikt)
+    collect.setmeta(db, "push_open", json.dumps({"payload": {"title": "old"}, "titel": "old", "keys": [], "n": 1, "ts": ext17.time.time()}))   # from 1.10.0
+    for t in ("A", "B"):
+        ext17.onthoud(db, {"title": t}, 0, t, [])
+    ext17.opnieuw(db)
+    assert verstuurd == ["old"]                                                       # still unreachable: one attempt per run is enough
+    bereikt[0] = True
+    ext17.opnieuw(db)
+    ext17.opnieuw(db)
+    assert verstuurd == ["old", "old", "A", "B"]
+
+
+def test_waiting_push_stops_after_a_while(db, monkeypatch):
+    verstuurd = _push(db, monkeypatch, [False])
+    ext17.onthoud(db, {"title": "A"}, 0, "A", [])
+    for _ in range(10):
+        ext17.opnieuw(db)
+    assert len(verstuurd) == ext17.OPNIEUW_MAX and ext17.wachtrij(db) == []
+
+
+@pytest.mark.parametrize("later,pogingen", [(True, 3), (False, 1 + ext17.OPNIEUW_MAX)])
+def test_watchdog_push_is_sent_again(db, monkeypatch, later, pogingen):
+    bereikt = [False]
+    verstuurd = _push(db, monkeypatch, bereikt)
+    collect.setmeta(db, "push_cfg", json.dumps({"level": "kritiek"}))
+    collect.setmeta(db, "last_ok", ext17.time.time() - 10 * 3600)
+    for i in range(12):
+        bereikt[0] = later and i >= 2
+        ext17.stil_check(db)
+    assert len(verstuurd) == pogingen
+    assert db.execute("SELECT COUNT(*) FROM push_log WHERE alarm=1").fetchone()[0] == 1    # one alarm in the app
 
 
 # ------------------------------------------------------------ evidence check
