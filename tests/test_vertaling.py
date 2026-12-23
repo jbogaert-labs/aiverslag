@@ -34,3 +34,10 @@ def test_labels_that_look_like_code_are_checked():
             "open(d + '/main.js', 'w').write(\"a = { k: 'x_ms', l: 'duur' }; h('span', h('i', { style: 'color: red' }), 'detectie'); "
             "f('modus: ' + r.naam, 'geb:' + r.id); m = { x: 'DNS-omzeiling', y: 'gem_ms' };\"); taal.SRC = d; print(sorted(taal.teksten()))")
     assert _python(code) == "['DNS-omzeiling', 'detectie', 'duur', 'modus: {0}']"
+
+
+def test_a_tip_is_translated_behind_its_arrow():
+    """The self-test shows '→ ' + tip; without a set INZ_OPN_VERIFY that tip ends with the line to add."""
+    tip = ("→ Vergelijk de vingerafdruk met het certificaat op dat toestel (OPNsense: System › Trust › Certificates) en zet in "
+           "/etc/aiverslag.env: INZ_OPN_VERIFY=1")
+    assert _python(f"print(taal.servertaal.vt({tip!r}))").startswith("→ Compare the fingerprint with the certificate on that device")
