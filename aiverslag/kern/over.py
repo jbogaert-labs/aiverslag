@@ -18,7 +18,7 @@ import urllib.request, urllib.error
 from kern import E, OPSLAG
 
 VERSIE = "67.0"
-RELEASE = "1.9.2"                     # publieke semver (CHANGELOG.md); Inzicht-nummers (64.0) blijven de interne fasen
+RELEASE = "1.10.0"                    # publieke semver (CHANGELOG.md); Inzicht-nummers (64.0) blijven de interne fasen
 LICENTIE = "AGPL-3.0-or-later"
 REPO_STANDAARD = "jbogaert-labs/aiverslag"
 BMC_STANDAARD = "https://buymeacoffee.com/jbogaertlabs"     # AIV_BMC_URL overschrijft
