@@ -158,7 +158,6 @@ class Ctx:
                 ON CONFLICT(ip) DO UPDATE SET last_seen=excluded.last_seen, blocks=blocks+excluded.blocks, runs=runs+1""",
                 (ip, s.now, s.now, n))
         s.c.execute("DELETE FROM ip_hist WHERE last_seen < ?", (s.now - 30 * 86400,))
-        s.c.execute("DELETE FROM stats WHERE ts < ?", (s.now - 14 * 86400,))
         s.c.commit()
 
     def stat(s, metric, v, min_abs, label):

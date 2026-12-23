@@ -930,7 +930,7 @@ def overzicht(n_clients=400, n_geb=120):
         dag = nu() - 86400
         fout24 = {}
         for r in c.execute("SELECT switch, poort, MIN(rx_fout + tx_fout) AS mn, MAX(rx_fout + tx_fout) AS mx, SUM(1 - link) AS weg, COUNT(*) AS n "
-                           "FROM net_meting WHERE ts>=? GROUP BY switch, poort", (dag,)):
+                           "FROM net_meting WHERE ts>=? GROUP BY +switch, +poort", (dag,)):
             fout24[(r["switch"], r["poort"])] = {"fouten": max(0, (r["mx"] or 0) - (r["mn"] or 0)), "weg_n": r["weg"], "n": r["n"]}
         clients = [dict(r) for r in c.execute("SELECT * FROM net_client WHERE actief=1 ORDER BY ap, ssid, naam LIMIT ?", (int(n_clients),))]
         n_cl = c.execute("SELECT COUNT(*) FROM net_client WHERE actief=1").fetchone()[0]

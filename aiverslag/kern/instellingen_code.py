@@ -377,7 +377,7 @@ LEZING = {
     'V5_ACTIEF_EXTERN': ('A', ('kern.verrijk.banner',)),
     'V5_ANALIST': ('A', ('kern.analist',)),
     'V5_ANALIST_AUTO': ('A', ('kern.analist',)),
-    'V5_ANALIST_BEWAAR_D': ('', ('kern.analist',)),
+    'V5_ANALIST_BEWAAR_D': ('', ('kern.analist', 'kern.werkdb')),
     'V5_ANALIST_CTX': ('', ('kern.analist',)),
     'V5_ANALIST_DUBBEL_MAX': ('', ('kern.analist', 'kern.stappenplan')),
     'V5_ANALIST_HERHAAL_U': ('', ('kern.analist',)),
