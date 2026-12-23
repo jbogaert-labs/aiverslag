@@ -10,8 +10,8 @@
 #         onderaan app.py:                import ext6; ext6.routes(app, guard)
 import os, re, sys, json, time, math, base64, hashlib, datetime, ipaddress, collections, ssl, tempfile
 from kern import getal_uit
-from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
-import requests
+from kern import tls as _tlsv
+from kern.bronnen import opnsense as _opn  # de ene OPNsense-client
 
 E = os.environ.get
 C = ext = I = chat = None
@@ -49,7 +49,7 @@ def qapi(path, body=None, cache=True):
     k = "q:" + path + json.dumps(body, sort_keys=True)
     if cache and k in C._CACHE: return C._CACHE[k]
     try:
-        r = requests.request("POST" if body is not None else "GET", C.BASE + path, json=body, auth=C.AUTH, verify=_tlsv.opn(), timeout=30)
+        r = _opn.verzoek("POST" if body is not None else "GET", path, body, timeout=30)
         r.raise_for_status(); res = r.json()
     except Exception: res = None
     if cache: C._CACHE[k] = res
@@ -816,7 +816,7 @@ def cs_ban(ip, reason):
              "events_count": 1, "events": [], "start_at": now, "stop_at": now, "capacity": 0, "leakspeed": "0", "simulated": False,
              "source": {"scope": "Ip", "value": ip, "ip": ip},
              "decisions": [{"duration": CS_BAN_DUR, "origin": "cscli", "scenario": f"aiverslag: {reason}"[:100], "scope": "Ip", "type": "ban", "value": ip}]}]
-    r = requests.post(url + "/v1/alerts", json=body, headers={"Authorization": "Bearer " + C._CS["tok"]}, timeout=30)
+    r = _tlsv.request(_tlsv.cs(True), "POST", url + "/v1/alerts", json=body, headers={"Authorization": "Bearer " + C._CS["tok"]}, timeout=30)
     _BAN["v"] = None
     return f"HTTP {r.status_code}: {r.text[:300]}"
 

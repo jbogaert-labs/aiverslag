@@ -95,13 +95,17 @@ def detect(c, since):
         leads.append(lead(f"jacht:dnsbypass:{s}", f"{s} omzeilt de lokale DNS", s, 50, f"Verbindingen naar externe DNS: {C.top(cn, 4)}.", hunt.pre_int(s)))
 
     # 2. laterale beweging
-    lat = defaultdict(lambda: {"dst": set(), "nets": set(), "ports": Counter(), "pass": 0})
+    lat3 = defaultdict(lambda: {"dst": set(), "nets": set(), "ports": Counter(), "pass": 0})
     for e in fw:
         s, d = str(e.get("src", "")), str(e.get("dst", ""))
         if not (priv(s) and priv(d)) or s == d or ign(s) or ign(d): continue
-        p = int(C.num(e.get("dstport"))); x = lat[s]
+        p = int(C.num(e.get("dstport")))
+        x = lat3[s, max(0, int((now - (C.tijd_van(e) or now)) // C.VENSTER_S))]      # per 3 uur: na een stilstand haalt een run tot 24 uur in
         if p in LAT_PORTS or net24(s) != net24(d):
             x["dst"].add(d); x["nets"].add(net24(d)); x["ports"][p] += 1; x["pass"] += e.get("action") == "pass"
+    lat = {}
+    for (s, _), x in lat3.items():
+        if s not in lat or len(x["dst"]) > len(lat[s]["dst"]): lat[s] = x
     try:                                           # 12/2026: eigen beheertoestellen (V3_BEHEER, deze server) scannen bewust intern
         from v3 import beheer as _bh
         _B = _bh.Beheer(None)

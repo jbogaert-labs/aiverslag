@@ -7,10 +7,10 @@
 # Laden:  onderaan app.py (na ext18): import ext19; ext19.routes(app, guard)
 import os, re, json, time, shutil, datetime, subprocess, threading, concurrent.futures as cf
 from kern import getal_uit
-from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
-import requests, urllib3
+from kern import tls as _tlsv
+from kern.bronnen import opnsense as _opn  # de ene OPNsense-client
+import requests
 
-urllib3.disable_warnings()
 E = os.environ.get
 OK, WARN, ERR, OFF = "ok", "let op", "fout", "niet ingesteld"
 NVT, LATER = "niet van toepassing", "nog niet gebeurd"      # niet in gebruik op dit netwerk · komt vanzelf (een nieuwe installatie)
@@ -29,8 +29,7 @@ def sh(cmd, t=5):
 
 
 def opn(path, auth=None, t=8):
-    import collect
-    return requests.get(collect.BASE + path, auth=auth or collect.AUTH, verify=_tlsv.opn(), timeout=t)
+    return _opn.verzoek("GET", path, auth=auth, timeout=t)
 
 
 def rows(j):
@@ -121,14 +120,14 @@ def t_cs_svc():
 def t_cs_bouncer_key():
     url, key = E("CS_URL", "").rstrip("/"), E("CS_KEY", "")
     if not (url and key): return OFF, "CS_URL/CS_KEY niet ingesteld (blocklist-controle per IP werkt dan niet)", ""
-    r = requests.get(url + "/v1/decisions", params={"ip": "127.0.0.1"}, headers={"X-Api-Key": key}, timeout=8)
+    r = _tlsv.request(_tlsv.cs(True), "GET", url + "/v1/decisions", params={"ip": "127.0.0.1"}, headers={"X-Api-Key": key}, timeout=8)
     return (OK, f"bouncer-sleutel 'aiverslag-ro' geldig (LAPI {url})", "") if r.status_code == 200 else \
            (ERR, f"LAPI weigert de bouncer-sleutel (HTTP {r.status_code})", "Op de firewall: cscli bouncers add aiverslag-ro en de sleutel in CS_KEY zetten.")
 
 def t_cs_machine():
     url, m, p = E("CS_URL", "").rstrip("/"), E("CS_MACHINE", ""), E("CS_PASSWORD", "")
     if not (url and m and p): return OFF, "CS_MACHINE/CS_PASSWORD niet ingesteld (alerts via LAPI)", ""
-    r = requests.post(url + "/v1/watchers/login", json={"machine_id": m, "password": p}, timeout=8)
+    r = _tlsv.request(_tlsv.cs(True), "POST", url + "/v1/watchers/login", json={"machine_id": m, "password": p}, timeout=8)
     return (OK, f"machine '{m}' kan inloggen", "") if r.status_code == 200 else \
            (ERR, f"machine-login geweigerd (HTTP {r.status_code})", "Op de firewall: cscli machines list; desnoods cscli machines add aiverslag --password ... opnieuw.")
 
@@ -271,7 +270,7 @@ def t_lastrun():
     import collect
     c = collect.db()
     try:
-        last = float(collect.getmeta(c, "last_ok") or 0); gat = collect.getmeta(c, "log_gat")
+        last = float(collect.getmeta(c, "last_ok") or 0); gat = [collect.getmeta(c, k) for k in ("log_gat", "log_vol")]
         try:
             from kern import run as krun; running = krun.bezig(collect.getmeta(c, "running"))    # ext40: tijdstip met verval
         except ImportError: running = collect.getmeta(c, "running") == "1"
@@ -286,12 +285,13 @@ def t_lastrun():
     txt = f"laatste geslaagde analyse {ago(last)}" + (f", duurde {dur / 60:.1f} min" if dur else "") + (" · er loopt nu een analyse" if running else "")
     from kern import runtijd                                  # ext50: waarschuwen boven het plafond (RUN_MAX_MIN), niet 1,5x het doel
     if dur and dur > (runtijd.max_s() or runtijd.doel_s() * 1.5) + 60 and st == OK: st = WARN; txt += " (langer dan het plafond RUN_MAX_MIN)"
-    try: gat = json.loads(gat or "{}")
-    except ValueError: gat = {}
     gemist = ""
-    if time.time() - (gat.get("ts") or 0) < 86400:
-        st = WARN if st == OK else st
-        gemist = f". Na een stilstand is {max(1, round((gat['tot'] - gat['van']) / 3600))} uur firewall-log niet beoordeeld (RUN_INHAAL_U)."
+    for g, instelling in zip(gat, ("RUN_INHAAL_U", "LOG_LIMIT")):
+        try: g = json.loads(g or "{}")
+        except ValueError: g = {}
+        if time.time() - (g.get("ts") or 0) < 86400:
+            st = WARN if st == OK else st
+            gemist += (" " if gemist else ". ") + f"Na een stilstand is {max(1, round((g['tot'] - g['van']) / 3600))} uur firewall-log niet beoordeeld ({instelling})."
     slow = tij.get("traagst") or []
     if slow: txt += ". Traagst: " + ", ".join(f"{k} {v}s" for k, v in slow)
     txt += gemist
@@ -370,15 +370,15 @@ def t_pve():
     url, tok = E("PVE_URL", "").rstrip("/"), E("PVE_TOKEN", "")
     if not (url and tok): return OFF, "Proxmox niet gekoppeld", ""
     h = {"Authorization": f"PVEAPIToken={tok}"}
-    try: v = requests.get(url + "/api2/json/version", headers=h, verify=_tlsv.pve(), timeout=8)
+    try: v = _tlsv.request(_tlsv.pve(), "GET", url + "/api2/json/version", headers=h, timeout=8)
     except requests.exceptions.Timeout: return ERR, f"{url} antwoordt niet binnen 8 s", "Is de Proxmox-host overbelast of klopt PVE_URL niet?"
     if v.status_code != 200: return ERR, f"Proxmox-API weigert (HTTP {v.status_code})", "PVE_TOKEN controleren."
-    res = requests.get(url + "/api2/json/cluster/resources", headers=h, verify=_tlsv.pve(), timeout=8).json().get("data") or []
+    res = _tlsv.request(_tlsv.pve(), "GET", url + "/api2/json/cluster/resources", headers=h, timeout=8).json().get("data") or []
     nodes = [r for r in res if r.get("type") == "node"]; vms = [r for r in res if r.get("type") in ("qemu", "lxc")]
     on = [n for n in nodes if n.get("status") == "online"]
     slow = []
     def slc(n):
-        try: return requests.get(f"{url}/api2/json/nodes/{n}/syslog?limit=1", headers=h, verify=_tlsv.pve(), timeout=6).status_code
+        try: return _tlsv.request(_tlsv.pve(), "GET", f"{url}/api2/json/nodes/{n}/syslog?limit=1", headers=h, timeout=6).status_code
         except requests.exceptions.Timeout: slow.append(n); return 0
         except Exception: return 0
     codes = [slc(n.get("node")) for n in on[:6]]
@@ -396,7 +396,7 @@ def t_pve():
 def t_zbx():
     url = E("ZBX_URL", "")
     if not url: return OFF, "Zabbix niet gekoppeld", ""
-    j = requests.post(url, json={"jsonrpc": "2.0", "method": "apiinfo.version", "params": {}, "id": 1}, verify=_tlsv.zbx(), timeout=8).json()
+    j = _tlsv.request(_tlsv.zbx(), "POST", url, json={"jsonrpc": "2.0", "method": "apiinfo.version", "params": {}, "id": 1}, timeout=8).json()
     return (OK, f"Zabbix {j.get('result')}", "") if j.get("result") else (ERR, f"Zabbix antwoordt niet goed: {str(j)[:100]}", "")
 
 def t_syslog():
@@ -435,18 +435,35 @@ def t_web_toegang():
     return OK, delen[0], ""
 
 def t_api_tls():
-    from kern import tls
-    uit, slecht, geen = [], [], []
-    for bron, naam, waarde, ok, uitleg in tls.stand():
-        if bron == "Proxmox" and not E("PVE_URL"): continue
-        if bron == "Zabbix" and not E("ZBX_URL"): continue
-        if bron == "OPNsense" and not (E("OPN_KEY") and E("OPN_SECRET")): continue
+    adres = {"OPNsense": "OPN_URL", "Proxmox": "PVE_URL", "Zabbix": "ZBX_URL", "CrowdSec": "CS_URL", "Maltrail": "MALTRAIL_URL"}
+    uit, tips, zet, st = [], [], [], OK
+    for bron, naam, waarde, ok, uitleg in _tlsv.stand():
+        url = E(adres[bron], "")
+        if not url or (bron == "OPNsense" and not (E("OPN_KEY") and E("OPN_SECRET"))): continue
+        if _tlsv.leesbaar(url):
+            uit.append(f"{bron}: http, niet versleuteld")
+            if bron == "OPNsense":
+                st = ERR; tips.append("Zet OPN_URL op https://: nu gaan de API-sleutels leesbaar over het netwerk.")
+            elif st == OK: st = WARN
+            continue
+        if not url.lower().startswith("https://"): continue            # http naar deze machine zelf
+        fp = vertrouwd = None
+        if waarde == "0" or _tlsv.pin(waarde):
+            try: fp, vertrouwd = _tlsv.aangeboden(url, 4)
+            except (OSError, ValueError): pass                          # niet bereikbaar: dat zeggen de andere controles
+        if bron == "CrowdSec" and not E(naam): uitleg = "controle niet ingesteld (de analyse controleert, Inzicht niet)"
+        if waarde != "0" and not ok:
+            st = ERR; tips.append(f"De waarde van {naam} klopt niet: verbindingen falen.")
+        elif waarde == "0":
+            if st == OK: st = WARN
+            zet.append(f"{naam}={'1' if vertrouwd else fp or 'sha256:…'}")
+        elif fp and fp != waarde:
+            st = ERR; uitleg = f"ander certificaat dan de vingerafdruk (nu {fp})"
+            tips.append(f"Heb je het certificaat vernieuwd? Zet dan {naam}={fp}. Zo niet, zoek eerst uit wie er antwoordt.")
         uit.append(f"{bron}: {uitleg}")
-        if waarde != "0" and not ok: slecht.append(naam)
-        elif waarde == "0": geen.append(naam)
-    if slecht: return ERR, "; ".join(uit), "Het CA-bestand in " + ", ".join(slecht) + " bestaat niet: verbindingen falen."
-    if geen: return WARN, "; ".join(uit), "Zet " + ", ".join(geen) + " op het CA-bestand van dat toestel (of 1): dan kan niemand onderweg de API-sleutels lezen."
-    return (OK, "; ".join(uit), "") if uit else (OFF, "geen API's ingesteld", "")
+    if zet: tips.append("Vergelijk de vingerafdruk met het certificaat op dat toestel (OPNsense: System › Trust › Certificates) en zet in "
+                        "/etc/aiverslag.env: " + " ".join(zet))
+    return (st, "; ".join(uit), " ".join(tips)) if uit else (OFF, "geen API's ingesteld", "")
 
 
 def t_eigen_ca():
@@ -486,6 +503,8 @@ def run(ai=False):
             return {"groep": g, "naam": n, "status": OFF, "detail": "OPNsense niet ingesteld",
                     "tip": "Vul OPN_URL, OPN_KEY en OPN_SECRET in /etc/aiverslag.env in en herstart aiverslag-web.", "ms": 0}
         try: st, det, tip = fn()
+        except requests.exceptions.SSLError as ex:                  # een SSLError is ook een ConnectionError: deze eerst
+            st, det, tip = ERR, f"certificaat geweigerd: {ex}"[:220], "Is het certificaat van dat toestel vernieuwd? Zie 'TLS-controle API's' onderaan."
         except requests.exceptions.ConnectionError as ex:
             st, det, tip = ERR, "niet bereikbaar: " + (re.search(r"host='([^']+)', port=(\d+)", str(ex)) or re.search("(.*)", "?")).group(0)[:80], "Draait de dienst en klopt het adres in /etc/aiverslag.env?"
         except requests.exceptions.Timeout: st, det, tip = ERR, "geen antwoord binnen de tijd", ""

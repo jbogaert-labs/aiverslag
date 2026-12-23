@@ -29,7 +29,7 @@
 | `LOG_MODULES` | lijst | `<LOG_MODULES_EXTRA>` | OPNsense-logmodules (core) die elke run nagekeken worden op fouten en waarschuwingen. Wordt alleen gebruikt als LOG_MODULES_EXTRA leeg is. |
 | `LOG_MODULES_EXTRA` | lijst | `system,audit,configd,lighttpd,crowdsec` | Zelfde als LOG_MODULES, maar gaat voor. Alleen system, audit, resolver, filter, routing, dhcpd, ntpd, configd, lighttpd, portalauth, pkg, dnsmasq, kea en crowdsec tellen. |
 | `LOG_CANDIDATES` | lijst | `squid/access,squid/cache,clamav/clamd,clamav/freshclam,ci…` | Logbronnen van plugins (module/naam, bv. squid/access) die dagelijks getest worden; van wie data geeft, leest elke run de nieuwe regels (Squid, ClamAV, C-ICAP, VPN, Monit …). |
-| `INZ_OPN_VERIFY` | tekst | `0` | TLS-controle van de OPNsense-API voor alle onderdelen: 0 = geen, 1 = systeem-CA's, of het pad naar een CA-bestand (bv. het certificaat van de firewall). Een onbestaand pad geeft een fout (1.8.4). |
+| `INZ_OPN_VERIFY` | tekst | `0` | TLS-controle van de OPNsense-API voor alle onderdelen: 0 = geen, 1 = systeem-CA's, sha256:… = de vingerafdruk van het certificaat (voor een zelfgetekend certificaat, ook op een IP-adres; de zelftest toont hem), of het pad naar een CA-bestand. Een onbestaand pad of een ander certificaat geeft een fout. |
 | `INZ_API_TIMEOUT` | getal (s) | `30` | Time-out per OPNsense-API-oproep van Inzicht en de nieuwere onderdelen (v3–V5); de pf-statetabel krijgt minstens 60 s. De uurlijkse analyse heeft eigen vaste time-outs. |
 | `V3_DNS_MIN` | getal (min) | `10` | Om de hoeveel minuten Inzicht de DNS-querylog van Unbound (Status › DNS Overview) ophaalt. De taak loopt om de 10 min, dus de waarde wordt naar boven afgerond op een veelvoud van 10. |
 | `V3_DNS_LIMIET` | getal (queries) | `3000` | Aantal DNS-queries per opgevraagde pagina; met V3_DNS_PAGINAS het maximum per ronde. Komt er meer binnen, dan meldt de bronstatus dat de lezing afgekapt is. |
@@ -163,7 +163,7 @@
 | `OWN_DNS` | lijst | `—` | IP-adressen van je eigen DNS-servers: verkeer daarheen telt niet als DNS-omzeiling, en reverse DNS (PTR) vraagt deze servers (max. 3) i.p.v. de systeemresolver. |
 | `VLAN_BEHEER_POORTEN` | lijst | `22,80,443,8443,4443` | Poorten op de firewall zelf die in het VLAN-beleid als beheer (GUI/SSH) tellen; verkeer ernaartoe vanuit een netwerk zonder beheerrecht is een schending. |
 | `VLAN_STATES_MAX` | getal (per run) | `8000` | Maximum aantal actieve verbindingen (pf-states) dat de VLAN-controle per run ophaalt; hoger = vollediger bij veel verkeer. |
-| `MIN_BLOCKS` | getal (blokkades) | `20` | Een extern IP krijgt pas een eigen firewall-item (blokkades of poortscan) vanaf zoveel geblokkeerde logregels in het analysevenster; voor interne toestellen geldt 5. |
+| `MIN_BLOCKS` | getal (blokkades) | `20` | Een extern IP krijgt pas een eigen firewall-item (blokkades of poortscan) vanaf zoveel geblokkeerde logregels binnen 3 uur; voor interne toestellen geldt 5. |
 | `AGG_MIN` | getal (IP's) | `3` | Vanaf zoveel externe IP's met geblokkeerd verkeer (poortscan of veel blokkades) worden hun items samengevoegd tot één item ‘Externe scans’. Minder = elk IP apart. |
 | `DNS_MAL_RE` | regex | `mal\|phish\|threat\|abuse\|ransom\|botnet\|c2\|urlhaus\|s…` | Patroon (hoofdletterongevoelig) op de naam van de Unbound-blocklist: een geblokkeerde query van zo'n lijst telt als malware/phishing (vanaf 5 queries hoog). Leeg = elke blocklist telt mee. |
 | `DNSQ_NX` | getal (domeinen) | `20` | Vanaf zoveel verschillende domeinen met antwoord NXDOMAIN (bestaat niet) per toestel in één run volgt een melding: foute instelling of DGA-malware. Reverse-DNS (in-addr.arpa) wordt laag. |
@@ -333,7 +333,7 @@
 | `CTI_DAY_MAX` | getal (per dag) | `6` | Maximum aantal CTI-opzoekingen per dag; prio hoog mag er CTI_RESERVE bij. Let op: ext7 leest dezelfde sleutel met standaard 30, maar die opzoeking is vervangen en telt niet. |
 | `CTI_RESERVE` | getal (per dag) | `10` | Extra opzoekingen per dag bovenop CTI_DAY_MAX, alleen voor prio hoog (intern toestel betrokken); het maandmaximum blijft gelden. |
 | `CTI_RUN_MAX` | getal (per run) | `3` | Maximum aantal echte CTI-opzoekingen per analyse-run (automatische keuze en jacht); de chat en de opzoekknop in de webpagina tellen niet mee. |
-| `INZ_CS_VERIFY` | aan | `0` | Het TLS-certificaat van de CrowdSec-LAPI (CS_URL) controleren (systeem-CA's) wanneer Inzicht alerts en beslissingen ophaalt. Alleen 1 zet de controle aan; elke andere waarde = geen controle. *(alleen 1 = aan)* |
+| `INZ_CS_VERIFY` | tekst | `—` | TLS-controle van de CrowdSec-LAPI (CS_URL) voor alle onderdelen: 0 = geen, 1 = systeem-CA's, sha256:… = de vingerafdruk van het certificaat (voor een zelfgetekend certificaat, ook op een IP-adres; de zelftest toont hem), of het pad naar een CA-bestand. Een onbestaand pad of een ander certificaat geeft een fout. Niet ingesteld = zoals vroeger: de uurlijkse analyse controleert met de systeem-CA's, Inzicht controleert niet. |
 | `V3_CROWDSEC` | aan | `1` | Haalt CrowdSec-alerts en actieve beslissingen (ook bans van eigen toestellen) op: via de LAPI als CS_URL ingesteld is, anders of bij een fout via de OPNsense-API. 0 = niet ophalen. |
 | `V3_CS_MIN` | getal (min) | `30` | Om de hoeveel minuten CrowdSec gelezen wordt; naar boven afgerond op een veelvoud van 10 min. |
 
@@ -352,10 +352,10 @@
 | `MALTRAIL_HASH` | tekst · geheim | `<sha256 van MALTRAIL_PASSWORD, anders uit OPNsense>` | SHA-256-hash van het Maltrail-wachtwoord, zoals in de Maltrail-configuratie. Leeg = berekend uit MALTRAIL_PASSWORD, anders gelezen uit de pluginconfiguratie in OPNsense. |
 | `PVE_URL` | url | `—` | Adres van de Proxmox-API, bv. https://192.168.1.5:8006. Met PVE_TOKEN komen nodes, VM's, mislukte taken en mislukte logins in de categorie Andere diensten. |
 | `PVE_TOKEN` | tekst · geheim | `—` | Proxmox-API-token als gebruiker@realm!tokennaam=geheim, met leesrechten (Sys.Audit, Sys.Syslog, VM.Audit, Datastore.Audit). |
-| `PVE_VERIFY` | tekst | `0` | TLS-controle van de Proxmox-API: 0 = geen, 1 = systeem-CA's, of het pad naar een CA-bestand (bv. /etc/pve/pve-root-ca.pem gekopieerd). Een onbestaand pad geeft een fout (1.8.4). |
+| `PVE_VERIFY` | tekst | `0` | TLS-controle van de Proxmox-API: 0 = geen, 1 = systeem-CA's, sha256:… = de vingerafdruk van het certificaat (voor een zelfgetekend certificaat, ook op een IP-adres; de zelftest toont hem), of het pad naar een CA-bestand (bv. /etc/pve/pve-root-ca.pem gekopieerd). Een onbestaand pad of een ander certificaat geeft een fout. |
 | `ZBX_URL` | url | `—` | Adres van de Zabbix-API (…/zabbix/api_jsonrpc.php). Met ZBX_TOKEN komen de open Zabbix-problemen (ernst waarschuwing of hoger) in de analyse. |
 | `ZBX_TOKEN` | tekst · geheim | `—` | API-token van een alleen-lezen Zabbix-gebruiker; zonder token blijft Zabbix uit de analyse. |
-| `ZBX_VERIFY` | tekst | `0` | TLS-controle van de Zabbix-API: 0 = geen, 1 = systeem-CA's, of het pad naar een CA-bestand. Een onbestaand pad geeft een fout (1.8.4). |
+| `ZBX_VERIFY` | tekst | `0` | TLS-controle van de Zabbix-API: 0 = geen, 1 = systeem-CA's, sha256:… = de vingerafdruk van het certificaat (voor een zelfgetekend certificaat, ook op een IP-adres; de zelftest toont hem), of het pad naar een CA-bestand. Een onbestaand pad of een ander certificaat geeft een fout. |
 | `SYSLOG_DIR` | pad | `/var/log/remote` | Map waarin rsyslog per toestel een .log-bestand schrijft; elke run leest de nieuwe regels op fouten en mislukte logins. Geen bestanden = uit. |
 | `SYSLOG_MAX_BYTES` | getal (B) | `20000000` | Hoogstens zoveel bytes per syslog-bestand per run lezen; kwam er meer bij, dan wordt alleen het nieuwste deel gelezen. |
 | `SYSLOG_NOISE` | regex | `systemd-resolved\|NetworkManager.*dhcp\|avahi\|cron\[\|CR…` | Reguliere expressie (hoofdletterongevoelig) voor syslog-regels die als ruis genegeerd worden. |
@@ -364,7 +364,7 @@
 | `ZS_H` | kommagetal (u) | `6` | Hoeveel uur Zenarmor-samenvattingen (de push vanaf de firewall) het overzichtsitem en de AI-tools zen, zen_top en zenarmor bekijken. Hoger = langere periode. |
 | `DOMEINEN` | lijst | `—` | Je eigen domeinen: bewaakt op nieuwe certificaten (CT), TLS, DNS-records en vervaldatum; ook voor lookalikes en SPF/DMARC (als V4_DOMEINEN leeg is) en anonimisering in de export. Let op: de export heeft geen standaard. |
 | `DOMEIN_H` | kommagetal (u) | `12` | Om de hoeveel uur de domeinbewaking alles opnieuw opvraagt (DNS-records, crt.sh, TLS per host, vervaldatum); tussendoor meldt ze op basis van de laatst bewaarde toestand. |
-| `INZ_MT_VERIFY` | aan | `0` | Het TLS-certificaat van de Maltrail-server controleren (systeem-CA's) wanneer Inzicht de gebeurtenissen ophaalt. Alleen 1 zet de controle aan; elke andere waarde = geen controle. *(alleen 1 = aan)* |
+| `INZ_MT_VERIFY` | tekst | `0` | TLS-controle van de Maltrail-server: 0 = geen, 1 = systeem-CA's, sha256:… = de vingerafdruk van het certificaat (voor een zelfgetekend certificaat, ook op een IP-adres; de zelftest toont hem), of het pad naar een CA-bestand. Een onbestaand pad of een ander certificaat geeft een fout. |
 | `V3_MALTRAIL` | aan | `1` | Leest de meldingen van de Maltrail-server op de firewall (poort 8338) voor de patronen en het overzicht Geblokkeerd. 0 = uit. Niet geïnstalleerd: om de 6 u opnieuw kijken; onbereikbaar: om het uur. |
 | `V3_MALTRAIL_MIN` | getal (min) | `10` | Om de hoeveel minuten Maltrail gelezen wordt; naar boven afgerond op een veelvoud van 10 min. |
 | `V3_MALTRAIL_F2B` | regex | `attacker\|reputation\|potential[^"]*(web scan\|directory …` | Herkent welke Maltrail-meldingen de bron tot middernacht op BlocklistMaltrail zetten (zoals FAIL2BAN_REGEX van de plugin); hoofdletters tellen niet. Pas aan als je die regex in Maltrail wijzigde. |

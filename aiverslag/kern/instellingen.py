@@ -260,6 +260,11 @@ def _getal(v):
     return g if math.isfinite(g) else None
 
 
+def _leesbaar(url):
+    from . import tls                                    # pas hier: tls laadt requests
+    return tls.leesbaar(url)
+
+
 def controleer(o, waarde, vlag, ruw="", aanhaling="", toon=None):
     """Bevindingen voor één ingestelde waarde: [(niveau, tekst)] met niveau fout · waarschuwing · info. vlag = de leesvlaggen van de
     scanner (zie instellingen_code.py). toon = de waarde zoals ze getoond mag worden (None = niets van de waarde citeren): een
@@ -330,6 +335,8 @@ def controleer(o, waarde, vlag, ruw="", aanhaling="", toon=None):
     elif o.type == "url" and v and not o.geheim:
         if not re.match(r"^https?://[^\s/]+", v):
             m.append(("waarschuwing", "geen geldige URL (http:// of https://…)"))
+        elif o.naam == "OPN_URL" and _leesbaar(v):
+            m.append(("waarschuwing", "http://: de API-sleutels gaan leesbaar over het netwerk, gebruik https://"))
     elif o.type == "regex":
         if v == "":
             m.append(("waarschuwing", "leeg patroon: past op alles"))

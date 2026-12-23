@@ -1,6 +1,6 @@
 # kern/hersteltest.py — ext49: bewijst dat de nachtelijke back-up (ext31) ook terug te zetten is, niet alleen dat hij bestaat.
-#  toets(pad)   de back-up in een tijdelijke map: ontsleutelen (BACKUP_WACHTWOORD), het archief lezen, herstel.sh en de hoofddatabank
-#               aanwezig, en elke databank door PRAGMA integrity_check. Er wordt niets teruggezet en niets buiten de tijdelijke map
+#  toets(pad)   de back-up in een tijdelijke map: ontsleutelen (BACKUP_WACHTWOORD), het archief lezen, herstel.sh en alle databanken
+#               van deze server aanwezig, en elke databank door PRAGMA integrity_check. Er wordt niets teruggezet en niets buiten de tijdelijke map
 #               geschreven (geen extractall: elk lid wordt als stroom gelezen, dus een vreemd pad in het archief kan niets).
 #  misschien()  na de uurrun: één keer per BACKUP_TEST_DAGEN (standaard 7; 0 = nooit) de nieuwste back-up toetsen; uitkomst in meta
 #               'hersteltest' (zelftest en Stappenplan lezen die).
@@ -33,6 +33,13 @@ def _hoofd_db():
     return os.path.abspath(E("DB", "/opt/aiverslag/verslag2.db")).lstrip("/")
 
 
+def _verwacht():
+    """De databanken die op deze server staan en dus in elke back-up horen, zoals hun namen in het archief."""
+    from . import OPSLAG, werkdb
+    p = [os.path.join(OPSLAG, "inzicht.db"), os.path.join(OPSLAG, "intel.db"), werkdb.pad()]
+    return [os.path.abspath(x).lstrip("/") for x in p if os.path.isfile(x)]
+
+
 def toets(pad=None, wachtwoord=None):
     """Geeft {"ok", "bestand", "ts", "duur_s", "bestanden", "databanken", "fouten", "versleuteld"}; gooit nooit."""
     t0 = time.time()
@@ -59,6 +66,7 @@ def toets(pad=None, wachtwoord=None):
                 return uit
         hoofd = _hoofd_db()
         gezien_herstel = gezien_hoofd = False
+        gezien = set()
         with tarfile.open(arc, "r:*") as t:
             for lid in t:
                 if not lid.isfile():
@@ -71,6 +79,7 @@ def toets(pad=None, wachtwoord=None):
                     if "cp -a" not in tekst or not tekst.startswith("#!/bin/bash"):
                         uit["fouten"].append("herstel.sh in de back-up is onvolledig")
                 elif naam.endswith(".db"):
+                    gezien.add(naam)
                     doel = os.path.join(tmp, "toets.db")
                     with t.extractfile(lid) as bron, open(doel, "wb") as f:
                         shutil.copyfileobj(bron, f, 1 << 20)
@@ -96,6 +105,9 @@ def toets(pad=None, wachtwoord=None):
             uit["fouten"].append("herstel.sh ontbreekt in de back-up")
         if not gezien_hoofd and not any(f.startswith(hoofd + ":") for f in uit["fouten"]):
             uit["fouten"].append(f"de hoofddatabank ({hoofd}) ontbreekt in de back-up")
+        weg = [os.path.basename(x) for x in _verwacht() if x not in gezien and x != hoofd]
+        if weg:
+            uit["fouten"].append("databanken die in de back-up ontbreken: " + ", ".join(weg))
         uit["ok"] = not uit["fouten"]
     except (tarfile.TarError, OSError, EOFError, subprocess.SubprocessError) as ex:
         uit["fouten"].append(f"archief niet leesbaar: {ex!r}"[:200])

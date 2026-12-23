@@ -1,7 +1,5 @@
-import os, re, sys, json, requests, urllib3, concurrent.futures as cf
-from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
-urllib3.disable_warnings()
-B = os.environ["OPN_URL"].rstrip("/"); A = (os.environ["OPN_KEY"], os.environ["OPN_SECRET"])
+import os, re, sys, json, concurrent.futures as cf
+from kern.bronnen import opnsense as _opn  # de ene OPNsense-client
 ALLOW = {"get", "search", "status", "stats", "stat", "info", "show", "list", "overview", "query", "version", "health", "summary", "top", "dump", "sessions"}
 DENY = {"set", "add", "del", "delete", "toggle", "start", "stop", "restart", "reload", "reconfigure", "flush", "kill", "apply", "import", "install",
         "upgrade", "update", "reboot", "halt", "revert", "save", "create", "remove", "reset", "rollback", "cancel", "move", "clear", "run", "exec",
@@ -19,7 +17,7 @@ def shape(j):
     return type(j).__name__
 def test(path):
     for m, b in (("GET", None), ("POST", ROWS)):
-        try: r = requests.request(m, B + path, json=b, auth=A, verify=_tlsv.opn(), timeout=20)
+        try: r = _opn.verzoek(m, path, b, timeout=20)
         except Exception as e: return path, "FOUT", str(e)[:50]
         if r.status_code != 200: return path, str(r.status_code), ""
         try: j = r.json()

@@ -10,7 +10,7 @@
 #         onderaan app.py (na ext6):      import ext7; ext7.routes(app, guard)
 import os, re, sys, json, time, base64, datetime, ipaddress, threading, collections, secrets
 from kern import getal_uit, komma_uit
-from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
+from kern.bronnen import opnsense as _opn  # de ene OPNsense-client
 import concurrent.futures as cf
 import requests
 
@@ -73,7 +73,7 @@ def prefetch():
         p, b, pre = job; k = pre + p + json.dumps(b, sort_keys=True)
         if k in C._CACHE: return
         try:
-            r = requests.request("POST" if b is not None else "GET", C.BASE + p, json=b, auth=C.AUTH, verify=_tlsv.opn(), timeout=30)
+            r = _opn.verzoek("POST" if b is not None else "GET", p, b, timeout=30)
             r.raise_for_status(); C._CACHE[k] = r.json()
         except Exception:
             if pre: C._CACHE[k] = None       # optionele endpoints: niet opnieuw proberen

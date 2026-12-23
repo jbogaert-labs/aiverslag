@@ -168,12 +168,16 @@ def check(c):
             elif aw and (aw.is_uit(ex) or aw.uit()):    # ext55: ook als deze oproep de AI-wachter net deed openen
                 uit, v = (getattr(ex, "reden", "") or aw.uit() or str(ex)), None
             else:
-                for x in keep: seen[x["key"]] = now
                 print("poortwachter: AI-beoordeling mislukt:", repr(ex), file=sys.stderr)
                 hard = [x for x in keep if x["regel"] in ("virus", "valstrik")]
+                for x in hard or keep: seen[x["key"]] = now     # naast een virus blijft de rest onbeoordeeld: voor de volgende run
                 if not hard:
                     ext17.log(c, keep[0]["titel"], "AI-beoordeling mislukt; niet gemeld (alleen virus/valstrik worden dan toch gemeld).", "niet gemeld: AI faalde", keys_)
                     besluit["ai"] = "mislukt"; save(); return
+                rest = [x for x in keep if x not in hard]
+                if rest:
+                    ext17.log(c, rest[0]["titel"], "AI-beoordeling mislukt; de volgende run beoordeelt dit.", "niet gemeld: AI faalde", [x["key"] for x in rest])
+                keep, keys_ = hard, [x["key"] for x in hard]
                 v = {"melden": True, "score": 10, "opgelost": False, "titel": hard[0]["titel"], "tekst": hard[0].get("uitleg") or "", "reden": "virus/valstrik"}
         else:
             for x, _ in deel: seen[x["key"]] = now              # niet beoordeeld = volgende run
