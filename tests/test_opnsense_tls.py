@@ -68,6 +68,7 @@ def server(tmp_path_factory):
 
     s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
     ctx.load_cert_chain(pem)
     s.socket = ctx.wrap_socket(s.socket, server_side=True, do_handshake_on_connect=False)
     s.handle_error = lambda *a: None                        # a refused certificate is what the tests are about

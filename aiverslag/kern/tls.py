@@ -176,12 +176,15 @@ def aangeboden(url, timeout=6):
         with socket.create_connection(doel, timeout=timeout) as s, ctx.wrap_socket(s, server_hostname=u.hostname) as t:
             return t.getpeercert(True)
     los = ssl.create_default_context()
+    los.minimum_version = ssl.TLSVersion.TLSv1_2          # zoals requests: een oudere versie zou daar toch falen
     los.check_hostname = False
     los.verify_mode = ssl.CERT_NONE
     fp = pin(hashlib.sha256(haal(los)).hexdigest())
     cas = os.environ.get("REQUESTS_CA_BUNDLE") or requests.certs.where()
     try:
-        return fp, pin(hashlib.sha256(haal(ssl.create_default_context(cafile=cas))).hexdigest()) == fp
+        streng = ssl.create_default_context(cafile=cas)
+        streng.minimum_version = ssl.TLSVersion.TLSv1_2
+        return fp, pin(hashlib.sha256(haal(streng)).hexdigest()) == fp
     except (ssl.SSLError, OSError):
         return fp, False
 
