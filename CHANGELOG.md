@@ -5,6 +5,10 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Added
+- `zenpush.py` on the firewall can check the certificate of LabSentry: set `ca` (the LabSentry CA) or `vingerafdruk` (SHA-256) in
+  `zenpush.json`. Without it nothing changes; `zenpush.py --test` shows how to turn it on. Copy the new script to the firewall yourself.
+
 ## [1.10.0]
 
 Your own look, and a round of fixes for detection, notifications and settings.
