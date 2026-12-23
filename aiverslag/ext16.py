@@ -327,9 +327,9 @@ def install(mod):
                 ext_ = {ip: Counter({k: v for k, v in cn.items() if k and not C.priv(k)}) for ip, cn in res.items()}
                 ext_ = {ip: cn for ip, cn in ext_.items() if cn}
                 zx = ("; Zenarmor ziet als externe DNS-server: " + "; ".join(f"{ip} {C.top(cn, 2)}" for ip, cn in list(ext_.items())[:10])) if ext_ else ""
-                f = dict(f, sev="laag", titel=f"{n} apparaten gebruiken een eigen DNS-server (1.1.1.1, provider, DoH) — bekend",
-                         feiten=C.clip(f["feiten"].split(". Zij ontwijken")[0] + zx + ". Vaste IP's met een eigen DNS-instelling zijn normaal in dit netwerk; "
-                                       "ze ontwijken wel de Unbound-blocklist.", 500),
+                f = dict(f, sev="laag", titel=f"{n} apparaten gebruiken een eigen DNS-server (1.1.1.1, provider, DoH)",
+                         feiten=C.clip(f["feiten"].split(". Zij ontwijken")[0] + zx + ". Meestal is dat een vaste DNS-instelling of een browser, geen besmetting; "
+                                       "deze apparaten ontwijken wel de Unbound-blocklist.", 500),
                          actie="Optioneel: NAT-regel die poort 53 naar de firewall stuurt en uitgaand 853 blokkeert, als je dit wilt afdwingen.")
             out.append(f)
         return out

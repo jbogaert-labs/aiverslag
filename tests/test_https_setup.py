@@ -1,4 +1,5 @@
 """https_setup.sh: the certificate must stay valid when the name or host name changes after the CA was made."""
+import hashlib
 import os
 import shutil
 import subprocess
@@ -93,3 +94,23 @@ def test_live_stream_is_not_compressed(draai, tmp_path):
     assert draai().returncode == 0
     types = next(x for x in (tmp_path / "nginx" / "sites-available" / "aiverslag").read_text().splitlines() if "gzip_types" in x)
     assert "application/json" in types and "event-stream" not in types
+
+
+STANDAARD = "server {\n    listen 80 default_server;\n    listen [::]:80 default_server;\n}\n"
+
+
+@pytest.mark.parametrize("ipv6,gewijzigd,blijft", [(False, False, False), (False, True, True), (True, False, True)])
+def test_default_site_without_ipv6(draai, tmp_path, ipv6, gewijzigd, blijft):
+    """nginx refuses 'listen [::]' without IPv6; only the untouched site of the package is turned off."""
+    ngx = tmp_path / "nginx"
+    (ngx / "sites-available" / "default").write_text(STANDAARD + ("# mine\n" if gewijzigd else ""))
+    (ngx / "sites-enabled" / "default").symlink_to(ngx / "sites-available" / "default")
+    som = hashlib.md5(STANDAARD.encode()).hexdigest()
+    (tmp_path / "bin" / "dpkg-query").write_text(f"#!/bin/sh\necho ' /etc/nginx/sites-available/default {som}'\n")
+    (tmp_path / "bin" / "dpkg-query").chmod(0o755)
+    (tmp_path / "inet6").write_text("")
+    r = draai(AIV_IF_INET6=str(tmp_path / "inet6") if ipv6 else "/nonexistent")
+    assert r.returncode == 0, r.stderr
+    assert (ngx / "sites-enabled" / "default").is_symlink() == blijft
+    assert (ngx / "sites-available" / "default").exists()
+    assert ("no IPv6" in r.stdout) == (not ipv6)

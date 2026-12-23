@@ -14,6 +14,12 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
   `zenpush.json`. Without it nothing changes; `zenpush.py --test` shows how to turn it on. Copy the new script to the firewall yourself.
 
 ### Changed
+- The text and HTML exports and the descriptions of the systemd services say LabSentry instead of the old name. File names, service names
+  and addresses stay the same.
+- Numbers and dates follow the language of the screen: `1.6` in English, `1,6` in Dutch.
+- The manual installation steps now give the same result as the installer: hardened services, *Analyse now*, the backup of the TLS keys,
+  a web login and the language of notifications and AI reports.
+- The installation guide lists every outgoing connection, what is sent and how to turn it off.
 - The thresholds for a port scan, blocked devices and internal scans count per 3 hours, also when the first analysis after a standstill
   catches up on more. One blocked packet per hour for a day is no longer a port scan.
 - The backup now contains every `aiverslag-*` systemd unit with your own changes to it, which units are enabled, and a `WERK_DB` that is
@@ -29,6 +35,13 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
 - A schema change reaches `inzicht.db` and `intel.db` completely, and a database from a newer version is reported.
 
 ### Fixed
+- On a machine without IPv6 the installation finished without HTTPS, because the default site of nginx does not start there. That site is
+  now turned off when it was never changed. When HTTPS fails, the installer says so instead of "open https://…".
+- Screens without data no longer say that all is well: they say that there is no data yet.
+- Texts that were still Dutch, or half Dutch, in the English interface.
+- Texts and rules that assumed one particular network: a fixed port for a download client, the DNS servers of one provider, and "in Belgium"
+  in a question to the AI.
+- A threat list that could not be updated is reported as such in the log, and the self-test says how to get Ollama when it is not installed.
 - "Marked as normal" for a device or a kind of alert also rejected findings of the AI hunt about other devices: 192.0.2.1 reached
   192.0.2.10 there too.
 - When the AI judgement failed while a virus was found, another threat of the same run stayed silent for 7 days without being reported.

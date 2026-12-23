@@ -4,7 +4,7 @@
 // (SPF/DMARC, lookalikes), nieuw op CISA KEV en ARP-meldingen. Bijwerken en briefing maken draaien op de achtergrond.
 import { h } from '../core/dom.js';
 import { get, post, qs, vergeet } from '../core/api.js';
-import { dagTijd, rel, getal, dag } from '../core/fmt.js';
+import { dagTijd, rel, getal, dag, notatie } from '../core/fmt.js';
 import { card, hd, tag, dot, empty, fout, callout } from '../ui/kaart.js';
 import { table } from '../ui/tabel.js';
 import { toast } from '../ui/toast.js';
@@ -120,7 +120,7 @@ export default async function dreiging(params, ctx) {
     const b = d.briefing;
     const punten = (b?.punten || []).map(p => Array.isArray(p) ? { ernst: p[0], titel: p[1], tekst: p[2], actie: p[3] } : p);
     const briefKnop = h('button.mini', { type: 'button', onclick: e => achtergrond('/api/inzicht/dreiging/briefing', e.currentTarget, 45000) }, '🔄 Briefing nu maken');
-    const brief = card('📰 dreigingsbriefing' + (b?.dag ? ' · ' + new Date(b.dag).toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'long' }) : ''),
+    const brief = card('📰 dreigingsbriefing' + (b?.dag ? ' · ' + new Date(b.dag).toLocaleDateString(notatie(), { weekday: 'short', day: 'numeric', month: 'long' }) : ''),
       b?.samenvatting || punten.length ? h('div', b.samenvatting ? h('p.hl', { style: { margin: '0 0 8px', fontWeight: 600 } }, rich(b.samenvatting)) : null,
         h('ul.lst', punten.map(p => h('li', ernstTag(p.ernst), h('.g', h('b', { style: { whiteSpace: 'normal' } }, rich(p.titel || '')), p.tekst ? h('span', rich(p.tekst)) : null, p.actie ? h('span.ok', '👉 ', rich(p.actie)) : null)))),
         h('p.muted', { style: { fontSize: 'max(11px,var(--klein))', margin: '8px 0 0' } }, b.ai ? `Geschreven door de AI uit ${b.feiten || 0} feiten en gecontroleerd op verzonnen CVE's, domeinen en IP-adressen${(b.geweigerd || []).length ? ` (${b.geweigerd.length} punt(en) geweigerd)` : ''}.` : 'Samengesteld zonder AI.'))

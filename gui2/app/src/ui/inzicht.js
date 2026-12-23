@@ -1,7 +1,7 @@
 // ui/inzicht.js — gedeelde bouwstenen voor de Inzicht-gegevens (v2/v3/v4): namen van bronfamilies, fasen, detectiesoorten,
 // bewijschips (✓ ✗ ○ ⓘ), bewijslijst, statuslabels, incidentrij en fasenstrip. Zelfde betekenis en teksten als 🔭 Inzicht.
 import { h } from '../core/dom.js';
-import { tijd, dagTijd, rel } from '../core/fmt.js';
+import { tijd, dagTijd, rel, decimaal } from '../core/fmt.js';
 import { prio, badge, graad as graadEl, tag } from './kaart.js';
 import { rich, isIntern } from './entiteit.js';
 import { post } from '../core/api.js';
@@ -108,7 +108,7 @@ export function bewijsLijst(B) {
     h('span.sym', { 'aria-hidden': 'true' }, SYM[b.teken] || '•'),
     h('div', h('b', famNaam(b.fam)), b.hard ? h('span.tag.hard', { style: { marginLeft: '6px' } }, 'hard bewijs') : null,
       b.id ? h('span.dim', { style: { marginLeft: '6px', fontSize: 'max(10.5px,var(--klein))' } }, b.id) : null,
-      b.w != null ? h('span.dim', { style: { marginLeft: '6px', fontSize: 'max(10.5px,var(--klein))' } }, (b.teken === '-' ? '−' : b.teken === '+' ? '+' : '') + Number(b.w).toFixed(1).replace('.', ',')) : null,
+      b.w != null ? h('span.dim', { style: { marginLeft: '6px', fontSize: 'max(10.5px,var(--klein))' } }, (b.teken === '-' ? '−' : b.teken === '+' ? '+' : '') + decimaal(Number(b.w).toFixed(1))) : null,
       h('.uitleg', rich(b.tekst || ''))))));
 }
 

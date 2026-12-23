@@ -3,7 +3,7 @@
 // AI-snelheidstest (tot een minuut). Kopieer als tekst om ergens te plakken.
 import { h } from '../core/dom.js';
 import { get, qs } from '../core/api.js';
-import { dagTijd, tijd } from '../core/fmt.js';
+import { dagTijd, tijd, notatie } from '../core/fmt.js';
 import { card, hd, kpi, dot, empty, fout } from '../ui/kaart.js';
 import { toast } from '../ui/toast.js';
 import { dialog } from '../ui/dialoog.js';
@@ -32,7 +32,7 @@ export default async function zelftest(params, ctx) {
       h('span', { title: c.status, style: { marginTop: '4px' } }, dot(DOT[c.status] || 'off')), h('.g', h('b', c.naam), ['nog niet gebeurd', 'niet van toepassing'].includes(c.status) ? h('span.muted', c.status) : null, h('span', c.detail || ''), c.tip ? h('span.mid', '→ ' + c.tip) : null), h('span.dim.num', c.ms != null ? c.ms + ' ms' : '')))),
     { cls: 's6', accent: cs.some(c => c.status === 'fout') ? 'err' : cs.some(c => c.status === 'let op') ? 'mid' : '' }))));
   }
-  const tekst = () => 'Zelftest LabSentry ' + new Date((d?.ts || Date.now() / 1000) * 1000).toLocaleString('nl-BE') + '\n' + (d?.checks || []).map(c => `[${c.status}] ${c.groep} / ${c.naam}: ${c.detail || ''}${c.tip ? ' -> ' + c.tip : ''}`).join('\n');
+  const tekst = () => 'Zelftest LabSentry ' + new Date((d?.ts || Date.now() / 1000) * 1000).toLocaleString(notatie()) + '\n' + (d?.checks || []).map(c => `[${c.status}] ${c.groep} / ${c.naam}: ${c.detail || ''}${c.tip ? ' -> ' + c.tip : ''}`).join('\n');
   wortel.append(
     hd('Zelftest', 'Alle koppelingen en voorwaarden in één keer nagekeken, per groep met wat je moet doen.',
       h('.row', h('button.btn', { type: 'button', onclick: () => draai(false) }, '↻ Opnieuw'), h('button.btn.alt', { type: 'button', onclick: () => draai(true) }, '⚡ Met AI-snelheidstest'),

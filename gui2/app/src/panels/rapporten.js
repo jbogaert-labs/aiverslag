@@ -2,7 +2,7 @@
 // de week (ext27: weekrapport van de AI, KPI's t.o.v. de vorige periode en de grafieken) en het dagrapport van het verslag.
 import { h } from '../core/dom.js';
 import { get, post, qs } from '../core/api.js';
-import { dagTijd, tijd, getal, kort, duur, datum } from '../core/fmt.js';
+import { dagTijd, tijd, getal, kort, duur, datum, notatie } from '../core/fmt.js';
 import { card, hd, kpi, tag, empty, fout, prio } from '../ui/kaart.js';
 import { tabs } from '../ui/tabs.js';
 import { bars, stackedBars, hbars, line, sparkline, REEKS } from '../ui/grafiek.js';
@@ -12,8 +12,8 @@ import { DETNAAM, DETICOON, EVNAAM, statusTag, ernstTag } from '../ui/inzicht.js
 
 export const titel = 'Rapporten';
 const keuze = { tab: 'vandaag', dag: '', maand: '', week: 7 };
-const dagLabel = iso => { const d = datum(iso); return d ? d.toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' }) : iso; };
-const maandLabel = m => { const [j, mm] = String(m).split('-'); return new Date(+j, +mm - 1, 1).toLocaleDateString('nl-BE', { month: 'long', year: 'numeric' }); };
+const dagLabel = iso => { const d = datum(iso); return d ? d.toLocaleDateString(notatie(), { weekday: 'short', day: 'numeric', month: 'short' }) : iso; };
+const maandLabel = m => { const [j, mm] = String(m).split('-'); return new Date(+j, +mm - 1, 1).toLocaleDateString(notatie(), { month: 'long', year: 'numeric' }); };
 
 export default async function rapporten(params, ctx) {
   const ALIAS = { vandaag: 'vandaag', dag: 'vandaag', maand: 'maand', week: 'week', dagrapport: 'dagrapport' };
@@ -70,7 +70,7 @@ export default async function rapporten(params, ctx) {
 
   async function week() {
     const w = await get('/api/week' + qs({ dagen: keuze.week }), { vers: true });
-    const dg = (w.dagen || []).map(d => { const x = datum(d); return x ? x.toLocaleDateString('nl-BE', { weekday: 'short' }) + ' ' + x.getDate() + '/' + (x.getMonth() + 1) : d; });
+    const dg = (w.dagen || []).map(d => { const x = datum(d); return x ? x.toLocaleDateString(notatie(), { weekday: 'short' }) + ' ' + x.getDate() + '/' + (x.getMonth() + 1) : d; });
     const s = w.series || {}, K = w.kpi || {};
     const tegel = (k, label, lager, fmtv = kort) => {
       const x = K[k] || {}; const nu = x.nu || 0, vg = x.vorige || 0;
@@ -90,7 +90,7 @@ export default async function rapporten(params, ctx) {
     return h('div',
       h('.row', { role: 'group', 'aria-label': 'Periode' }, [[7, '7 dagen'], [28, '28 dagen']].map(([v, l]) => h('button.mini', { type: 'button', class: keuze.week === v ? 'on' : '', 'aria-pressed': String(keuze.week === v), onclick: () => { keuze.week = v; t.kies('week'); } }, l))),
       h('.grid', { style: { marginTop: '12px' } },
-        card(rap.tekst ? '🗒️ ' + (rap.titel || 'weekrapport') : 'weekrapport', h('div', rap.tekst ? [h('p.dim', { style: { margin: '0 0 6px', fontSize: 'max(11px,var(--klein))' } }, 'weekrapport van ' + (datum(rap.ts)?.toLocaleString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) || '')),
+        card(rap.tekst ? '🗒️ ' + (rap.titel || 'weekrapport') : 'weekrapport', h('div', rap.tekst ? [h('p.dim', { style: { margin: '0 0 6px', fontSize: 'max(11px,var(--klein))' } }, 'weekrapport van ' + (datum(rap.ts)?.toLocaleString(notatie(), { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) || '')),
           h('p', { style: { margin: '0 0 6px', fontSize: '12.5px', lineHeight: 1.6, whiteSpace: 'pre-line' } }, rich(rap.tekst)), (rap.tips || []).length ? h('ul.klein-lijst', rap.tips.map(x => h('li', rich(x)))) : null]
           : h('p.muted', { style: { margin: 0 } }, 'Nog geen weekrapport. Het wordt elke maandagochtend gemaakt, of nu met de knop hieronder.'), h('.row', { style: { marginTop: '10px' } }, maak)), { cls: 's12' }),
         h('.s12', h('.kpis', tegel('fw_blok', 'Blokkades (firewall)'), tegel('cs_alerts', 'CrowdSec-alerts'), tegel('nieuw', 'Nieuwe meldingen', true, v => getal(v, 0)), tegel('alarmen', 'Noodmeldingen', true, v => getal(v, 0)),

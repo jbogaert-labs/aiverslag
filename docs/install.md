@@ -95,11 +95,12 @@ install -d -o aiverslag -g aiverslag -m 750 /var/lib/aiverslag
 ```bash
 cp /tmp/aiverslag-src/systeem/aiverslag.env.example /etc/aiverslag.env
 echo "AIV_DATA=/var/lib/aiverslag" >> /etc/aiverslag.env
+echo "AIV_TAAL=en" >> /etc/aiverslag.env                 # language of notifications and AI reports (en or nl)
 mkdir -p /opt/aiverslag/backups/nieuw && chmod 700 /opt/aiverslag/backups     # data paths (DB, feeds, …) under /var/lib/aiverslag
 cd /opt/aiverslag && venv/bin/python -m kern.installatie verhuis /opt/aiverslag /var/lib/aiverslag /etc/aiverslag.env /opt/aiverslag/backups/nieuw
 chown -R aiverslag:aiverslag /var/lib/aiverslag
 chown root:aiverslag /etc/aiverslag.env && chmod 640 /etc/aiverslag.env
-nano /etc/aiverslag.env                                  # at least OPN_URL, OPN_KEY, OPN_SECRET; WEB_USER and WEB_PASS for a web login
+nano /etc/aiverslag.env                                  # at least OPN_URL, OPN_KEY, OPN_SECRET
 cd /opt/aiverslag && venv/bin/python -m kern.instellingen --controle --env /etc/aiverslag.env
 ```
 
@@ -121,18 +122,25 @@ cd /opt/aiverslag && venv/bin/python -m kern.tls https://192.0.2.1        # the 
 S=/tmp/aiverslag-src/systeem/systemd
 cp $S/aiverslag-web.service $S/aiverslag-run.service $S/aiverslag-run.timer $S/aiverslag-inzicht.service \
    $S/aiverslag-inzicht.timer /etc/systemd/system/
-for u in aiverslag-web aiverslag-run aiverslag-inzicht; do              # run as the service user, not as root
-  mkdir -p /etc/systemd/system/$u.service.d
-  printf '[Service]\nUser=aiverslag\nGroup=aiverslag\n' > /etc/systemd/system/$u.service.d/gebruiker.conf
-done
 cd /opt/aiverslag
+: > /tmp/props                                                          # hardening options this machine supports
+for p in NoNewPrivileges=yes PrivateTmp=yes ProtectSystem=strict ProtectHome=yes ProtectKernelTunables=yes ProtectKernelModules=yes \
+         ProtectControlGroups=yes RestrictSUIDSGID=yes LockPersonality=yes; do
+  systemd-run --wait --quiet --collect -p $p -p User=aiverslag /bin/true && echo $p >> /tmp/props
+done
+AIV_ENV=/etc/aiverslag.env venv/bin/python -m kern.installatie afscherming /etc/systemd/system aiverslag /var/lib/aiverslag /tmp/props
 venv/bin/python -m kern.installatie werker /etc/systemd/system /opt/aiverslag /var/lib/aiverslag /etc/aiverslag.env
 venv/bin/python -m kern.installatie meldwachter /etc/systemd/system /opt/aiverslag /var/lib/aiverslag /etc/aiverslag.env nee
 venv/bin/python -m kern.installatie update /etc/systemd/system /opt/aiverslag /var/lib/aiverslag
+venv/bin/python -m kern.installatie tls-backup /etc/systemd/system /opt/aiverslag /var/lib/aiverslag /etc/aiverslag.env
+venv/bin/python -m kern.installatie web-koppen /etc/systemd/system
+venv/bin/python -m kern.installatie schrijfpaden /etc/systemd/system /etc/aiverslag.env
 chown aiverslag:aiverslag /var/lib/aiverslag/update
 systemctl daemon-reload
 systemctl enable --now aiverslag-web.service aiverslag-run.timer aiverslag-inzicht.timer aiverslag-werker.timer \
-  aiverslag-werker-nu.path aiverslag-meldwachter.service aiverslag-update.path
+  aiverslag-werker-nu.path aiverslag-run-nu.path aiverslag-inzicht-nu.path aiverslag-meldwachter.service \
+  aiverslag-update.path aiverslag-tls-backup.timer
+bash /opt/aiverslag/weblogin.sh                           # web login; without it everyone on your network can open LabSentry
 ```
 
 ## 6. HTTPS with nginx
@@ -169,6 +177,23 @@ The screen language follows the browser (Dutch browsers get Dutch, everything el
 under *About & updates*. Notifications (ntfy, Telegram, webhook, e-mail, web push) and what the AI writes (reports, chat,
 explanations) follow `AIV_TAAL` in `/etc/aiverslag.env`: `en` or `nl`. The installer sets `en` on a new server, or `nl` when
 the system language is Dutch. Log lines in the journal stay in Dutch.
+
+## Outgoing connections
+
+Logs, prompts and reports stay on your own network, and there is no telemetry. LabSentry does use the internet for this:
+
+| What | Where | What is sent | Turn it off |
+|---|---|---|---|
+| Threat lists | abuse.ch, Spamhaus, Emerging Threats, OpenPhish, CISA KEV, Have I Been Pwned (list of breaches) and others | nothing: it downloads lists | `V4_INTEL=0` for most of them |
+| Country and network owner of addresses | db-ip.com, iptoasn.com | nothing: the lookup itself is local | `INZ_GEO=0` |
+| What the internet sees of your connection | Shodan InternetDB | your own public address | `INZ_SHODAN=0` for the exposure map; the hourly check follows `SHODAN_H` |
+| Chance that a vulnerability is used | FIRST.org (EPSS) | CVE numbers | `V4_EPSS=0` |
+| Is the internet up | ping to 1.1.1.1 | nothing | `V5_BEWAKING_INTERNET=0` |
+
+Only when you fill in the setting: your own domains (`DOMEINEN`) are looked up at crt.sh, rdap.org and public DNS servers; with a
+CrowdSec CTI or AbuseIPDB key, or GreyNoise turned on (`V5_GREYNOISE=1`), suspicious external addresses are looked up there; and notifications go to the ntfy,
+Telegram, e-mail or webhook address you set. LabSentry looks for a new version only when you press the button, unless you set
+`AIV_UPDATE_AUTO=1`.
 
 ## Updating and removing
 

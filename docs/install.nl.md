@@ -15,7 +15,7 @@ Op een kale Debian: eerst `apt install curl`; als root laat je `sudo` weg in de 
 
 Het script ([`docs/install.sh`](install.sh)) toont deze machine naast de vereisten en vraagt bij een nieuwe installatie:
 
-- de taal van meldingen en LabSentryen (`en` of `nl`; de schermtaal kies je per browser);
+- de taal van meldingen en AI-verslagen (`en` of `nl`; de schermtaal kies je per browser);
 - een DNS-naam waarmee je het opent (komt in `WEB_HOSTS` en in het certificaat);
 - nginx met HTTPS (poort 80 en 443 moeten vrij zijn), of alleen `127.0.0.1:8088` voor je eigen reverse proxy;
 - een weblogin (standaard: **ja** — gebruiker `admin` met een willekeurig wachtwoord in `/root/aiverslag-login.txt`; antwoord `n`
@@ -101,7 +101,7 @@ mkdir -p /opt/aiverslag/backups/nieuw && chmod 700 /opt/aiverslag/backups     # 
 cd /opt/aiverslag && venv/bin/python -m kern.installatie verhuis /opt/aiverslag /var/lib/aiverslag /etc/aiverslag.env /opt/aiverslag/backups/nieuw
 chown -R aiverslag:aiverslag /var/lib/aiverslag
 chown root:aiverslag /etc/aiverslag.env && chmod 640 /etc/aiverslag.env
-nano /etc/aiverslag.env                                  # minstens OPN_URL, OPN_KEY, OPN_SECRET; WEB_USER en WEB_PASS voor een weblogin
+nano /etc/aiverslag.env                                  # minstens OPN_URL, OPN_KEY, OPN_SECRET
 cd /opt/aiverslag && venv/bin/python -m kern.instellingen --controle --env /etc/aiverslag.env
 ```
 
@@ -123,18 +123,25 @@ cd /opt/aiverslag && venv/bin/python -m kern.tls https://192.0.2.1        # het 
 S=/tmp/aiverslag-src/systeem/systemd
 cp $S/aiverslag-web.service $S/aiverslag-run.service $S/aiverslag-run.timer $S/aiverslag-inzicht.service \
    $S/aiverslag-inzicht.timer /etc/systemd/system/
-for u in aiverslag-web aiverslag-run aiverslag-inzicht; do              # als dienstgebruiker, niet als root
-  mkdir -p /etc/systemd/system/$u.service.d
-  printf '[Service]\nUser=aiverslag\nGroup=aiverslag\n' > /etc/systemd/system/$u.service.d/gebruiker.conf
-done
 cd /opt/aiverslag
+: > /tmp/props                                                          # welke afscherming deze machine ondersteunt
+for p in NoNewPrivileges=yes PrivateTmp=yes ProtectSystem=strict ProtectHome=yes ProtectKernelTunables=yes ProtectKernelModules=yes \
+         ProtectControlGroups=yes RestrictSUIDSGID=yes LockPersonality=yes; do
+  systemd-run --wait --quiet --collect -p $p -p User=aiverslag /bin/true && echo $p >> /tmp/props
+done
+AIV_ENV=/etc/aiverslag.env venv/bin/python -m kern.installatie afscherming /etc/systemd/system aiverslag /var/lib/aiverslag /tmp/props
 venv/bin/python -m kern.installatie werker /etc/systemd/system /opt/aiverslag /var/lib/aiverslag /etc/aiverslag.env
 venv/bin/python -m kern.installatie meldwachter /etc/systemd/system /opt/aiverslag /var/lib/aiverslag /etc/aiverslag.env nee
 venv/bin/python -m kern.installatie update /etc/systemd/system /opt/aiverslag /var/lib/aiverslag
+venv/bin/python -m kern.installatie tls-backup /etc/systemd/system /opt/aiverslag /var/lib/aiverslag /etc/aiverslag.env
+venv/bin/python -m kern.installatie web-koppen /etc/systemd/system
+venv/bin/python -m kern.installatie schrijfpaden /etc/systemd/system /etc/aiverslag.env
 chown aiverslag:aiverslag /var/lib/aiverslag/update
 systemctl daemon-reload
 systemctl enable --now aiverslag-web.service aiverslag-run.timer aiverslag-inzicht.timer aiverslag-werker.timer \
-  aiverslag-werker-nu.path aiverslag-meldwachter.service aiverslag-update.path
+  aiverslag-werker-nu.path aiverslag-run-nu.path aiverslag-inzicht-nu.path aiverslag-meldwachter.service \
+  aiverslag-update.path aiverslag-tls-backup.timer
+bash /opt/aiverslag/weblogin.sh                           # weblogin; zonder kan iedereen op je netwerk LabSentry openen
 ```
 
 ## 6. HTTPS met nginx
@@ -172,6 +179,23 @@ De schermtaal volgt de browser (Nederlandstalige browsers krijgen Nederlands, al
 *Over & updates*. Meldingen (ntfy, Telegram, webhook, e-mail, webpush) en wat de AI schrijft (verslagen, chat, uitleg) volgen
 `AIV_TAAL` in `/etc/aiverslag.env`: `en` of `nl`. De installer zet `en` op een nieuwe server, of `nl` als de systeemtaal
 Nederlands is. Logregels in het journal blijven Nederlands.
+
+## Uitgaande verbindingen
+
+Logs, prompts en verslagen blijven op je eigen netwerk, en er is geen telemetrie. LabSentry gebruikt het internet wel hiervoor:
+
+| Wat | Waar | Wat er verstuurd wordt | Uitzetten |
+|---|---|---|---|
+| Dreigingslijsten | abuse.ch, Spamhaus, Emerging Threats, OpenPhish, CISA KEV, Have I Been Pwned (lijst van datalekken) en andere | niets: het haalt lijsten op | `V4_INTEL=0` voor de meeste |
+| Land en netwerkeigenaar van adressen | db-ip.com, iptoasn.com | niets: het opzoeken zelf gebeurt lokaal | `INZ_GEO=0` |
+| Wat het internet van je verbinding ziet | Shodan InternetDB | je eigen publieke adres | `INZ_SHODAN=0` voor de blootstellingskaart; de uurlijkse controle volgt `SHODAN_H` |
+| Kans dat een lek misbruikt wordt | FIRST.org (EPSS) | CVE-nummers | `V4_EPSS=0` |
+| Werkt het internet | ping naar 1.1.1.1 | niets | `V5_BEWAKING_INTERNET=0` |
+
+Alleen als je de instelling invult: je eigen domeinen (`DOMEINEN`) worden opgezocht bij crt.sh, rdap.org en publieke DNS-servers; met
+een sleutel voor CrowdSec CTI of AbuseIPDB, of met GreyNoise aan (`V5_GREYNOISE=1`), worden verdachte externe adressen daar opgezocht; en meldingen gaan naar het
+ntfy-, Telegram-, e-mail- of webhookadres dat je instelt. LabSentry kijkt alleen naar een nieuwe versie als je op de knop drukt,
+tenzij je `AIV_UPDATE_AUTO=1` zet.
 
 ## Bijwerken en verwijderen
 

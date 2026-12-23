@@ -1,5 +1,5 @@
 [Unit]
-Description=AI verslag uurlijkse analyse
+Description=LabSentry: analyse van elk uur
 [Service]
 Type=oneshot
 WorkingDirectory=/opt/aiverslag

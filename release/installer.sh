@@ -307,9 +307,10 @@ if [ "$GEINSTALLEERD" = 0 ]; then
   else
     geel "    No Ollama on this server: install it (https://ollama.com/download) or set OLLAMA= in $ENVF to another server (for example OLLAMA=http://192.168.1.20:11434)."
   fi
+  HTTPSOK=0
   if [ "${AIV_NGINX:-1}" != 0 ]; then
     echo ">>> HTTPS (nginx with a local CA)"
-    AIV_TAAL="$TAAL_NIEUW" NAME="${HOSTNAAM#\*.}" bash "$D/https_setup.sh" > "$TMP/https.txt" 2>&1 || { tail -20 "$TMP/https.txt"; geel "    https_setup.sh failed: the web service still runs on 127.0.0.1:8088"; }
+    AIV_TAAL="$TAAL_NIEUW" NAME="${HOSTNAAM#\*.}" bash "$D/https_setup.sh" > "$TMP/https.txt" 2>&1 && HTTPSOK=1 || tail -20 "$TMP/https.txt"
   fi
   echo ">>> Starting"
   sc enable --now aiverslag-web.service aiverslag-run.timer aiverslag-inzicht.timer aiverslag-run-nu.path aiverslag-inzicht-nu.path \
@@ -335,8 +336,14 @@ if [ "$GEINSTALLEERD" = 0 ]; then
   elif [ -n "$HOSTNAAM" ]; then geel "       $ENVF already existed and was not changed: add $HOSTNAAM to WEB_HOSTS yourself, then: systemctl restart aiverslag-web"
   else echo "       Opening it through a DNS name? Add that name to WEB_HOSTS in $ENVF (or install with --host=name)."; fi
   [ -f "$LOGINF" ] && echo "       Login: user admin, password in $LOGINF (cat $LOGINF)."
-  echo "    2. Open https://${IP:-<address>}$([ -n "$PORT" ] && [ "$PORT" != 443 ] && echo ":$PORT")/ → 🩺 Self-test shows what works and what is still missing."
-  echo "       Install https://${IP:-<address>}/aiverslag-ca.crt once on each device to get rid of the browser warning."
+  if [ "$HTTPSOK" = 1 ]; then
+    echo "    2. Open https://${IP:-<address>}$([ -n "$PORT" ] && [ "$PORT" != 443 ] && echo ":$PORT")/ → 🩺 Self-test shows what works and what is still missing."
+    echo "       Install https://${IP:-<address>}/aiverslag-ca.crt once on each device to get rid of the browser warning."
+  elif [ "${AIV_NGINX:-1}" = 0 ]; then echo "    2. It listens on http://127.0.0.1:$POORT only: point your reverse proxy at it, then open that address → 🩺 Self-test."
+  else
+    rood "    2. HTTPS was NOT set up (see above), so other devices cannot open LabSentry yet. It only listens on http://127.0.0.1:$POORT."
+    rood "       Fix the cause, then run: sudo bash $D/https_setup.sh"
+  fi
   echo "    3. Updates: ℹ️ About & updates, or run a newer aiverslag_install.sh. No telemetry; licence AGPL-3.0-or-later."
   exit 0
 fi
@@ -637,6 +644,9 @@ HULP tls-backup "$SYSD" "$D" "$GEGEVENS" "$ENVF" > "$TMP/tls.json" 2>&1 || { cat
 HULP web-koppen "$SYSD" > "$TMP/webk.json" 2>&1 || { cat "$TMP/webk.json"; fout "writing the web service drop-in failed"; }
 HULP schrijfpaden "$SYSD" "$ENVF" > "$TMP/schrijf.json" 2>&1 || { cat "$TMP/schrijf.json"; fout "writing the backup folder drop-in failed"; }
 kopiemelding
+# the old name in the description of three services (only that line, and only when it was never changed)
+sed -i -e 's/^Description=AI verslag webapp$/Description=LabSentry: webinterface/' -e 's/^Description=AI verslag uurlijkse analyse$/Description=LabSentry: analyse van elk uur/' \
+  -e 's/^Description=Elk uur AI verslag$/Description=LabSentry: elk uur een analyse/' "$SYSD/aiverslag-web.service" "$SYSD/aiverslag-run.service" "$SYSD/aiverslag-run.timer" 2>/dev/null || true
 sc daemon-reload >/dev/null 2>&1 || fout "systemctl daemon-reload failed"
 
 # ------------------------------------------------------------------ 5. tests

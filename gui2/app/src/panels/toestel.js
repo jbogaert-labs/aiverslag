@@ -3,7 +3,7 @@
 // en de volledige tijdlijn. Instellen (naam = alias, notitie, bekend, bewaken), quarantaine en de blokkadestatus staan bovenaan.
 import { h, svg } from '../core/dom.js';
 import { get, post, qs, vergeet } from '../core/api.js';
-import { dagTijd, tijd, dag, bytes, getal, rel, datum } from '../core/fmt.js';
+import { dagTijd, tijd, dag, bytes, getal, rel, datum, notatie } from '../core/fmt.js';
 import { card, hd, tag, dot, meter, empty, fout, callout } from '../ui/kaart.js';
 import { gauge, line, bars, hbars, sparkline } from '../ui/grafiek.js';
 import { dialog, sluit } from '../ui/dialoog.js';
@@ -55,7 +55,7 @@ export default async function toestel(params, ctx) {
     tlBody.replaceChildren(
       h('.row', { style: { marginBottom: '8px' } }, ['', ...bronnen].map(b => h('button.mini', { type: 'button', class: tlFilter === b ? 'on' : '', 'aria-pressed': String(tlFilter === b), onclick: () => { tlFilter = b; tekenTijdlijn(); } }, b || 'alles'))),
       zicht.length ? h('div.tijdlijn-dagen', [...perDag.entries()].map(([d, es]) => h('div',
-        h('.sectie-t', datum(es[0].ts)?.toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' }) || d),
+        h('.sectie-t', datum(es[0].ts)?.toLocaleDateString(notatie(), { weekday: 'long', day: 'numeric', month: 'long' }) || d),
         h('ul.tl', es.map(e => h('li', { class: e.sev === 'hoog' ? 'hoog' : e.sev === 'midden' ? 'midden' : '' },
           e.extra ? h('details.more', h('summary', h('span.t', tijd(e.ts) + ' · ' + e.bron + ' '), rich(e.tekst)), h('pre', e.extra))
             : [h('span.t', tijd(e.ts) + ' · ' + e.bron), h('br'), rich(e.tekst)])))))) : empty('Nog niets bekend over dit toestel.'),

@@ -1,5 +1,6 @@
 """The English interface: no Dutch text stays behind, and the check looks at the text as it appears on screen."""
 import os
+import re
 import subprocess
 import sys
 
@@ -41,3 +42,35 @@ def test_a_tip_is_translated_behind_its_arrow():
     tip = ("→ Vergelijk de vingerafdruk met het certificaat op dat toestel (OPNsense: System › Trust › Certificates) en zet in "
            "/etc/aiverslag.env: INZ_OPN_VERIFY=1")
     assert _python(f"print(taal.servertaal.vt({tip!r}))").startswith("→ Compare the fingerprint with the certificate on that device")
+
+
+def test_every_line_of_a_text_is_translated():
+    assert _python("print(taal.servertaal.vt('Bewaard\\nBewaard'))") == "Saved\nSaved"
+
+
+def test_old_name_is_gone_from_visible_text():
+    for pad in ("gui2/app/src/panels/export.js", "gui2/app/src/taal/en.json"):
+        tekst = open(os.path.join(ROOT, pad), encoding="utf-8").read()
+        assert not re.search(r"(?<!rol ')(?<!role ')(?<!role add )(?<!--roles )AIverslag", tekst), pad      # the Proxmox role keeps its name
+    for naam in ("aiverslag-web.service", "aiverslag-run.service", "aiverslag-run.timer"):
+        tekst = open(os.path.join(ROOT, "systeem", "systemd", naam), encoding="utf-8").read()
+        assert "Description=LabSentry" in tekst, naam
+
+
+def test_renamed_descriptions_reach_existing_installations():
+    """The installer rewrites the old descriptions on an update; the new text must be the one of the unit files."""
+    inst = open(os.path.join(ROOT, "release", "installer.sh"), encoding="utf-8").read()
+    for naam in ("aiverslag-web.service", "aiverslag-run.service", "aiverslag-run.timer"):
+        regel = next(x for x in open(os.path.join(ROOT, "systeem", "systemd", naam), encoding="utf-8") if x.startswith("Description="))
+        assert f"/{regel.strip()}/'" in inst, naam
+
+
+def test_a_list_of_errors_is_translated_per_item():
+    fout = "geen OPNsense-API ingesteld (OPN_URL / OPN_KEY / OPN_SECRET)"
+    uit = _python(f"print(taal.servertaal.vt('fouten: /api/a: {fout} | /api/b: {fout}'))")
+    assert uit.startswith("errors: ") and "geen" not in uit and uit.count("no OPNsense API configured") == 2
+
+
+def test_a_short_pattern_does_not_swallow_the_next_sentence():
+    tekst = "🎯 malware/besmetting: niet gestaafd. De AI-tekst spreekt van malware/besmetting; daar is geen eigen bewijs voor."
+    assert _python(f"print(taal.servertaal.vt({tekst!r}))").endswith("there is no evidence of its own for that.")

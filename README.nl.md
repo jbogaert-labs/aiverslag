@@ -42,7 +42,7 @@
 ## Belangrijkste functies
 
 - **LabSentry elk uur** in gewone taal: wat er gebeurde, wat nieuw is, wat actie vraagt, met een tweede mening tegen ruis.
-- **Draait met een lokaal AI-model** (Ollama, bv. via [HomeNeuron](https://github.com/jbogaert-labs/lokale-ai)): je logs verlaten je netwerk nooit.
+- **Draait met een lokaal AI-model** (Ollama, bv. via [HomeNeuron](https://github.com/jbogaert-labs/lokale-ai)): je logs verlaten je netwerk nooit. Wat wel naar buiten gaat, staat in [Uitgaande verbindingen](docs/install.nl.md#uitgaande-verbindingen).
 - **Incidenten** met ernst, vertrouwen, bewijs en rustige meldingen (geen alarmstormen).
 - **Detecties**: poortscans, laterale beweging, C2- en phishingcontact, DNS-tunnels, ARP-spoofing, treffers op dreigingslijsten.
 - **Toestellen en verkeer**: overzicht van alles op je netwerk, wie met wie praat, en een netwerkkaart.
@@ -79,7 +79,7 @@ Liever eerst zelf het bestand nakijken? Zie de [handmatige installatie](docs/ins
 | Software | Debian 12/13 of Ubuntu 24.04, Python 3.11+, systemd, nginx (wordt voor je geïnstalleerd) | Python 3.13 |
 | AI | een Ollama-server (lokaal of op je netwerk) | een GPU voor snellere verslagen (`qwen3.5:9b` vraagt ongeveer 8 GB) |
 
-Zonder Ollama blijven verzamelen, detecties en meldingen werken; alleen de LabSentryen en de chat vallen weg.
+Zonder Ollama blijven verzamelen, detecties en meldingen werken; alleen de AI-verslagen en de chat vallen weg.
 Optionele bronnen: CrowdSec, Zenarmor, Maltrail, Proxmox, SNMP-toestellen, Omada/TP-Link-switches.
 
 ## Documentatie

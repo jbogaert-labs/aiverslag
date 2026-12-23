@@ -19,7 +19,7 @@
 | `OPN_API_USER` | text | `aiverslag` | Name (start of the name) of LabSentry's OPNsense API user: its configuration changes count as own work (low). Note: v1 takes one name, v3 reads a comma list. |
 | `CFG_USERS` | list | `—` | Known administrators (OPNsense user names, comma-separated). After the 7-day learning period a configuration change by an unknown user is suspicious; by these names never. |
 | `API_CACHE_S` | decimal (s) | `30` | How long the web service reuses an OPNsense API answer before asking again; nothing expires during an analysis run. 0 = ask every time. |
-| `WAN_IP` | list | `<from OPNsense>` | Your public WAN address(es), comma-separated; empty = read from the WAN interface. For Shodan, own services and topology. Note: without a value the CTI gatekeeper uses a fixed address from the code (ext8). |
+| `WAN_IP` | list | `<from OPNsense>` | Your public WAN address(es), comma-separated; empty = read from the WAN interface. For Shodan, own services and topology. |
 | `BLOCK_ALIAS` | text | `AI_Blocklist` | OPNsense alias in which the Fix button 'Block IP' (and the block button in the emergency alert) puts external addresses. A block rule with this alias must exist. |
 | `PROTECT_IPS` | list | `—` | Public IP addresses (exact) that are never blocked: not by the Fix button and (since ext47) not by the ⛔ Block button in an emergency alert or the app. Also no CTI lookup or Zenarmor ban proposal. |
 | `QUAR_ALIAS` | text | `AI_Quarantaine` | OPNsense alias for devices in quarantine. 'Set up' creates it with floating rules that only allow DNS and DHCP to the firewall and block the rest. |
@@ -44,7 +44,7 @@
 
 | Setting | Type | Default | Explanation |
 |---|---|---|---|
-| `NETWORK_NOTES` | text | `<built-in network description>` | Description of your network that the AI gets as context in every v1 prompt; replaces the built-in text. Your knowledge rules are always added. |
+| `NETWORK_NOTES` | text | `<general description>` | Description of your network that the AI gets as context in every v1 prompt, e.g. which devices normally cause a lot of traffic. Without a value the AI only knows that it is a home network behind OPNsense. Your knowledge rules are always added. |
 | `OLLAMA` | url | `http://127.0.0.1:11434` | Address of the Ollama server for all AI calls, the self-test, Task manager and the check of the small model. No / at the end. |
 | `MODEL` | text | `qwen3.5:9b` | Large AI model in Ollama for the hourly analysis, and for investigation, hunting and chat when INV_MODEL and CHAT_MODEL are empty. Note: the default differs (qwen2.5:7b for hunting, investigation, summary and chat). |
 | `MODEL_KLEIN` | text | `qwen3.5:4b` | Small model for simple phases (MODEL_KLEIN_FASES); if it gives no usable answer, again with the large model. Empty = off. Note: without this key the AI analyst takes MODEL. |

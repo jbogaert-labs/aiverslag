@@ -257,6 +257,14 @@ def t_ai_speed():
 
 
 # ---------- analyse ----------
+def _units_tip(bad):
+    """Wat te doen aan de stille diensten: starten, en Ollama installeren als het hier niet staat."""
+    weg = "ollama.service" in bad and not shutil.which("ollama") and not shutil.which("ollama", path="/usr/local/bin:/usr/bin:/bin")
+    aan = [u for u in bad if not (weg and u == "ollama.service")]
+    tip = ["systemctl enable --now " + " ".join(aan)] if aan else []
+    if weg: tip.append("Ollama staat niet op deze server: installeer het (https://ollama.com/download) of zet OLLAMA= op een andere server")
+    return "; ".join(tip)
+
 def t_units():
     if not shutil.which("systemctl"): return NVT, "geen systemd op deze machine", ""
     out, bad = [], []
@@ -264,7 +272,7 @@ def t_units():
         s = sh(["systemctl", "is-active", u]) or "?"
         out.append(f"{u.split('.')[0]}: {s}")
         if s != "active" and not (u == "nginx.service" and s == "inactive"): bad.append(u)
-    return (ERR if "aiverslag-run.timer" in bad else WARN if bad else OK), ", ".join(out), ("systemctl enable --now " + " ".join(bad) if bad else "")
+    return (ERR if "aiverslag-run.timer" in bad else WARN if bad else OK), ", ".join(out), _units_tip(bad)
 
 def t_lastrun():
     import collect

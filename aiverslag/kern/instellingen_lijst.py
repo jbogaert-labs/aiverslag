@@ -60,7 +60,7 @@ O("OPN_SECRET_FW", "tekst", "<OPN_SECRET>", "opnsense", "Secret-helft bij OPN_KE
 O("OPN_API_USER", "tekst", "aiverslag", "opnsense", "Naam (begin van de naam) van de OPNsense-API-gebruiker van LabSentry: diens configuratiewijzigingen tellen als eigen werk (laag). Let op: v1 neemt één naam, v3 leest een komma-lijst.")
 O("CFG_USERS", "lijst", "", "opnsense", "Gekende beheerders (OPNsense-gebruikersnamen, komma-gescheiden). Na de leerperiode van 7 dagen is een configuratiewijziging door een onbekende gebruiker verdacht; door deze namen nooit.")
 O("API_CACHE_S", "kommagetal", "30", "opnsense", "Hoelang de webdienst een antwoord van de OPNsense-API hergebruikt voor hij het opnieuw vraagt; tijdens een analyse-run vervalt niets. 0 = telkens opnieuw vragen.", eenheid="s")
-O("WAN_IP", "lijst", "<uit OPNsense>", "opnsense", "Je publieke WAN-adres(sen), komma-gescheiden; leeg = gelezen uit de WAN-interface. Voor Shodan, eigen diensten en topologie. Let op: zonder waarde gebruikt de CTI-poortwachter een vast adres uit de code (ext8).")
+O("WAN_IP", "lijst", "<uit OPNsense>", "opnsense", "Je publieke WAN-adres(sen), komma-gescheiden; leeg = gelezen uit de WAN-interface. Voor Shodan, eigen diensten en topologie.")
 O("BLOCK_ALIAS", "tekst", "AI_Blocklist", "opnsense", "OPNsense-alias waarin de Fix-knop ‘IP blokkeren’ (en de blokkeerknop in de noodmelding) externe adressen zet. Er moet een blokkeerregel met deze alias bestaan.")
 O("PROTECT_IPS", "lijst", "", "opnsense", "Publieke IP-adressen (exact) die nooit geblokkeerd worden: niet door de Fix-knop en (sinds ext47) niet door de knop ⛔ Blokkeer in een noodmelding of de app. Ook geen CTI-opzoeking of Zenarmor-banvoorstel.")
 O("QUAR_ALIAS", "tekst", "AI_Quarantaine", "opnsense", "OPNsense-alias voor toestellen in quarantaine. ‘Instellen’ maakt hem aan met zwevende regels die alleen DNS en DHCP naar de firewall toelaten en de rest blokkeren.")
@@ -82,7 +82,7 @@ O("V3_FWLOG_LIMIET", "getal", "1500", "opnsense", "Hoeveel firewall-logregels pe
 O("V3_FWLOG_DAGEN", "getal", "14", "opnsense", "Hoeveel dagen de firewall-log (per uur samengevat per bron, bestemming, poort en actie) bewaard blijft.", eenheid="d")
 
 # ---------------------------------------------------------------- ai: AI-model (Ollama), prompts en context (38)
-O("NETWORK_NOTES", "tekst", "<ingebouwde netwerkbeschrijving>", "ai", "Beschrijving van je netwerk die de AI in elke v1-prompt als context krijgt; vervangt de ingebouwde tekst (LAN 192.168.1.0/24, Plex, BitTorrent, tunnels …). Je kennisregels komen er altijd bij.")
+O("NETWORK_NOTES", "tekst", "<algemene beschrijving>", "ai", "Beschrijving van je netwerk die de AI in elke v1-prompt als context krijgt, bv. welke toestellen normaal veel verkeer maken. Zonder waarde weet de AI alleen dat het een thuisnetwerk achter OPNsense is. Je kennisregels komen er altijd bij.")
 O("OLLAMA", "url", "http://127.0.0.1:11434", "ai", "Adres van de Ollama-server voor alle AI-oproepen, de zelftest, Taakbeheer en de controle van het kleine model. Zonder / op het einde.")
 O("MODEL", "tekst", "qwen3.5:9b", "ai", "Groot AI-model in Ollama voor de uurlijkse analyse, en voor onderzoek, jacht en chat als INV_MODEL en CHAT_MODEL leeg zijn. Let op: de standaard verschilt (qwen2.5:7b voor jacht, onderzoek, samenvatting en chat).")
 O("MODEL_KLEIN", "tekst", "qwen3.5:4b", "ai", "Klein model voor eenvoudige fasen (MODEL_KLEIN_FASES); geeft het geen bruikbaar antwoord, dan opnieuw met het grote model. Leeg = uit. Let op: zonder deze sleutel neemt de AI-analist MODEL.")

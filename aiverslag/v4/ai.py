@@ -244,7 +244,7 @@ def briefing(force=False):
             ci.commit()
             return res
         ftekst = "\n".join(fr)
-        prompt = ("Je bent de beveiligingsanalist van een thuisnetwerk in België. Schrijf in het Nederlands een korte dreigingsbriefing "
+        prompt = ("Je bent de beveiligingsanalist van een thuisnetwerk. Schrijf in het Nederlands een korte dreigingsbriefing "
                   "voor de eigenaar op basis van UITSLUITEND de feiten hieronder. Maximaal 5 punten, het belangrijkste eerst. Per punt: "
                   "wat er gebeurde, waarom het telt en één concrete actie. Noem geen CVE, domein of IP-adres dat niet in de feiten staat. "
                   "Overdrijf niet: iets dat tegengehouden werd is minder erg. Een actie moet veilig zijn: laat nooit een grote dienst of "

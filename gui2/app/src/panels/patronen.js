@@ -29,7 +29,7 @@ export default async function patronen(params, ctx) {
     for (const x of det) per[x.soort] = (per[x.soort] || 0) + 1;
     const top = Object.entries(per).sort((a, b) => b[1] - a[1]);
     return h('div',
-      fouten.length ? callout('err', { style: { marginBottom: '12px' } }, '⚠️ Niet elke bron werkt: ', fouten.map(([k, b]) => `${BRONNAAM[k] || k} (${String(b.fout || '').slice(0, 90)})`).join(', '), '. ',
+      fouten.length ? callout('err', { style: { marginBottom: '12px' } }, '⚠️ Niet elke bron werkt: ', fouten.map(([k, b], i) => [i ? ', ' : '', BRONNAAM[k] || k, ' (', String(b.fout || '').slice(0, 90), ')']), '. ',
         h('button.mini', { type: 'button', onclick: () => t.kies('bronnen') }, 'Wat moet ik doen?')) : null,
       h('.grid',
         card(`🧬 gedetecteerd — ${dagen} dagen (${det.length})`, det.length ? h('div', det.map(x => detectieRij(x, her))) : empty(`Geen afwijkende patronen in ${dagen} dagen.`), { cls: 's8' }),
