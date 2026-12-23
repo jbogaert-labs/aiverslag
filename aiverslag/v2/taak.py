@@ -73,6 +73,18 @@ def _gedaan(c, k):
     c.commit()                         # meteen vastleggen: de volgende stap wacht op het netwerk en mag inzicht.db niet op slot houden
 
 
+def onderhoud_leeftijd(c):
+    """Seconden sinds het laatste geslaagde onderhoud; nog nooit gelukt: sinds de eerste meting. None = nog geen gegevens."""
+    laatst = kern.mget(c, "stap_onderhoud") or c.execute("SELECT MIN(ts) FROM steekproef").fetchone()[0]
+    return kern.nu() - laatst if laatst else None
+
+
+def _onderhoud_achter(c):
+    """Al meer dan 36 uur geen onderhoud, dus de nachtelijke stap aan het einde haalt het niet (een ronde die altijd over de deadline
+    gaat)? Dan loopt het nu eerst, vóór de deadline kan toeslaan; mislukt het, dan pas na een uur opnieuw."""
+    return (onderhoud_leeftijd(c) or 0) > 36 * 3600 and _aan_de_beurt(c, "onderhoud_poging", 3600)
+
+
 def onderhoud(c):
     """Nachtelijk: oude gegevens weg, back-up van inzicht.db (7 kopieën), optimaliseren."""
     ts = kern.nu()
@@ -162,6 +174,11 @@ def _afgebroken(log, T0):
 
 def _draai(args, log, T0):
     with kern.verbindingen() as (c, c1):
+        if _onderhoud_achter(c):
+            _gedaan(c, "onderhoud_poging")
+            _stap(log, "onderhoud", onderhoud, c)
+            if gelukt(log, "onderhoud"):
+                _gedaan(c, "onderhoud")
         client = opnmod.maak() if kern.aan("INZ_STROOM", True) else None
         t = _stap(log, "topologie", topomod.laad, c, c1, client) or topomod.Topo({})
         if args.geo or args.alles or _aan_de_beurt(c, "geo", 6 * 3600):
@@ -199,7 +216,9 @@ def _draai(args, log, T0):
         _stap(log, "dagoverzicht", digest.bewaar_ochtend, c, c1)
         if v4taak is not None:
             _stap(log, "v4-na", v4taak.stappen_na, c, c1, t, client, log, args, _stap, _aan_de_beurt, _gedaan)
-        if args.alles or (kern.uur() >= 3 and _aan_de_beurt(c, "onderhoud", 20 * 3600)):
+        if "onderhoud" in log:
+            pass                                   # liep in deze ronde al
+        elif args.alles or (kern.uur() >= 3 and _aan_de_beurt(c, "onderhoud", 20 * 3600)):
             _stap(log, "onderhoud", onderhoud, c)
             if gelukt(log, "onderhoud"):
                 _gedaan(c, "onderhoud")
