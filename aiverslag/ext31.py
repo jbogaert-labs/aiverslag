@@ -8,8 +8,8 @@
 # Laden:  onderaan collect.py (na ext30): import ext31; ext31.install(sys.modules[__name__])
 #         onderaan app.py (na ext30):     import ext31; ext31.routes(app, guard)
 import os, sys, json, time, glob, shutil, errno, sqlite3, tarfile, tempfile, subprocess, threading
-from urllib.parse import quote
 from kern import getal_uit
+from urllib.parse import quote
 
 E = os.environ.get
 C = None
