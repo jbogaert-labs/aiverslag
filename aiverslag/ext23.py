@@ -14,7 +14,7 @@
 # Laden:  onderaan collect.py (na ext22): import ext23; ext23.install(sys.modules[__name__])
 #         onderaan app.py (na ext22):     import ext23; ext23.routes(app, guard)
 import os, re, sys, json, time, bisect, ipaddress, collections, threading
-from kern import komma_uit
+from kern import aan, komma_uit
 import requests
 
 E = os.environ.get
@@ -177,6 +177,7 @@ def shodan(force=False, c=None):
     try:
         try: st = json.loads(C.getmeta(c, "wan_shodan") or "{}")
         except Exception: st = {}
+        if not aan("INZ_SHODAN", True): return st                 # uit: je WAN-adres gaat nergens heen, ook niet met de knop
         if not force and st.get("ts", 0) > time.time() - SHODAN_H * 3600: return st
         res = {}
         for ip in wan_ips():
@@ -410,7 +411,7 @@ def routes(app, guard):
                 if int(p) in fw: fw.setdefault(int(p), fw.get(int(p)))
         st = status()
         return {"wan": sh, "verwacht": exp, "forwards": fw, "risky": RISKY, "sleutel": bool(KEY), "items": items,
-                "feeds": [{"id": f["id"], "naam": f["naam"], **(st.get(f["id"]) or {})} for f in FEEDS]}
+                "feeds": [{"id": f["id"], "naam": f["naam"], **(st.get(f["id"]) or {})} for f in FEEDS], "shodan_aan": aan("INZ_SHODAN", True)}
 
     @app.post("/api/dreiging/verwacht")
     def verwacht(rq: Request, j: dict = Depends(json_body)):
@@ -424,7 +425,7 @@ def routes(app, guard):
     def ververs(rq: Request):
         guard(rq)
         st = refresh(force=True); sh = shodan(force=True)
-        return {"ok": True, "feeds": st, "wan": sh}
+        return {"ok": True, "feeds": st, "wan": sh, "shodan_aan": aan("INZ_SHODAN", True)}
 
     @app.get("/api/dreiging/zoek")
     def zoek(q: str):

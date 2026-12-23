@@ -186,9 +186,12 @@ Logs, prompts and reports stay on your own network, and there is no telemetry. L
 |---|---|---|---|
 | Threat lists | abuse.ch, Spamhaus, Emerging Threats, OpenPhish, CISA KEV, Have I Been Pwned (list of breaches) and others | nothing: it downloads lists | `V4_INTEL=0` for most of them |
 | Country and network owner of addresses | db-ip.com, iptoasn.com | nothing: the lookup itself is local | `INZ_GEO=0` |
-| What the internet sees of your connection | Shodan InternetDB | your own public address | `INZ_SHODAN=0` for the exposure map; the hourly check follows `SHODAN_H` |
 | Chance that a vulnerability is used | FIRST.org (EPSS) | CVE numbers | `V4_EPSS=0` |
 | Is the internet up | ping to 1.1.1.1 | nothing | `V5_BEWAKING_INTERNET=0` |
+
+Shodan InternetDB can show which ports and vulnerabilities the internet sees on your public address. A new installation has this off;
+`INZ_SHODAN=1` turns it on, and your public address is then sent to Shodan. An existing installation keeps what it had: there it is on
+unless `/etc/aiverslag.env` contains `INZ_SHODAN=0`.
 
 Only when you fill in the setting: your own domains (`DOMEINEN`) are looked up at crt.sh, rdap.org and public DNS servers; with a
 CrowdSec CTI or AbuseIPDB key, or GreyNoise turned on (`V5_GREYNOISE=1`), suspicious external addresses are looked up there; and notifications go to the ntfy,

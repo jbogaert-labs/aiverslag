@@ -16,6 +16,8 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
 ### Changed
 - The text and HTML exports and the descriptions of the systemd services say LabSentry instead of the old name. File names, service names
   and addresses stay the same.
+- **A new installation no longer asks Shodan about your public address.** `INZ_SHODAN=1` turns it on. Existing installations keep what they
+  had. `INZ_SHODAN=0` now also stops the check of the hourly analysis and of *Refresh now*, not only the exposure map.
 - Numbers and dates follow the language of the screen: `1.6` in English, `1,6` in Dutch.
 - The manual installation steps now give the same result as the installer: hardened services, *Analyse now*, the backup of the TLS keys,
   a web login and the language of notifications and AI reports.

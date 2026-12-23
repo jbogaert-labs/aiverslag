@@ -188,9 +188,12 @@ Logs, prompts en verslagen blijven op je eigen netwerk, en er is geen telemetrie
 |---|---|---|---|
 | Dreigingslijsten | abuse.ch, Spamhaus, Emerging Threats, OpenPhish, CISA KEV, Have I Been Pwned (lijst van datalekken) en andere | niets: het haalt lijsten op | `V4_INTEL=0` voor de meeste |
 | Land en netwerkeigenaar van adressen | db-ip.com, iptoasn.com | niets: het opzoeken zelf gebeurt lokaal | `INZ_GEO=0` |
-| Wat het internet van je verbinding ziet | Shodan InternetDB | je eigen publieke adres | `INZ_SHODAN=0` voor de blootstellingskaart; de uurlijkse controle volgt `SHODAN_H` |
 | Kans dat een lek misbruikt wordt | FIRST.org (EPSS) | CVE-nummers | `V4_EPSS=0` |
 | Werkt het internet | ping naar 1.1.1.1 | niets | `V5_BEWAKING_INTERNET=0` |
+
+Shodan InternetDB kan tonen welke poorten en lekken het internet op je publieke adres ziet. Op een nieuwe installatie staat dit uit;
+`INZ_SHODAN=1` zet het aan, en dan gaat je publieke adres naar Shodan. Een bestaande installatie houdt wat ze had: daar staat het aan,
+tenzij er `INZ_SHODAN=0` in `/etc/aiverslag.env` staat.
 
 Alleen als je de instelling invult: je eigen domeinen (`DOMEINEN`) worden opgezocht bij crt.sh, rdap.org en publieke DNS-servers; met
 een sleutel voor CrowdSec CTI of AbuseIPDB, of met GreyNoise aan (`V5_GREYNOISE=1`), worden verdachte externe adressen daar opgezocht; en meldingen gaan naar het

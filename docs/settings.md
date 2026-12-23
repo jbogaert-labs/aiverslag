@@ -259,7 +259,7 @@
 | `INZ_GEO_URL` | url | `https://download.db-ip.com/free/dbip-country-lite-{jaar}-…` | Download address of the country database; {jaar} and {maand} are filled in (if that fails, the previous month). Must be a gz CSV in the DB-IP format. |
 | `INZ_ASN` | on/off | `1` | Update the ASN database (network owner per IP, iptoasn.com) weekly. 0 = no longer download. Only works when INZ_GEO is on. |
 | `INZ_ASN_URL` | url | `https://iptoasn.com/data/ip2asn-combined.tsv.gz` | Download address of the ASN database (gz TSV in the ip2asn format). |
-| `INZ_SHODAN` | on/off | `1` | Exposure map: at most every 20 hours (or on a new WAN IP) ask Shodan InternetDB what the internet sees on your WAN IP. 0 = no longer ask; the previous result stays in use. |
+| `INZ_SHODAN` | on/off | `1` | Blootstellingskaart: hooguit om de 20 uur (of bij een nieuw WAN-IP) Shodan InternetDB vragen wat internet op je WAN-IP ziet; de uurlijkse analyse volgt dezelfde schakelaar (SHODAN_H). Je WAN-IP gaat dan naar Shodan. 0 = niet vragen; het vorige resultaat blijft gebruikt. Een nieuwe installatie zet 0. |
 | `INZ_SHODAN_URL` | url | `https://internetdb.shodan.io/{ip}` | Address for Inzicht's Shodan query; {ip} is replaced by your WAN IP. |
 | `V3_RUN_JONG_S` | number (s) | `600` | If the AI run analysed less than this many seconds ago, the 10-minute task skips its own analysis (causes, judgements, conflicts, incidents). Always during the run itself. |
 | `V3_RUN_BESCHERM_S` | number (s) | `3900` | This long the 10-minute task does not overwrite the judgements and reassessed conflicts of the last AI run (those used the raw facts and the AI). 3900 s = 65 min, until the next run. |
@@ -270,7 +270,7 @@
 | Setting | Type | Default | Explanation |
 |---|---|---|---|
 | `FEED_H` | decimal (h) | `6` | How old a threat list (abuse.ch, Spamhaus DROP, ET) may be before the hourly analysis downloads it again; Inzicht uses the same files. 'Refresh now' always fetches immediately. |
-| `SHODAN_H` | decimal (h) | `12` | Every how many hours the hourly analysis asks Shodan InternetDB again what the internet sees on your WAN IP ('Refresh now' is always possible). Inzicht asks that separately, at most every 20 hours (INZ_SHODAN). |
+| `SHODAN_H` | decimal (h) | `12` | Om de hoeveel uur de uurlijkse analyse Shodan InternetDB opnieuw vraagt wat internet op je WAN-IP ziet (‘Nu verversen’ vraagt meteen). Alleen met INZ_SHODAN=1; Inzicht vraagt het apart, hooguit om de 20 uur. |
 | `V4` | on/off | `1` | Main switch for the v4 steps of the 10-minute task: ARP, firmware, audit, domain checks, feeds, EPSS, briefing and the v4 detections (also those of switch/AP). 0 = all those steps drop out. |
 | `V4_INTEL` | on/off | `1` | Synchronise threat feeds (KEV, abuse.ch, OpenPhish, Spamhaus, HIBP …) and look them up in the evidence model. 0 = download nothing more; the v4 detections and AI prompts still use what is already in intel.db. |
 | `V4_FEED_*` | on/off | `1` | One threat feed on/off; 0 = no longer synchronise (what is already in intel.db keeps counting). * = KEV, EXPLOITDB, URLHAUS, THREATFOX, FEODO, OPENPHISH, PHISHINGARMY, DROP, ET, TOR, HIBP or SSLBL. |
