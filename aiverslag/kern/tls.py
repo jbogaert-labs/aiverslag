@@ -18,6 +18,7 @@ import binascii
 import hashlib
 import os
 import re
+import shlex
 import socket
 import ssl
 import threading
@@ -74,6 +75,23 @@ def pve():
 
 def zbx():
     return _waarde("ZBX_VERIFY")
+
+
+def cs(standaard=False):
+    """CrowdSec-LAPI. Zonder INZ_CS_VERIFY geldt `standaard`: de uurlijkse analyse controleerde altijd met de CA's van het systeem, Inzicht
+    nooit. Dat blijft zo tot de instelling gezet is; dan geldt ze overal."""
+    return _waarde("INZ_CS_VERIFY", standaard)
+
+
+def mt():
+    return _waarde("INZ_MT_VERIFY")
+
+
+def curl(controle):
+    """De vlag voor een curl-voorbeeld. curl kan geen vingerafdruk van een certificaat controleren: dan blijft het -k."""
+    if controle is True:
+        return ""
+    return "-k " if controle is False or pin(controle) else f"--cacert {shlex.quote(controle)} "
 
 
 # ---------------------------------------------------------------- verbinden
@@ -147,7 +165,7 @@ def request(controle, methode, url, **k):
 
 def aangeboden(url, timeout=6):
     """(vingerafdruk, vertrouwd) van het certificaat dat de server nu toont; er gaat geen sleutel mee. vertrouwd = klopt volgens de CA's
-    van het systeem, met de naam erbij (dan volstaat 1)."""
+    die requests gebruikt, met de naam erbij (dan volstaat 1)."""
     u = urlsplit(url)
     if u.scheme != "https" or not u.hostname:
         raise ValueError("geen https-adres")
@@ -160,16 +178,25 @@ def aangeboden(url, timeout=6):
     los.check_hostname = False
     los.verify_mode = ssl.CERT_NONE
     fp = pin(hashlib.sha256(haal(los)).hexdigest())
+    cas = os.environ.get("REQUESTS_CA_BUNDLE") or requests.certs.where()
     try:
-        return fp, pin(hashlib.sha256(haal(ssl.create_default_context())).hexdigest()) == fp
+        return fp, pin(hashlib.sha256(haal(ssl.create_default_context(cafile=cas))).hexdigest()) == fp
     except (ssl.SSLError, OSError):
         return fp, False
+
+
+def leesbaar(url):
+    """Gaat het verkeer naar deze URL onversleuteld over het netwerk? (http:// naar deze machine zelf telt niet.)"""
+    u = urlsplit((url or "").strip())
+    h = (u.hostname or "").lower()
+    return u.scheme.lower() == "http" and not (h in ("localhost", "::1") or h.startswith("127."))
 
 
 def stand():
     """Voor de zelftest: per bron (naam, instelling, waarde, ok, uitleg)."""
     uit = []
-    for bron, naam in (("OPNsense", "INZ_OPN_VERIFY"), ("Proxmox", "PVE_VERIFY"), ("Zabbix", "ZBX_VERIFY")):
+    for bron, naam in (("OPNsense", "INZ_OPN_VERIFY"), ("Proxmox", "PVE_VERIFY"), ("Zabbix", "ZBX_VERIFY"),
+                       ("CrowdSec", "INZ_CS_VERIFY"), ("Maltrail", "INZ_MT_VERIFY")):
         v = _waarde(naam)
         if v is False:
             uit.append((bron, naam, "0", False, "geen certificaatcontrole"))

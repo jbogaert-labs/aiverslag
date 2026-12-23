@@ -10,8 +10,8 @@
 #         onderaan app.py:                import ext6; ext6.routes(app, guard)
 import os, re, sys, json, time, math, base64, hashlib, datetime, ipaddress, collections, ssl, tempfile
 from kern import getal_uit
+from kern import tls as _tlsv
 from kern.bronnen import opnsense as _opn  # de ene OPNsense-client
-import requests
 
 E = os.environ.get
 C = ext = I = chat = None
@@ -816,7 +816,7 @@ def cs_ban(ip, reason):
              "events_count": 1, "events": [], "start_at": now, "stop_at": now, "capacity": 0, "leakspeed": "0", "simulated": False,
              "source": {"scope": "Ip", "value": ip, "ip": ip},
              "decisions": [{"duration": CS_BAN_DUR, "origin": "cscli", "scenario": f"aiverslag: {reason}"[:100], "scope": "Ip", "type": "ban", "value": ip}]}]
-    r = requests.post(url + "/v1/alerts", json=body, headers={"Authorization": "Bearer " + C._CS["tok"]}, timeout=30)
+    r = _tlsv.request(_tlsv.cs(True), "POST", url + "/v1/alerts", json=body, headers={"Authorization": "Bearer " + C._CS["tok"]}, timeout=30)
     _BAN["v"] = None
     return f"HTTP {r.status_code}: {r.text[:300]}"
 

@@ -1,5 +1,6 @@
 import os, sys, re, json, time, sqlite3, hashlib, ipaddress, collections, datetime
 from kern import getal_uit, komma_uit
+from kern import tls as _tlsv
 from kern.bronnen import opnsense as _opn  # de ene OPNsense-client
 import requests
 import fixes, llm
@@ -215,9 +216,9 @@ def cs_get(path, params=None):
         return None
     try:
         if "tok" not in _CS or time.time() - _CS.get("ts", 0) > 600:
-            r = requests.post(url + "/v1/watchers/login", json={"machine_id": mid, "password": pw}, timeout=(5, 15))
+            r = _tlsv.request(_tlsv.cs(True), "POST", url + "/v1/watchers/login", json={"machine_id": mid, "password": pw}, timeout=(5, 15))
             r.raise_for_status(); _CS["tok"] = r.json()["token"]; _CS["ts"] = time.time()
-        r = requests.get(url + path, params=params, headers={"Authorization": "Bearer " + _CS["tok"]}, timeout=(5, 30))
+        r = _tlsv.request(_tlsv.cs(True), "GET", url + path, params=params, headers={"Authorization": "Bearer " + _CS["tok"]}, timeout=(5, 30))
         r.raise_for_status(); return r.json()
     except Exception as e:
         _CS.pop("tok", None); ERRORS.append(f"crowdsec LAPI {path}: {str(e)[:70]}")

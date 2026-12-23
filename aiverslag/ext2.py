@@ -1,7 +1,7 @@
 # ext2: CrowdSec-blocklist via bouncer-key, audit, certificaten, uptime/CPU, verkeer, inventaris met diff
 import os, re, sys, json, time, ipaddress, hashlib, statistics, collections
+from kern import tls as _tlsv
 from kern.bronnen import opnsense as _opn  # de ene OPNsense-client
-import requests
 
 E = os.environ.get
 C = None
@@ -34,7 +34,7 @@ def ban_load():
     key, url = E("CS_KEY", ""), E("CS_URL", "").rstrip("/")
     if not (key and url): return False
     try:
-        r = requests.get(url + "/v1/decisions/stream", params={"startup": "true"}, headers={"X-Api-Key": key}, timeout=90)
+        r = _tlsv.request(_tlsv.cs(True), "GET", url + "/v1/decisions/stream", params={"startup": "true"}, headers={"X-Api-Key": key}, timeout=90)
         r.raise_for_status(); j = r.json() or {}
     except Exception as ex:
         C.ERRORS.append(f"crowdsec decisions: {ex!r}"[:90]); return bool(_BAN["ips"])

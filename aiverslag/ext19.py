@@ -120,14 +120,14 @@ def t_cs_svc():
 def t_cs_bouncer_key():
     url, key = E("CS_URL", "").rstrip("/"), E("CS_KEY", "")
     if not (url and key): return OFF, "CS_URL/CS_KEY niet ingesteld (blocklist-controle per IP werkt dan niet)", ""
-    r = requests.get(url + "/v1/decisions", params={"ip": "127.0.0.1"}, headers={"X-Api-Key": key}, timeout=8)
+    r = _tlsv.request(_tlsv.cs(True), "GET", url + "/v1/decisions", params={"ip": "127.0.0.1"}, headers={"X-Api-Key": key}, timeout=8)
     return (OK, f"bouncer-sleutel 'aiverslag-ro' geldig (LAPI {url})", "") if r.status_code == 200 else \
            (ERR, f"LAPI weigert de bouncer-sleutel (HTTP {r.status_code})", "Op de firewall: cscli bouncers add aiverslag-ro en de sleutel in CS_KEY zetten.")
 
 def t_cs_machine():
     url, m, p = E("CS_URL", "").rstrip("/"), E("CS_MACHINE", ""), E("CS_PASSWORD", "")
     if not (url and m and p): return OFF, "CS_MACHINE/CS_PASSWORD niet ingesteld (alerts via LAPI)", ""
-    r = requests.post(url + "/v1/watchers/login", json={"machine_id": m, "password": p}, timeout=8)
+    r = _tlsv.request(_tlsv.cs(True), "POST", url + "/v1/watchers/login", json={"machine_id": m, "password": p}, timeout=8)
     return (OK, f"machine '{m}' kan inloggen", "") if r.status_code == 200 else \
            (ERR, f"machine-login geweigerd (HTTP {r.status_code})", "Op de firewall: cscli machines list; desnoods cscli machines add aiverslag --password ... opnieuw.")
 
@@ -434,18 +434,35 @@ def t_web_toegang():
     return OK, delen[0], ""
 
 def t_api_tls():
-    from kern import tls
-    uit, slecht, geen = [], [], []
-    for bron, naam, waarde, ok, uitleg in tls.stand():
-        if bron == "Proxmox" and not E("PVE_URL"): continue
-        if bron == "Zabbix" and not E("ZBX_URL"): continue
-        if bron == "OPNsense" and not (E("OPN_KEY") and E("OPN_SECRET")): continue
+    adres = {"OPNsense": "OPN_URL", "Proxmox": "PVE_URL", "Zabbix": "ZBX_URL", "CrowdSec": "CS_URL", "Maltrail": "MALTRAIL_URL"}
+    uit, tips, zet, st = [], [], [], OK
+    for bron, naam, waarde, ok, uitleg in _tlsv.stand():
+        url = E(adres[bron], "")
+        if not url or (bron == "OPNsense" and not (E("OPN_KEY") and E("OPN_SECRET"))): continue
+        if _tlsv.leesbaar(url):
+            uit.append(f"{bron}: http, niet versleuteld")
+            if bron == "OPNsense":
+                st = ERR; tips.append("Zet OPN_URL op https://: nu gaan de API-sleutels leesbaar over het netwerk.")
+            elif st == OK: st = WARN
+            continue
+        if not url.lower().startswith("https://"): continue            # http naar deze machine zelf
+        fp = vertrouwd = None
+        if waarde == "0" or _tlsv.pin(waarde):
+            try: fp, vertrouwd = _tlsv.aangeboden(url, 4)
+            except (OSError, ValueError): pass                          # niet bereikbaar: dat zeggen de andere controles
+        if bron == "CrowdSec" and not E(naam): uitleg = "controle niet ingesteld (de analyse controleert, Inzicht niet)"
+        if waarde != "0" and not ok:
+            st = ERR; tips.append(f"De waarde van {naam} klopt niet: verbindingen falen.")
+        elif waarde == "0":
+            if st == OK: st = WARN
+            zet.append(f"{naam}={'1' if vertrouwd else fp or 'sha256:…'}")
+        elif fp and fp != waarde:
+            st = ERR; uitleg = f"ander certificaat dan de vingerafdruk (nu {fp})"
+            tips.append(f"Heb je het certificaat vernieuwd? Zet dan {naam}={fp}. Zo niet, zoek eerst uit wie er antwoordt.")
         uit.append(f"{bron}: {uitleg}")
-        if waarde != "0" and not ok: slecht.append(naam)
-        elif waarde == "0": geen.append(naam)
-    if slecht: return ERR, "; ".join(uit), "Het CA-bestand in " + ", ".join(slecht) + " bestaat niet: verbindingen falen."
-    if geen: return WARN, "; ".join(uit), "Zet " + ", ".join(geen) + " op het CA-bestand van dat toestel (of 1): dan kan niemand onderweg de API-sleutels lezen."
-    return (OK, "; ".join(uit), "") if uit else (OFF, "geen API's ingesteld", "")
+    if zet: tips.append("Vergelijk de vingerafdruk met het certificaat op dat toestel (OPNsense: System › Trust › Certificates) en zet in "
+                        "/etc/aiverslag.env: " + " ".join(zet))
+    return (st, "; ".join(uit), " ".join(tips)) if uit else (OFF, "geen API's ingesteld", "")
 
 
 def t_eigen_ca():

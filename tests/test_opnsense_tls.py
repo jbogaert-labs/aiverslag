@@ -207,6 +207,109 @@ def test_geen_eigen_verbindingen_met_opnsense():
                 continue
             with open(p, encoding="utf-8") as f:
                 t = f.read()
-            if re.search(r"tls\w*\.opn\(\)|requests\.\w+\([^\n]*\b(?:C|collect)?\.?BASE\b", t) and n != "tls.py":
+            if re.search(r"(?:verify=|request\(|Sessie\()\s*_?tls\w*\.opn\(\)|requests\.\w+\([^\n]*\b(?:C|collect)?\.?BASE\b", t) and n != "tls.py":
                 fout.append(os.path.relpath(p, APP))
     assert fout == []
+
+
+# --------------------------------------------------------------------------- the other sources, self-test, settings, examples
+def test_crowdsec_en_maltrail_volgen_dezelfde_regels(monkeypatch, server):
+    import collect
+    from v3 import bronnen
+    for k, v in (("CS_URL", server["url"]), ("CS_MACHINE", "m"), ("CS_PASSWORD", "p")):
+        monkeypatch.setenv(k, v)
+
+    def oud():                                              # the hourly analysis
+        collect._CS.clear()
+        collect.cs_get("/v1/alerts")
+        return "dood" not in collect._CS
+
+    def nieuw():                                            # Inzicht
+        url, s = bronnen._cs_sessie()
+        try:
+            return s.get(url + "/x", timeout=5).ok
+        except requests.exceptions.SSLError:
+            return False
+    assert (oud(), nieuw()) == (False, True)                # not set: each as before
+    for v, wil in (("0", True), (server["pin"], True), ("1", False), (_anders(server["pin"]), False)):
+        monkeypatch.setenv("INZ_CS_VERIFY", v)
+        assert (oud(), nieuw()) == (wil, wil), v
+    monkeypatch.setenv("INZ_MT_VERIFY", server["pin"])
+    assert tls.mt() == server["pin"]
+
+
+def test_zelftest_tls(monkeypatch, server):
+    import ext19
+    for k in ("PVE_URL", "ZBX_URL", "CS_URL", "MALTRAIL_URL"):
+        monkeypatch.delenv(k, raising=False)
+    st, tekst, tip = ext19.t_api_tls()
+    assert st == ext19.WARN and f"INZ_OPN_VERIFY={server['pin']}" in tip
+    monkeypatch.setenv("INZ_OPN_VERIFY", server["pin"])
+    assert ext19.t_api_tls()[0] == ext19.OK
+    monkeypatch.setenv("INZ_OPN_VERIFY", _anders(server["pin"]))
+    st, tekst, tip = ext19.t_api_tls()
+    assert st == ext19.ERR and server["pin"] in tekst
+    for fout in ("/bestaat/niet.pem", "sha256:onzin"):
+        monkeypatch.setenv("INZ_OPN_VERIFY", fout)
+        assert ext19.t_api_tls()[0] == ext19.ERR
+    monkeypatch.setenv("INZ_OPN_VERIFY", server["pin"])
+    monkeypatch.setenv("CS_URL", "http://192.0.2.1:8080")
+    assert ext19.t_api_tls()[0] == ext19.WARN
+    monkeypatch.setenv("OPN_URL", "http://192.0.2.1")
+    st, tekst, tip = ext19.t_api_tls()
+    assert st == ext19.ERR and "https://" in tip
+
+
+def test_zelftest_noemt_een_geweigerd_certificaat(monkeypatch, server):
+    import ext19
+    monkeypatch.setenv("INZ_OPN_VERIFY", _anders(server["pin"]))
+    monkeypatch.setattr(ext19, "CHECKS", [("OPNsense", "API bereikbaar", ext19.t_opn)])
+    r = ext19.run()["checks"][0]
+    assert r["status"] == ext19.ERR and "certificaat geweigerd" in r["detail"] and server["pin"] in r["detail"]
+
+
+def test_instellingenpagina_waarschuwt_voor_http():
+    from kern import instellingen, instellingen_lijst
+    o = {x.naam: x for x in instellingen_lijst.OPTIES}["OPN_URL"]
+    assert any("leesbaar" in t for _, t in instellingen.controleer(o, "http://192.0.2.1", "", toon="x"))
+    for goed in ("https://192.0.2.1", "http://127.0.0.1:8080"):
+        assert not instellingen.controleer(o, goed, "", toon="x")
+
+
+def test_curl_voorbeeld(monkeypatch, server):
+    import fixes
+
+    def curl():
+        return fixes.describe({"type": "restart_service", "param": "unbound"}, "https://192.0.2.1")["curl"]
+    assert curl().startswith("curl -k -u ")
+    monkeypatch.setenv("INZ_OPN_VERIFY", "/pad/met spatie/ca.pem")
+    assert curl().startswith("curl --cacert '/pad/met spatie/ca.pem' -u ")
+    monkeypatch.setenv("INZ_OPN_VERIFY", "1")
+    assert curl().startswith("curl -u ")
+
+
+def test_waarschuwing_alleen_stil_waar_de_controle_uit_staat():
+    from urllib3.exceptions import InsecureRequestWarning
+    tekst = "Unverified HTTPS request is being made to host '%s'. Adding certificate verification"
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        tls._STIL.discard("192.0.2.55")
+        tls.stil("https://192.0.2.55:8443/api")
+        for h in ("192.0.2.55", "192.0.2.5"):
+            warnings.warn(tekst % h, InsecureRequestWarning)
+        assert [str(x.message) for x in w] == [tekst % "192.0.2.5"]
+
+
+def test_register_kent_de_gebruikers_van_kern_tls():
+    """kern/instellingen_code.py names every module that uses a setting through kern.tls."""
+    from kern import instellingen_code
+    namen = {"opn": "INZ_OPN_VERIFY", "pve": "PVE_VERIFY", "zbx": "ZBX_VERIFY", "cs": "INZ_CS_VERIFY", "mt": "INZ_MT_VERIFY"}
+    wil = {n: {"kern.tls"} | ({"ext19"} if n in ("INZ_OPN_VERIFY", "INZ_MT_VERIFY") else set()) for n in namen.values()}   # ext19: stand()
+    for map_, _, bestanden in os.walk(APP):
+        for b in bestanden:
+            p = os.path.join(map_, b)
+            if b.endswith(".py") and p != os.path.join(APP, "kern", "tls.py"):
+                with open(p, encoding="utf-8") as f:
+                    for k in re.findall(r"\b_?tlsv?\.(opn|pve|zbx|cs|mt)\(", f.read()):
+                        wil[namen[k]].add(os.path.relpath(p, APP)[:-3].replace(os.sep, "."))
+    assert {n: set(instellingen_code.LEZING[n][1]) for n in wil} == wil
