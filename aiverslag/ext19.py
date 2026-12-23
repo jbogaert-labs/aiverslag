@@ -7,10 +7,10 @@
 # Laden:  onderaan app.py (na ext18): import ext19; ext19.routes(app, guard)
 import os, re, json, time, shutil, datetime, subprocess, threading, concurrent.futures as cf
 from kern import getal_uit
-from kern import tls as _tlsv  # 1.8.4 (AV-08): INZ_OPN_VERIFY / PVE_VERIFY / ZBX_VERIFY
-import requests, urllib3
+from kern import tls as _tlsv
+from kern.bronnen import opnsense as _opn  # de ene OPNsense-client
+import requests
 
-urllib3.disable_warnings()
 E = os.environ.get
 OK, WARN, ERR, OFF = "ok", "let op", "fout", "niet ingesteld"
 NVT, LATER = "niet van toepassing", "nog niet gebeurd"      # niet in gebruik op dit netwerk · komt vanzelf (een nieuwe installatie)
@@ -29,8 +29,7 @@ def sh(cmd, t=5):
 
 
 def opn(path, auth=None, t=8):
-    import collect
-    return requests.get(collect.BASE + path, auth=auth or collect.AUTH, verify=_tlsv.opn(), timeout=t)
+    return _opn.verzoek("GET", path, auth=auth, timeout=t)
 
 
 def rows(j):
@@ -370,15 +369,15 @@ def t_pve():
     url, tok = E("PVE_URL", "").rstrip("/"), E("PVE_TOKEN", "")
     if not (url and tok): return OFF, "Proxmox niet gekoppeld", ""
     h = {"Authorization": f"PVEAPIToken={tok}"}
-    try: v = requests.get(url + "/api2/json/version", headers=h, verify=_tlsv.pve(), timeout=8)
+    try: v = _tlsv.request(_tlsv.pve(), "GET", url + "/api2/json/version", headers=h, timeout=8)
     except requests.exceptions.Timeout: return ERR, f"{url} antwoordt niet binnen 8 s", "Is de Proxmox-host overbelast of klopt PVE_URL niet?"
     if v.status_code != 200: return ERR, f"Proxmox-API weigert (HTTP {v.status_code})", "PVE_TOKEN controleren."
-    res = requests.get(url + "/api2/json/cluster/resources", headers=h, verify=_tlsv.pve(), timeout=8).json().get("data") or []
+    res = _tlsv.request(_tlsv.pve(), "GET", url + "/api2/json/cluster/resources", headers=h, timeout=8).json().get("data") or []
     nodes = [r for r in res if r.get("type") == "node"]; vms = [r for r in res if r.get("type") in ("qemu", "lxc")]
     on = [n for n in nodes if n.get("status") == "online"]
     slow = []
     def slc(n):
-        try: return requests.get(f"{url}/api2/json/nodes/{n}/syslog?limit=1", headers=h, verify=_tlsv.pve(), timeout=6).status_code
+        try: return _tlsv.request(_tlsv.pve(), "GET", f"{url}/api2/json/nodes/{n}/syslog?limit=1", headers=h, timeout=6).status_code
         except requests.exceptions.Timeout: slow.append(n); return 0
         except Exception: return 0
     codes = [slc(n.get("node")) for n in on[:6]]
@@ -396,7 +395,7 @@ def t_pve():
 def t_zbx():
     url = E("ZBX_URL", "")
     if not url: return OFF, "Zabbix niet gekoppeld", ""
-    j = requests.post(url, json={"jsonrpc": "2.0", "method": "apiinfo.version", "params": {}, "id": 1}, verify=_tlsv.zbx(), timeout=8).json()
+    j = _tlsv.request(_tlsv.zbx(), "POST", url, json={"jsonrpc": "2.0", "method": "apiinfo.version", "params": {}, "id": 1}, timeout=8).json()
     return (OK, f"Zabbix {j.get('result')}", "") if j.get("result") else (ERR, f"Zabbix antwoordt niet goed: {str(j)[:100]}", "")
 
 def t_syslog():
@@ -486,6 +485,8 @@ def run(ai=False):
             return {"groep": g, "naam": n, "status": OFF, "detail": "OPNsense niet ingesteld",
                     "tip": "Vul OPN_URL, OPN_KEY en OPN_SECRET in /etc/aiverslag.env in en herstart aiverslag-web.", "ms": 0}
         try: st, det, tip = fn()
+        except requests.exceptions.SSLError as ex:                  # een SSLError is ook een ConnectionError: deze eerst
+            st, det, tip = ERR, f"certificaat geweigerd: {ex}"[:220], "Is het certificaat van dat toestel vernieuwd? Zie 'TLS-controle API's' onderaan."
         except requests.exceptions.ConnectionError as ex:
             st, det, tip = ERR, "niet bereikbaar: " + (re.search(r"host='([^']+)', port=(\d+)", str(ex)) or re.search("(.*)", "?")).group(0)[:80], "Draait de dienst en klopt het adres in /etc/aiverslag.env?"
         except requests.exceptions.Timeout: st, det, tip = ERR, "geen antwoord binnen de tijd", ""

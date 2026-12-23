@@ -79,16 +79,13 @@ def max_bytes():
 def download(timeout=60):
     """De ruwe config.xml (bytes). Eigen streaming-GET met een grens op de grootte. Werpt OpnFout met een veilige tekst."""
     import requests
-    url = (E("OPN_URL") or "").rstrip("/")
     key, secret, apart = sleutel()
-    if not (url and key and secret):
+    if not (E("OPN_URL") and key and secret):
         raise OpnFout("geen OPNsense-API ingesteld (OPN_URL / OPN_KEY / OPN_SECRET)")
-    from kern import tls
-    verify = tls.opn()                                  # 1.8.4: een onbestaand CA-pad is een fout, niet stil geen controle
+    from kern.bronnen import opnsense
     grens = max_bytes()
     try:
-        with requests.get(url + DOWNLOAD_PAD, auth=(key, secret), verify=verify, timeout=timeout, stream=True,
-                          headers={"User-Agent": "aiverslag-configuratie/56 (alleen lezen)"}) as r:
+        with opnsense.verzoek("GET", DOWNLOAD_PAD, timeout=timeout, sleutel="config", stream=True) as r:
             if r.status_code in (401, 403):
                 raise OpnFout(f"HTTP {r.status_code}: {RECHT}" + (RECHT_APART if apart else ""))
             if r.status_code != 200:
@@ -104,7 +101,7 @@ def download(timeout=60):
         raise
     except requests.Timeout:
         raise OpnFout("time-out bij het ophalen van config.xml") from None
-    except requests.RequestException as ex:
+    except OSError as ex:                                 # ook een CA-bestand dat niet bestaat; requests-fouten zijn OSErrors
         raise OpnFout(f"OPNsense niet bereikbaar ({type(ex).__name__})") from None
 
 
