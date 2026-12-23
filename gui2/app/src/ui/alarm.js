@@ -10,8 +10,10 @@ import { toast } from './toast.js';
 import { flits, schud } from '../core/fx.js';
 import * as prefs from '../core/prefs.js';
 import { dagTijd } from '../core/fmt.js';
+import { vt } from '../core/vertaal.js';
 
 let ac = null, master = null, lusT = null, stopT = null, titelT = null, getoond = [], titel0 = '';
+const noodTitel = () => vt('🚨 NOODMELDING');
 
 function audio() {
   try {
@@ -60,11 +62,13 @@ export function stopAlarm() {
 
 function knipperTitel(aan) {
   clearInterval(titelT); titelT = null;
-  if (titel0 && !aan) { document.title = titel0; titel0 = ''; }
+  if (document.title === noodTitel()) document.title = titel0;
   if (!aan) return;
-  titel0 = document.title;
-  let w = false;
-  titelT = setInterval(() => { w = !w; document.title = w ? '🚨 NOODMELDING' : titel0; }, 1000);
+  titelT = setInterval(() => {
+    if (document.title === noodTitel()) { document.title = titel0; return; }
+    titel0 = document.title;                  // telkens opnieuw: intussen kan een ander paneel geopend zijn
+    document.title = noodTitel();
+  }, 1000);
 }
 
 function verberg() {

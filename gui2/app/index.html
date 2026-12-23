@@ -42,12 +42,12 @@
     <a class="tb gui-wissel" id="guibtn" href="/gui/klassiek" title="Naar de klassieke interface (V1); dit wordt je standaard in deze browser">⇄ V1</a>
   </header>
   <nav class="cats" id="cats" aria-label="Categorieën"></nav>
-  <main id="hoofd" tabindex="-1">
+  <main id="hoofd" tabindex="0">
     <div class="offline" id="offline" role="status" hidden></div>
     <div id="view"></div>
   </main>
   <aside class="feed" id="feed" aria-label="Live gebeurtenissen">
-    <h3>⚡ Gebeurtenissen <span class="live"><i aria-hidden="true"></i>SSE</span></h3>
+    <h3>⚡ Gebeurtenissen <span class="live"><i aria-hidden="true"></i>SSE</span><button class="mini" id="feedsluit" type="button" aria-label="Sluiten">✕</button></h3>
     <div class="filter">
       <label>bron <select id="feedbron" aria-label="Filter op bron">
         <option value="">alle</option><option value="verslag">verslag</option><option value="incident">incident</option><option value="dns">DNS</option>

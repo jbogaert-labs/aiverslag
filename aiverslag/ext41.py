@@ -472,17 +472,23 @@ self.addEventListener('install', e => e.waitUntil(caches.open(aivShell).then(c =
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(L => Promise.all(L.filter(k => k.startsWith('aiv-v2-') && k !== aivShell && k !== aivApi).map(k => caches.delete(k))))));
 const aivMetTijd = (r, ms) => new Promise((ok, nok) => { const t = setTimeout(() => nok(new Error('time-out')), ms); fetch(r).then(x => { clearTimeout(t); ok(x); }, e => { clearTimeout(t); nok(e); }); });
 const aivOffline = (x, ts) => x ? x.blob().then(b => new Response(b, {status: 200, headers: {'Content-Type': x.headers.get('Content-Type') || 'application/json', 'X-AIV-Offline': ts || x.headers.get('X-AIV-Bewaard') || ''}})) : null;
+const aivWeg = x => [502, 503, 504].includes(x.status);          // de proxy antwoordt, de webdienst zelf niet (herstart of update)
 async function aivNavigatie(r) {
-  try { const x = await aivMetTijd(r, 5000); if (x.ok) { const c = await caches.open(aivShell); c.put('/', x.clone()); } return x; }
-  catch (e) { const c = await caches.open(aivShell); return (await c.match('/')) || Response.error(); }
+  let x;
+  try { x = await aivMetTijd(r, 5000); if (x.ok) { const c = await caches.open(aivShell); c.put('/', x.clone()); } if (!aivWeg(x)) return x; }
+  catch (e) { /* geen verbinding */ }
+  const c = await caches.open(aivShell); return (await c.match('/')) || x || Response.error();
 }
 async function aivApiNetwerkEerst(r) {
   const c = await caches.open(aivApi);
+  let x;
   try {
-    const x = await aivMetTijd(r, 12000);
+    x = await aivMetTijd(r, 12000);
+    if (x.status === 401 || x.status === 403) { await caches.delete(aivApi); return x; }          // geen toegang (meer): ook geen bewaarde gegevens
     if (x.ok) { const b = await x.clone().blob(); c.put(r, new Response(b, {headers: {'Content-Type': x.headers.get('Content-Type') || 'application/json', 'X-AIV-Bewaard': new Date().toISOString()}})); }
-    return x;
-  } catch (e) { const oud = await c.match(r); return (await aivOffline(oud)) || Response.error(); }
+    if (!aivWeg(x)) return x;
+  } catch (e) { /* geen verbinding */ }
+  return (await aivOffline(await c.match(r))) || x || Response.error();
 }
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;

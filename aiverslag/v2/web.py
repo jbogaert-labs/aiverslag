@@ -414,7 +414,7 @@ def registreer(app, guard, get, post):
                     crash.noteer("web", ex, plek=f"{request.method} {request.url.path}")
                 except Exception:
                     pass
-                return antwoord({"fout": f"{type(ex).__name__}: {ex}"[:300]}, 500)
+                return antwoord({"fout": "interne fout (zie Crashrapporten)"}, 500)
         handler.__name__ = "inzicht_" + fn.__name__
         if modus == "decorator":
             handler = guard(handler)

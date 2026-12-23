@@ -9,7 +9,7 @@ import { tijd, rel, datum } from '../core/fmt.js';
 import { dialog, sluit } from './dialoog.js';
 import { toast } from './toast.js';
 import { rich } from './entiteit.js';
-import { openLaag, sluitLaag, navigeer } from './laag.js';
+import { openLaag, sluitLaag, navigeer, bovenste } from './laag.js';
 import { alarmFlits, bolt } from '../core/fx.js';
 import * as prefs from '../core/prefs.js';
 import { t, paneelNaam, groepNaam, taal as taalNu } from '../core/i18n.js';
@@ -216,6 +216,8 @@ export function startSchil() {
   $('#qbtn').onclick = () => import('./palet.js').then(m => m.palet(true));
   $('#runbtn').onclick = startRun;
   $('#feedbtn').onclick = wisselFeed;
+  $('#feedsluit').onclick = () => zetFeed(false);
+  document.addEventListener('pointerdown', e => { const f = $('#feed'); if (bovenste() === f && !f.contains(e.target)) zetFeed(false); });     // naast de lade
   $('#feedpause').onclick = () => {
     const p = !store.state.feedPauze;
     store.set({ feedPauze: p });
@@ -227,7 +229,12 @@ export function startSchil() {
   $('#feedbelang').onchange = e => { feedFilter.belangrijk = e.target.checked; feed(); };
   const breed = innerWidth >= 1440;
   zetFeed(prefs.lees('feed') && breed);
-  addEventListener('resize', () => { if (store.state.feedOpen) $('#app').classList.toggle('feed-force', innerWidth < 1440); });
+  addEventListener('resize', () => {
+    if (!store.state.feedOpen) return;
+    const f = $('#feed');
+    if (innerWidth >= 1440 && f.classList.contains('on')) { sluitLaag(f); zetFeed(true); }          // het venster werd breed: van lade naar vaste kolom
+    else $('#app').classList.toggle('feed-force', innerWidth < 1440);
+  });
   const klok = () => { $('#railclock').textContent = tijd(Date.now()); };
   klok(); setInterval(klok, 15000);
   // eerste toestand zonder op de stroom te wachten

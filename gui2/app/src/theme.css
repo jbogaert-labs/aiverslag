@@ -48,6 +48,7 @@ html.is-offline .btn:not(.alt),html.is-offline .mini.x,html.is-offline .mini.g{o
 .feed .filter select{background:var(--s3);border:1px solid var(--line-h);color:var(--text);border-radius:6px;font:inherit;font-size:max(11px,var(--klein));padding:2px 4px}
 .feed li[role=link]{cursor:pointer}.feed li[role=link]:hover{background:var(--s2)}
 .feed.on{display:flex!important}
+.feed:not(.on) #feedsluit{display:none}
 .app.feed-open.feed-force .feed{animation:lade .25s ease-out}
 @keyframes lade{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
 
@@ -312,7 +313,8 @@ details.voorstel{border-bottom:1px solid var(--line);padding:2px 0}
 /* ext47: Instellingen › Server en het live Stappenplan */
 .opt .row>.sp{flex:1}
 .opt .opt-naam{font-weight:600;color:var(--text-h);font-size:12.5px;overflow-wrap:anywhere}
-.opt .opt-w{margin:4px 0 2px;font-size:12.5px;min-width:0}
+p code{overflow-wrap:anywhere}
+.opt .opt-w{margin:4px 0 2px;font-size:12.5px;min-width:0;overflow-wrap:anywhere}
 .opt .opt-u{margin:2px 0;font-size:12px;color:var(--muted);line-height:1.5}
 .opt .opt-m,.stap-c{list-style:none;margin:4px 0 0;padding:0;font-size:12px}
 .opt .opt-m li{padding:1px 0}.opt .opt-m li.warn,.stap-c .let_op b{color:var(--err)}.opt .opt-m li.mid{color:var(--mid)}

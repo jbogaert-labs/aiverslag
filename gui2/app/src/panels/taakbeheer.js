@@ -107,8 +107,12 @@ export default async function taakbeheer(params, ctx) {
   const tabelVak = h('div');
   async function laad() {
     if (keuze.pauze || document.hidden || !ctx.actueel()) return;
-    try { data = await get('/api/taak/' + keuze.tab, { vers: true, timeout: 8000 }); tekenKop(); tekenTabel(); }
-    catch (e) { kop.replaceChildren(fout(e)); }
+    const tab = keuze.tab;
+    try {
+      const d = await get('/api/taak/' + tab, { vers: true, timeout: 8000 });
+      if (tab !== keuze.tab || !ctx.actueel()) return;              // intussen een ander tabblad: dit antwoord hoort er niet meer bij
+      data = d; tekenKop(); tekenTabel();
+    } catch (e) { if (tab === keuze.tab) kop.replaceChildren(fout(e)); }
   }
   const plan = () => { clearInterval(timer); timer = setInterval(laad, keuze.tab === 'lokaal' ? 2500 : 5000); };
   ctx.opruimen.push(() => clearInterval(timer));

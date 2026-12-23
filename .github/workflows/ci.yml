@@ -173,6 +173,7 @@ jobs:
           for i in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:8088/ && exit 0; sleep 1; done
           cat "$AIV_DATA/uvicorn.log"; exit 1
       - run: node tests/screens.mjs http://127.0.0.1:8088 english-screens
+      - run: node tests/interface.mjs http://127.0.0.1:8088
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: english-screens

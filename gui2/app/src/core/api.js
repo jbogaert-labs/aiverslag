@@ -10,6 +10,7 @@ export class ApiFout extends Error {
 
 const GEDEELD = new Map();          // lopende GET's delen (twee panelen vragen hetzelfde = één oproep)
 const KORT = new Map();             // heel korte cache (ms) per URL: dubbele tekenbeurten vermijden
+let ronde = 0;                      // telt op bij elke schrijfactie: wat daarvoor gevraagd is, kan verouderd zijn
 
 function koppen(methode, url, extra) {
   const k = { Accept: 'application/json', ...extra };
@@ -28,28 +29,28 @@ async function lees(resp) {
 
 function melding(data, status) {
   if (data && typeof data === 'object') return data.fout || data.error || data.detail || data.melding || `HTTP ${status}`;
-  if (typeof data === 'string' && data.length < 300) return data;
+  if (typeof data === 'string' && data.length < 300 && !/^\s*</.test(data)) return data;       // geen HTML van een proxy
   return status === 0 ? 'geen verbinding met de server' : `HTTP ${status}`;
 }
 
 export async function oproep(methode, url, body, { timeout = 30000, koppen: extra } = {}) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), timeout);
-  let resp;
+  let resp, data;
   try {
     resp = await fetch(url, {
       method: methode, credentials: 'same-origin', cache: 'no-store', signal: ctl.signal,
       headers: koppen(methode, url, body !== undefined ? { 'Content-Type': 'application/json', ...extra } : extra),
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
+    data = await lees(resp);                 // ook het lezen valt onder de time-out: een verbinding kan halverwege stilvallen
   } catch (e) {
+    throw new ApiFout(0, ctl.signal.aborted ? 'de server antwoordt niet (time-out)' : 'geen verbinding met de server');
+  } finally {
     clearTimeout(t);
-    throw new ApiFout(0, e.name === 'AbortError' ? 'de server antwoordt niet (time-out)' : 'geen verbinding met de server');
   }
-  clearTimeout(t);
   const offline = resp.headers.get('X-AIV-Offline');
   if (methode === 'GET') store.set({ offline: offline != null ? (offline || 'onbekend') : null });
-  const data = await lees(resp);
   if (!resp.ok) throw new ApiFout(resp.status, melding(data, resp.status), data);
   if (data && typeof data === 'object' && !Array.isArray(data) && data.fout && data.ok === false) throw new ApiFout(resp.status, data.fout, data);
   return data;
@@ -60,15 +61,24 @@ export function get(url, { vers = false, ttl = 1500, timeout } = {}) {
   const k = KORT.get(url);
   if (!vers && k && nu - k.t < ttl) return Promise.resolve(k.v);
   if (GEDEELD.has(url)) return GEDEELD.get(url);
-  const p = oproep('GET', url, undefined, { timeout }).then(v => { KORT.set(url, { t: Date.now(), v }); return v; })
-    .finally(() => GEDEELD.delete(url));
+  const mijn = ronde;
+  const p = oproep('GET', url, undefined, { timeout }).then(v => { if (mijn === ronde) bewaar(url, v); return v; })
+    .finally(() => { if (GEDEELD.get(url) === p) GEDEELD.delete(url); });
   GEDEELD.set(url, p);
   return p;
 }
 
-export const post = (url, body = {}, o) => { KORT.clear(); return oproep('POST', url, body, o); };
-export const del = (url, o) => { KORT.clear(); return oproep('DELETE', url, undefined, o); };
-export const vergeet = () => KORT.clear();
+function bewaar(url, v) {
+  const nu = Date.now();
+  if (KORT.size > 50) for (const [u, k] of KORT) if (nu - k.t > 60000) KORT.delete(u);
+  KORT.set(url, { t: nu, v });
+}
+
+export const vergeet = () => { ronde++; KORT.clear(); GEDEELD.clear(); };
+// voor en na: ook wat tijdens de schrijfactie gevraagd werd, kan nog de oude toestand zijn
+const schrijf = (methode, url, body, o) => { vergeet(); return oproep(methode, url, body, o).finally(vergeet); };
+export const post = (url, body = {}, o) => schrijf('POST', url, body, o);
+export const del = (url, o) => schrijf('DELETE', url, undefined, o);
 
 /** Downloadlink (href) naar een API-pad: geen fetch, maar het contract (contract.py) telt hem als GET-oproep. */
 export const bestand = url => url;

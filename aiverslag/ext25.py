@@ -167,7 +167,15 @@ def acties_voor(cands):
     finally: c.close()
     return out[:2]
 
+_DOE = threading.Lock()              # een knop werkt één keer, ook als twee toestellen er samen op drukken
+
+
 def doe(token):
+    with _DOE:
+        return _doe(token)
+
+
+def _doe(token):
     import collect
     c = ensure(collect.db())
     try:
@@ -253,7 +261,8 @@ def install(mod):
 
 # ---------- web ----------
 def routes(app, guard):
-    from fastapi import Request, HTTPException
+    from fastapi import Depends, Request, HTTPException
+    from kern.web import json_body
     from fastapi.responses import Response
     import collect, base64
     install(collect)
@@ -281,16 +290,16 @@ def routes(app, guard):
         except Exception as ex: raise HTTPException(400, str(ex)[:300])
 
     @app.post("/api/quarantaine")
-    async def zet(rq: Request):
-        guard(rq); j = await rq.json()
+    def zet(rq: Request, j: dict = Depends(json_body)):
+        guard(rq)
         try:
             if j.get("vrij"): return {"ok": True, "tekst": vrijgeven(str(j.get("ip")), "web")}
             return {"ok": True, "tekst": quarantaine(str(j.get("ip") or "").strip(), float(j.get("uren") or 0), j.get("reden") or "", "web")}
         except Exception as ex: raise HTTPException(400, str(ex)[:300])
 
     @app.post("/api/actie")
-    async def actie(rq: Request):
-        guard(rq); j = await rq.json()
+    def actie(rq: Request, j: dict = Depends(json_body)):
+        guard(rq)
         ok, txt = doe(j.get("token"))
         return {"ok": ok, "tekst": txt}
 

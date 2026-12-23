@@ -769,10 +769,11 @@ def pair(code, ip):
     c = C.db()
     try:
         db_app(c)
-        r = c.execute("SELECT naam, exp, used FROM app_pair WHERE hash=?", (H(code or ""),)).fetchone()
-        if not r or r["used"] or r["exp"] < time.time(): return None, "code ongeldig of verlopen"
+        # eerst claimen, dan pas een sleutel maken: twee verzoeken tegelijk met dezelfde code leveren er samen één op
+        n = c.execute("UPDATE app_pair SET used=1 WHERE hash=? AND used=0 AND exp>=?", (H(code or ""), time.time())).rowcount
+        if not n: return None, "code ongeldig of verlopen"
+        r = c.execute("SELECT naam FROM app_pair WHERE hash=?", (H(code),)).fetchone()
         tok = secrets.token_urlsafe(32)
-        c.execute("UPDATE app_pair SET used=1 WHERE hash=?", (H(code),))
         c.execute("INSERT INTO app_tokens(naam,hash,ts,laatst,ip) VALUES(?,?,?,?,?)", (r["naam"], H(tok), int(time.time()), int(time.time()), ip))
         c.execute("DELETE FROM app_pair WHERE exp < ?", (time.time() - 86400,)); c.commit()
         _TOK["t"] = 0
@@ -814,6 +815,7 @@ _KOPPEL_HTML = """<!doctype html><html lang="nl"><meta charset="utf-8"><meta nam
 def routes(app, guard):
     from fastapi import Request, HTTPException
     from fastapi.responses import Response, JSONResponse
+    from starlette.concurrency import run_in_threadpool
     import collect, base64
     install(collect)
     user, pw = E("WEB_USER", ""), E("WEB_PASS", "")
@@ -850,7 +852,7 @@ def routes(app, guard):
         if path == "/api/app/pair" and request.method == "POST":
             try: code = str((await request.json()).get("code") or "")
             except Exception: code = ""
-            tok, naam = pair(code, ip)
+            tok, naam = await run_in_threadpool(pair, code, ip)
             if not tok: return cors(JSONResponse({"detail": naam}, status_code=403), origin)
             return cors(JSONResponse({"token": tok, "naam": naam, "type": "Bearer"}), origin)
         if path == "/app/login" and request.method in ("GET", "HEAD"):
@@ -866,7 +868,7 @@ def routes(app, guard):
             if request.method == "POST" and (request.headers.get("content-type") or "").startswith("application/json"):
                 try: code = str((await request.json()).get("code") or "")
                 except Exception: code = ""
-            tok, naam = pair(code, ip)
+            tok, naam = await run_in_threadpool(pair, code, ip)
             if not tok:
                 try:                                          # in de taal van de telefoon (Accept-Language)
                     from kern import taal as _t
@@ -884,7 +886,7 @@ def routes(app, guard):
         auth = request.headers.get("authorization", "")
         bearer = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
         tok = bearer or request.cookies.get("av_app", "")
-        tid = tok_ok(tok) if tok else None
+        tid = await run_in_threadpool(tok_ok, tok) if tok else None
         if tid:
             hs = [h for h in request.scope["headers"] if h[0] not in (b"authorization",) + ((b"origin",) if bearer else ())]
             if want: hs.append((b"authorization", want))
@@ -892,7 +894,7 @@ def routes(app, guard):
                 hs = [h for h in hs if h[0] not in (b"x-requested-with", b"sec-fetch-site")]
                 hs += [(b"origin", base_url(request).encode()), (b"x-requested-with", b"aiverslag"), (b"sec-fetch-site", b"same-origin")]   # ext40
             request.scope["headers"] = hs
-            try: touch(tid, ip)
+            try: await run_in_threadpool(touch, tid, ip)
             except Exception: pass
         resp = await call_next(request)
         if tid and not bearer and tok:                # 1.8.4 (AV-14): het cookie leeft 30 dagen en wordt bij gebruik verlengd
@@ -928,6 +930,9 @@ def routes(app, guard):
         try: naam = str((await rq.json()).get("naam") or "").strip()[:40]
         except Exception: naam = ""
         naam = re.sub(r"[<>\"']", "", naam) or "telefoon"
+        return await run_in_threadpool(nieuwe_code, rq, naam)
+
+    def nieuwe_code(rq, naam):
         code = secrets.token_urlsafe(18)
         c = collect.db()
         try:

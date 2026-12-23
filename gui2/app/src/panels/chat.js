@@ -12,6 +12,7 @@ const GESPREK = [];           // [{rol:'u'|'a'|'stap'|'fout', tekst, ts}] — bl
 const VOORBEELD = ['Wat deed de tv gisteravond?', 'Welke toestellen zijn deze week nieuw?', 'Waarom is mijn meest verdachte toestel verdacht?', 'Welke landen contacteert mijn netwerk het meest?',
   'Is er iets geblokkeerd dat niet geblokkeerd moet zijn?', 'alias: 10.0.30.0/24 = IoT-VLAN, alle slimme stekkers'];
 let bezig = false;
+let scherm = null;             // het paneel zoals het nu open staat: een antwoord dat later komt, landt daar (ook na weggaan en terugkomen)
 
 export default async function chat(params, ctx) {
   const log = h('.chatlog', { role: 'log', 'aria-live': 'polite', 'aria-label': 'gesprek' });
@@ -20,18 +21,26 @@ export default async function chat(params, ctx) {
   const sugg = h('ul.chat-sugg', { role: 'listbox', hidden: true, 'aria-label': 'toestellen' });
   let suggT = null, suggLijst = [], suggI = -1;
 
+  const wachtRij = h('.msg.step.typend', 'Bezig met uitzoeken');
+  const toonBezig = () => {
+    stuur.disabled = bezig; stuur.textContent = bezig ? '⏳ bezig…' : 'Vraag';
+    if (bezig) { log.append(wachtRij); log.scrollTop = log.scrollHeight; } else wachtRij.remove();
+  };
   const bericht = (m, nieuw = true) => {
     const el = m.rol === 'stap' ? h('.msg.step', '🔎 ' + m.tekst) : m.rol === 'fout' ? h('.msg.step.err', '⚠ ' + m.tekst)
       : h('.msg', { class: m.rol }, m.rol === 'a' ? rich(m.tekst) : m.tekst, h('span.dim', { style: { display: 'block', fontSize: 'max(10px,var(--klein))', marginTop: '4px' } }, tijd(m.ts)));
     if (nieuw) el.classList.add('in');
-    log.append(el); log.scrollTop = log.scrollHeight;
-    return el;
+    log.append(el);
+    if (bezig) log.append(wachtRij);
+    log.scrollTop = log.scrollHeight;
   };
   const tekenAlles = () => {
     log.replaceChildren();
     if (!GESPREK.length) log.append(h('.empty', 'Stel een vraag over je netwerk. De AI gebruikt de metingen, het verslag en de dreigingsinfo, en toont welke stappen ze zet.'));
     GESPREK.forEach(m => bericht(m, false));
+    toonBezig();
   };
+  scherm = { bericht, toonBezig, ctx, invoer };
 
   async function vraag(tekst) {
     const q = (tekst ?? invoer.value).trim();
@@ -45,41 +54,39 @@ export default async function chat(params, ctx) {
     invoer.value = '';
     if (GESPREK.length === 0) log.replaceChildren();
     const um = { rol: 'u', tekst: q, ts: Date.now() / 1000 };
-    GESPREK.push(um); bericht(um);
-    bezig = true; stuur.disabled = true; stuur.textContent = '⏳ bezig…';
-    const wacht1 = h('.msg.step.typend', 'Bezig met uitzoeken');
-    log.append(wacht1); log.scrollTop = log.scrollHeight;
+    const zeg = m => { GESPREK.push(m); scherm.bericht(m); };
+    bezig = true; zeg(um); toonBezig();
     try {
       const hist = GESPREK.filter(m => m.rol === 'u' || m.rol === 'a').slice(0, -1).slice(-6).map(m => ({ role: m.rol, text: m.rol === 'a' ? m.tekst.slice(0, 600) : m.tekst }));
       const { id } = await post('/api/chat', { question: q, history: hist });
-      let gezien = 0, p;
+      let gezien = 0, mis = 0, p;
       for (let i = 0; i < 400; i++) {
         await wacht(1500);
-        p = await get('/api/chat/' + id, { vers: true });
-        for (const s of (p.steps || []).slice(gezien)) { const sm = { rol: 'stap', tekst: String(s).slice(0, 160) }; GESPREK.push(sm); log.insertBefore(bericht(sm), wacht1); }
+        try { p = await get('/api/chat/' + id, { vers: true, timeout: 10000 }); mis = 0; } catch (e) {
+          if (e.status === 404 || ++mis > 20) throw e;          // de verbinding was even weg: het antwoord staat klaar op de server
+          continue;
+        }
+        for (const s of (p.steps || []).slice(gezien)) zeg({ rol: 'stap', tekst: String(s).slice(0, 160) });
         gezien = (p.steps || []).length;
-        log.append(wacht1); log.scrollTop = log.scrollHeight;
         if (p.done) break;
       }
-      wacht1.remove();
       const m = p?.error ? { rol: 'fout', tekst: 'Fout: ' + p.error } : { rol: 'a', tekst: p?.answer || '(geen antwoord)', ts: Date.now() / 1000 };
-      GESPREK.push(m); bericht(m);
+      zeg(m);
       if (/^\s*alias\s*[:,]/i.test(q) && !p?.error) toast('Alias verwerkt — zie 🏷️ Aliassen', 'ok');
     } catch (e) {
-      wacht1.remove();
       const m = { rol: 'fout', tekst: e.status === 429 ? 'Te veel vragen na elkaar (hooguit 6 per minuut). Wacht even en probeer opnieuw.' : 'Fout: ' + e.message };
-      GESPREK.push(m); bericht(m);
+      zeg(m);
     }
-    bezig = false; stuur.disabled = false; stuur.textContent = 'Vraag';
-    if (ctx.actueel()) invoer.focus();
+    bezig = false; scherm.toonBezig();
+    if (scherm.ctx.actueel()) scherm.invoer.focus();
   }
 
   // toestellen voorstellen terwijl je typt (zoals de vraagbalk van het verslag)
-  const verbergSugg = () => { sugg.hidden = true; suggI = -1; invoer.setAttribute('aria-expanded', 'false'); };
+  const verbergSugg = () => { sugg.hidden = true; suggI = -1; };
   const tekenSugg = () => {
     sugg.replaceChildren(...suggLijst.map((s, i) => h('li', { role: 'option', class: i === suggI ? 'on' : '', 'aria-selected': String(i === suggI), onmousedown: e => { e.preventDefault(); kies(s); } },
       h('b', s.naam || '(geen naam)'), ' · ' + s.ip, h('small', '🕒 tijdlijn · ' + (s.vendor || s.mac || '')))));
-    sugg.hidden = !suggLijst.length; invoer.setAttribute('aria-expanded', String(!!suggLijst.length));
+    sugg.hidden = !suggLijst.length;
   };
   const kies = s => { invoer.value = ''; verbergSugg(); location.hash = '#toestel/' + s.ip; };
   invoer.addEventListener('input', () => {
@@ -94,10 +101,13 @@ export default async function chat(params, ctx) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!sugg.hidden && suggI >= 0) kies(suggLijst[suggI]); else vraag(); }
   });
   invoer.addEventListener('blur', () => setTimeout(verbergSugg, 150));
-  invoer.setAttribute('aria-autocomplete', 'list'); invoer.setAttribute('aria-expanded', 'false');
+  invoer.setAttribute('aria-autocomplete', 'list');
 
   tekenAlles();
-  if (params[0]) vraag(decodeURIComponent(params.join('/')));
+  if (params[0]) {
+    history.replaceState(history.state, '', '#chat');          // één keer vragen, niet opnieuw bij elke hertekening van het paneel
+    vraag(params.join('/'));
+  }
   requestAnimationFrame(() => invoer.focus({ preventScroll: true }));
   return h('div',
     hd('Chat', 'Vraag het aan je netwerk. De AI zoekt het uit met de metingen en toont elke stap. Een IP, MAC of toestelnaam opent meteen de tijdlijn van dat toestel.'),

@@ -61,6 +61,17 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
 - Two processes that start at the same time after an update no longer stop with "duplicate column name".
 - Push notifications no longer lock the database while they are being sent.
 - The live list no longer skips detections when more than 40 arrive in the same second.
+- The web service keeps answering everyone while one request waits for a slow firewall, push service or lookup.
+- The live drawer can be used again on phones and laptops: it has a close button, and a click beside it closes it.
+- More than six open tabs work: the nginx configuration uses HTTP/2. It also compresses the data and shows a short page while LabSentry
+  starts. An existing installation gets this by running `https_setup.sh` again.
+- The interface and the last data stay available while the service restarts or updates.
+- A tab that was open during an update loads the new version by itself; screens could no longer be opened there.
+- An answer that stalls halfway ends in a message instead of a screen that keeps loading. A damaged link opens a screen.
+- Chat: the answer still arrives after a short interruption or after a visit to another screen, and a link with a question asks it once.
+- Settings and lists fit on a phone, charts and lists are clearer for a screen reader, and the page title comes back after an emergency
+  alert.
+- A request with an unusable body gets a clear refusal instead of a crash report.
 
 ## [1.10.0]
 

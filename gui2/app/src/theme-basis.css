@@ -156,7 +156,7 @@ main{grid-row:3;grid-column:2;min-width:0;min-height:0;overflow:auto;padding:16p
 .rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}@keyframes rip{to{transform:scale(4);opacity:0}}
 .inp{width:100%;padding:9px 12px;border-radius:9px;border:1px solid var(--line-h);background:var(--s3);color:var(--inp-tekst);font:inherit;font-size:13px;outline:none}
 .inp:focus{border-color:var(--acc)}
-select.inp{appearance:none}
+select.inp{appearance:none;max-width:100%}
 textarea.inp{resize:vertical;min-height:70px}
 label.chk{display:inline-flex;gap:6px;align-items:center;color:var(--muted);font-size:12px;cursor:pointer}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:0 0 12px;padding-bottom:8px}
@@ -183,7 +183,7 @@ label.chk{display:inline-flex;gap:6px;align-items:center;color:var(--muted);font
 .ih{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px}
 .ih b{color:var(--text-h);font-weight:600}
 .sev{font-size:max(10.5px,var(--klein));text-transform:uppercase;letter-spacing:.08em;color:var(--muted);flex:none}.hoog .sev,.sev.hoog{color:var(--err)}.midden .sev,.sev.midden{color:var(--mid)}.sev.info{color:var(--info)}
-.tag{font-size:max(10.5px,var(--klein));padding:1px 7px;border-radius:99px;border:1px solid var(--line-h);color:var(--muted);white-space:nowrap}
+.tag{font-size:max(10.5px,var(--klein));padding:1px 7px;border-radius:99px;border:1px solid var(--line-h);color:var(--muted);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .tag.warn{color:var(--err);border-color:rgba(var(--err-rgb),.7)}.tag.ok{color:var(--ok);border-color:rgba(var(--ok-rgb),.6)}.tag.mid{color:var(--mid);border-color:rgba(var(--mid-rgb),.6)}.tag.ai{color:var(--ai);border-color:rgba(182,156,240,.5)}.tag.acc{color:var(--acc);border-color:rgba(var(--acc-rgb),.5)}
 .badge{display:inline-flex;align-items:center;gap:5px;font-size:max(10.5px,var(--klein));padding:1px 7px;border-radius:99px;border:1px solid var(--line-h);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 .badge i{display:inline-block;width:26px;height:4px;border-radius:2px;background:var(--s2);position:relative;overflow:hidden}

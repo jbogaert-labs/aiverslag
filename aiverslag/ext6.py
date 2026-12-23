@@ -938,7 +938,8 @@ def install(mod):
 
 
 def routes(app, guard):
-    from fastapi import Request, HTTPException
+    from fastapi import Depends, Request, HTTPException
+    from kern.web import json_body
     m = sys.modules.get("app") or sys.modules.get("__main__")
     try: m.SOORT["cs_ban"] = f"IP bannen via CrowdSec ({CS_BAN_DUR})"
     except Exception: pass
@@ -952,11 +953,8 @@ def routes(app, guard):
         except Exception: return []
 
     @app.post("/api/aliassen")
-    async def alias_post(r: Request):
+    def alias_post(r: Request, b: dict = Depends(json_body)):
         guard(r)
-        try: b = await r.json()
-        except Exception: raise HTTPException(400, "Ongeldige JSON")
-        if not isinstance(b, dict): raise HTTPException(400, "Ongeldige JSON")
         try:
             a = validate(b)
             i = int(b["id"]) if str(b.get("id") or "").isdigit() else None

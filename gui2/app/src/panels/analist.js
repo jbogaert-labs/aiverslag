@@ -102,7 +102,7 @@ export default async function analist(params, ctx) {
         ['Bewijsverzameling', 'Alleen-lezen gereedschap; nieuwe waarnemingen worden via vaste regels bewijs (nooit AI-tekst).'], ['Bewijsmodel', 'Herberekent ernst, vertrouwen, graad en prioriteit.'],
         ['Oordeel', 'Komt van het bewijsmodel — niet van de AI.'], ['Verhaal', 'Elke bewering met bron, tijdstip en bewijs-id; anders ONBEWEZEN.'], ['Playbook', 'Acties met de exacte API-oproep; jij beslist.']]
         .map(([a, u]) => h('li', h('div', h('b.hl', a), h('br'), h('span.muted', u))))), { cls: 's7' }),
-      card('laatste runs', (O.runs || []).length ? h('ul.lst', O.runs.slice(0, 8).map(r => h('li.click', { tabindex: 0, onclick: () => { params[1] = r.id; ververs('runs'); } },
+      card('laatste runs', (O.runs || []).length ? h('ul.lst', O.runs.slice(0, 8).map(r => h('li.click', { tabindex: 0, role: 'button', onclick: () => { params[1] = r.id; ververs('runs'); }, onkeydown: e => { if (e.key === 'Enter') { params[1] = r.id; ververs('runs'); } } },
         dot(r.status === 'klaar' ? 'ok' : r.status === 'fout' ? 'err' : 'mid'), h('.g', h('b', (r.incident || r.onderwerp) + ' · ' + (r.playbook || '')),
           h('span', `${dagTijd(r.ts)} · ${(RUNST[r.status] || [r.status])[0]}${r.verhaal ? ` · ${r.verhaal.bewezen ?? 0} bewezen / ${r.verhaal.onbewezen ?? 0} onbewezen` : ''}`))))) : empty('Nog geen runs.'), { cls: 's5' }));
   }

@@ -303,7 +303,8 @@ def install(mod):
 
 # ---------- web ----------
 def routes(app, guard):
-    from fastapi import Request
+    from fastapi import Depends, Request
+    from kern.web import json_body
     from fastapi.responses import Response
     import collect
     install(collect)
@@ -324,8 +325,8 @@ def routes(app, guard):
         finally: c.close()
 
     @app.post("/api/vlan")
-    async def save(rq: Request):
-        guard(rq); j = await rq.json(); c = ensure(collect.db())
+    def save(rq: Request, j: dict = Depends(json_body)):
+        guard(rq); c = ensure(collect.db())
         try:
             known = {n["id"]: n for n in nets()}
             for n in j.get("nets") or []:

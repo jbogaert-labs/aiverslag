@@ -28,7 +28,7 @@ export default async function kennis(params, ctx) {
       h('div', { style: { flex: 1, minWidth: '150px' } }, wIn), h('div', { style: { flex: 1, minWidth: '150px' } }, lIn), h('button.btn.sm', { type: 'submit' }, 'Toevoegen'));
     const nieuw = { titel: h('input.inp', { type: 'text', required: true, placeholder: 'titel, bv. "Eigen backup-server naar Hetzner"' }), patroon: h('input.inp', { type: 'text', required: true, placeholder: 'patroon (reguliere expressie), bv. 5\\.9\\.12\\.\\d+|backup\\.example' }),
       uitleg: h('textarea.inp', { required: true, placeholder: 'uitleg voor de AI: wat is dit, en waarom is het (on)gevaarlijk?' }), actie: h('input.inp', { type: 'text', placeholder: 'actie (optioneel): wat moet je doen als het voorkomt?' }),
-      ernst: h('select.inp', h('option', { value: '' }, 'ernst: geen grens'), ['laag', 'midden', 'hoog'].map(v => h('option', { value: v }, 'hooguit ' + v))) };
+      ernst: h('select.inp', { 'aria-label': 'Hoogste ernst' }, h('option', { value: '' }, 'ernst: geen grens'), ['laag', 'midden', 'hoog'].map(v => h('option', { value: v }, 'hooguit ' + v))) };
     const regelForm = h('form', { onsubmit: async e => { e.preventDefault();
       if (await doe('/api/inzicht/kennis/regel', { titel: nieuw.titel.value.trim(), patroon: nieuw.patroon.value.trim(), uitleg: nieuw.uitleg.value.trim(), actie: nieuw.actie.value.trim(), ernst_max: nieuw.ernst.value }, 'Regel bewaard')) Object.values(nieuw).forEach(x => { x.value = ''; });
     } }, nieuw.titel, h('div', { style: { margin: '6px 0' } }, nieuw.patroon), nieuw.uitleg, h('div', { style: { margin: '6px 0' } }, nieuw.actie), h('.row', h('div', { style: { minWidth: '180px' } }, nieuw.ernst), h('button.btn.sm', { type: 'submit' }, 'Regel bewaren')));
