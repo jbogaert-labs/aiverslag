@@ -81,7 +81,7 @@ def onderhoud_leeftijd(c):
 
 def _onderhoud_achter(c):
     """Al meer dan 36 uur geen onderhoud, dus de nachtelijke stap aan het einde haalt het niet (een ronde die altijd over de deadline
-    gaat)? Dan loopt het nu eerst, vóór de deadline kan toeslaan; mislukt het, dan pas na een uur opnieuw."""
+    gaat)? Dan loopt het nu vooraan, vóór de metingen; mislukt het, dan pas na een uur opnieuw."""
     return (onderhoud_leeftijd(c) or 0) > 36 * 3600 and _aan_de_beurt(c, "onderhoud_poging", 3600)
 
 
@@ -176,17 +176,17 @@ def _afgebroken(log, T0):
 
 def _draai(args, log, T0):
     with kern.verbindingen() as (c, c1):
-        if _onderhoud_achter(c):
-            _gedaan(c, "onderhoud_poging")
-            _stap(log, "onderhoud", onderhoud, c)
-            if gelukt(log, "onderhoud"):
-                _gedaan(c, "onderhoud")
         client = opnmod.maak() if kern.aan("INZ_STROOM", True) else None
         t = _stap(log, "topologie", topomod.laad, c, c1, client) or topomod.Topo({})
         if args.geo or args.alles or _aan_de_beurt(c, "geo", 6 * 3600):
             _stap(log, "geo", geo.bijwerken, force=args.geo)
             if gelukt(log, "geo"):
                 _gedaan(c, "geo")
+        if _onderhoud_achter(c):
+            _gedaan(c, "onderhoud_poging")
+            _stap(log, "onderhoud", onderhoud, c)
+            if gelukt(log, "onderhoud"):
+                _gedaan(c, "onderhoud")
         vorige = c.execute("SELECT MAX(ts) FROM steekproef").fetchone()[0] or 0
         te_vroeg = not args.alles and kern.nu() - vorige < (stroom.interval_min() - 1) * 60
         if client is not None and not args.zonder_meting and te_vroeg:

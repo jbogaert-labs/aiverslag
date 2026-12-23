@@ -50,7 +50,7 @@ def test_blocked_sources_are_found_by_hour(inz):
 
 # --------------------------------------------------------------------------- nightly maintenance
 def _ronde(monkeypatch, c, onderhoud):
-    """One round of the 10-minute task in which every step exists but does nothing, and the deadline has passed after the first step."""
+    """One round of the 10-minute task in which every step exists but does nothing, and the deadline has passed once the findings are read."""
     niets = types.SimpleNamespace(stappen_bronnen=lambda *a: None, stappen_analyse=lambda *a: None, stappen_voor=lambda *a: None,
                                   stappen_na=lambda *a: None)
     volgorde = []
@@ -60,7 +60,7 @@ def _ronde(monkeypatch, c, onderhoud):
     monkeypatch.setattr(taak, "onderhoud", lambda c: (volgorde.append("onderhoud"), onderhoud())[1])
 
     def stap(log, naam, fn, *a, **k):
-        if naam not in taak.ESSENTIEEL and len(log) > 0:
+        if naam not in taak.ESSENTIEEL and "bevindingen" in log:
             log[naam] = {"ok": True, "overgeslagen": "deadline"}
             taak._D["overgeslagen"] = True
             return None
