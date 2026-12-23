@@ -24,10 +24,10 @@ from kern import taal as servertaal  # noqa: E402
 
 servertaal._catalogus_pad = lambda: CAT            # de bron, niet de laatst gebouwde versie
 WOORD = re.compile(r"[^\W\d_]{3,}")
-# geen schermtekst: selectors, CSS, paden, API-verzoeken, MIME-types, SVG
-CODE = re.compile(r"^(/|\.|#|--|POST |GET |PUT |DELETE |https?:|application/|echo |\w+=|\w+[.#][\w.#-]+$|[MLmlz][\d ,.-]+)|var\(--|^\w+[\w-]*\[|px\b.*;|^[\w-]+:\s?[\w#(){}.%-]+;?$|=>|</?\w+")
-# waar een los woord tekst is: h('span', {…}, 'woord'), title: 'woord', knop('woord', …)
-TEKSTPLEK = re.compile(r"(?:\b(?:title|placeholder|label|tekst|kop|naam|titel|sub|uitleg|leeg|hint|'aria-label')\s*:\s*|\b(?:tag|kpi|knop|card|toast|badge|pil)\([^()'\"`]*)$")
+# geen schermtekst: selectors, CSS, paden, API-verzoeken, MIME-types, SVG ('modus: {0}' lijkt op CSS maar kan een label met een waarde zijn)
+CODE = re.compile(r"^(/|\.|#|--|POST |GET |PUT |DELETE |https?:|application/|echo |\w+=|\w+[.#][\w.#-]+$|[MLmlz][\d ,.-]+)|var\(--|^\w+[\w-]*\[|px\b.*;|^[\w-]+:(?! \{\d+\}$)\s?[\w#(){}.%-]+;?$|=>|</?\w+")
+# waar een los woord tekst is: h('span', {…}, 'woord'), h('span', h('i'), 'woord'), title: 'woord', { k: 'x', l: 'woord' }, knop('woord', …)
+TEKSTPLEK = re.compile(r"(?:\b(?:title|placeholder|label|tekst|kop|naam|titel|sub|uitleg|leeg|hint|l|'aria-label')\s*:\s*|\b(?:tag|kpi|knop|card|toast|badge|pil)\([^()'\"`]*|\bh\('[^\n]*\),\s*)$")
 
 
 VOOR_REGEX = set("(,=:[!&|?{};+") | {"return", "=>", "&&", "||", "??"}
@@ -187,7 +187,7 @@ def teksten(alles=False):
             s = re.sub("\0", lambda _: "{%d}" % next(n), s).strip()
             if not WOORD.search(s) or CODE.search(s):
                 continue
-            if re.fullmatch(r"[\w.:{}/-]+", s) and not re.match(r"[A-Z][a-zà-ÿ]", s) and not alles and not TEKSTPLEK.search(code[max(0, plaats - 80):plaats]):
+            if re.fullmatch(r"[\w.:{}/-]+", s) and not re.match(r"[A-Z][a-zà-ÿ]|[A-Z]\w*-[a-z]{3}", s) and not alles and not TEKSTPLEK.search(code[max(0, plaats - 80):plaats]):
                 continue
             if re.search(r"\bzoek:\s*$", code[max(0, plaats - 20):plaats]):       # zoekwoorden van het palet: niet op het scherm
                 continue

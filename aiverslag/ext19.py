@@ -271,7 +271,7 @@ def t_lastrun():
     import collect
     c = collect.db()
     try:
-        last = float(collect.getmeta(c, "last_ok") or 0); gat = collect.getmeta(c, "log_gat")
+        last = float(collect.getmeta(c, "last_ok") or 0); gat = [collect.getmeta(c, k) for k in ("log_gat", "log_vol")]
         try:
             from kern import run as krun; running = krun.bezig(collect.getmeta(c, "running"))    # ext40: tijdstip met verval
         except ImportError: running = collect.getmeta(c, "running") == "1"
@@ -286,12 +286,13 @@ def t_lastrun():
     txt = f"laatste geslaagde analyse {ago(last)}" + (f", duurde {dur / 60:.1f} min" if dur else "") + (" · er loopt nu een analyse" if running else "")
     from kern import runtijd                                  # ext50: waarschuwen boven het plafond (RUN_MAX_MIN), niet 1,5x het doel
     if dur and dur > (runtijd.max_s() or runtijd.doel_s() * 1.5) + 60 and st == OK: st = WARN; txt += " (langer dan het plafond RUN_MAX_MIN)"
-    try: gat = json.loads(gat or "{}")
-    except ValueError: gat = {}
     gemist = ""
-    if time.time() - (gat.get("ts") or 0) < 86400:
-        st = WARN if st == OK else st
-        gemist = f". Na een stilstand is {max(1, round((gat['tot'] - gat['van']) / 3600))} uur firewall-log niet beoordeeld (RUN_INHAAL_U)."
+    for g, instelling in zip(gat, ("RUN_INHAAL_U", "LOG_LIMIT")):
+        try: g = json.loads(g or "{}")
+        except ValueError: g = {}
+        if time.time() - (g.get("ts") or 0) < 86400:
+            st = WARN if st == OK else st
+            gemist += (" " if gemist else ". ") + f"Na een stilstand is {max(1, round((g['tot'] - g['van']) / 3600))} uur firewall-log niet beoordeeld ({instelling})."
     slow = tij.get("traagst") or []
     if slow: txt += ". Traagst: " + ", ".join(f"{k} {v}s" for k, v in slow)
     txt += gemist

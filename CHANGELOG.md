@@ -6,10 +6,25 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
 ## [Unreleased]
 
 ### Changed
+- The thresholds for a port scan, blocked devices and internal scans count per 3 hours, also when the first analysis after a standstill
+  catches up on more. One blocked packet per hour for a day is no longer a port scan.
 - The backup now contains every `aiverslag-*` systemd unit with your own changes to it, which units are enabled, and a `WERK_DB` that is
   stored outside the data folder. `herstel.sh` uses the configured `AIV_DATA`, `DB` and `WERK_DB`.
 
 ### Fixed
+- "Marked as normal" for a device or a kind of alert also rejected findings of the AI hunt about other devices: 192.0.2.1 reached
+  192.0.2.10 there too.
+- When the AI judgement failed while a virus was found, another threat of the same run stayed silent for 7 days without being reported.
+- Several emergency pushes that reached no device are all sent again; the newest used to replace the others. The warning that LabSentry
+  no longer runs is tried again too.
+- `BACKUP_KOPIE` may be a folder directly under the root, such as `/backup`. For a system folder the installer and the self-test say
+  that another folder is needed.
+- Two backups at the same time (the nightly one and "Create now") wait for each other instead of breaking each other off.
+- A monitored device that is on but rarely talks through the firewall is no longer reported as offline: it gets a ping first.
+- VLAN policy: a floating rule without "quick" no longer hides the pass rule below it.
+- A failed GeoIP or ASN download no longer counts as done; it shows as a failed step and is tried again after an hour.
+- When a run catches up after a standstill and the firewall log is longer than `LOG_LIMIT`, the self-test says how many hours are missing.
+- Labels that stayed Dutch in the English interface, and the language check that did not see them.
 - **Restoring a backup could damage a database or silently bring back the old data.** `herstel.sh` left the alert watcher running and the
   old `-wal` files in place. It now checks the databases in the backup first, stops everything that uses them, refuses to continue while
   another process has one open, and checks them again afterwards. If something fails, the previous databases are put back.

@@ -1621,17 +1621,31 @@ def _groep_bestaat(g):
 SCHRIJF_CONF = "aiverslag-schrijfpaden.conf"
 
 
+_SYSTEEMMAP = {"", "etc", "usr", "boot", "root", "bin", "sbin", "lib", "lib32", "lib64", "libx32", "proc", "sys", "dev"}
+_NIET_HEEL = {"home", "opt", "run", "tmp", "var"}                    # een map erin mag wel, de hele map niet
+
+
+def kopie_geweigerd(kopie):
+    """Waarom de diensten BACKUP_KOPIE niet beschrijfbaar krijgen, of '' als het mag. Een map direct onder / (/backup, /mnt) mag."""
+    try:
+        p = os.path.normpath(_eenheid()._rw_pad(kopie))
+    except ValueError:
+        return f"BACKUP_KOPIE={kopie}: geen absoluut pad"
+    delen = p.lstrip("/").split("/")
+    if delen[0] in _SYSTEEMMAP or (len(delen) == 1 and delen[0] in _NIET_HEEL):
+        return f"BACKUP_KOPIE={kopie}: een map van het systeem, kies een andere map"
+    return ""
+
+
 def schrijfpaden(sysd="/etc/systemd/system", env="/etc/aiverslag.env"):
     """De map van BACKUP_KOPIE beschrijfbaar in de sandbox van de webdienst (Nu maken) en de analyse (nachtelijke back-up). Een eigen
     drop-in: hij volgt bij elke update de instellingen. Zonder kopiemap of zonder ProtectSystem is hij niet nodig en gaat hij weg."""
     kopie = env_lezen(env).get("BACKUP_KOPIE") or ""
     if kopie:
-        try:
-            kopie = os.path.normpath(_eenheid()._rw_pad(kopie))
-            if kopie.count("/") < 2 or kopie.split("/")[1] in ("etc", "usr", "boot", "root", "bin", "sbin", "lib", "proc", "sys", "dev"):
-                raise ValueError(f"BACKUP_KOPIE={kopie}: geen map die de dienst mag krijgen")
-        except ValueError as ex:
-            return _uit({"ok": True, "overgeslagen": str(ex)[:200]})
+        nee = kopie_geweigerd(kopie)
+        if nee:
+            return _uit({"ok": True, "overgeslagen": nee[:200]})
+        kopie = os.path.normpath(_eenheid()._rw_pad(kopie))
     uit = []
     for unit in ("aiverslag-web.service", "aiverslag-run.service"):
         d = os.path.join(sysd, unit + ".d")
