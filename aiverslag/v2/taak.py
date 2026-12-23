@@ -92,7 +92,9 @@ def onderhoud(c):
     for tabel, (kol, dagen, soort) in BEWAAR.items():
         grens = kern.dag_plus(kern.dag(ts), -dagen) if soort == "dag" else ts - dagen * 86400
         weg[tabel] = c.execute(f"DELETE FROM {tabel} WHERE {kol} < ?", (grens,)).rowcount
-    weg["paar"] = c.execute("DELETE FROM paar WHERE status='geleerd' AND laatst < ?", (ts - 90 * 86400,)).rowcount
+    weg["paar"] = c.execute("DELETE FROM paar WHERE status!='ok' AND laatst < ?", (ts - 90 * 86400,)).rowcount      # 'ok' koos je zelf
+    if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bewijs_extra'").fetchone():
+        weg["bewijs_extra"] = c.execute("DELETE FROM bewijs_extra WHERE geldig_tot < ?", (ts - 30 * 86400,)).rowcount     # vervallen
     c.commit()
     # back-up
     bdir = os.path.join(kern.DATA, "backup")

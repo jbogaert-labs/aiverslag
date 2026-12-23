@@ -74,11 +74,15 @@ def t_onderhoud():
         s = taak.onderhoud_leeftijd(c)
     finally:
         c.close()
+    from kern import db as kdb
+    if kdb.NIEUWER:
+        return "let op", "databank gemaakt door een nieuwere versie van LabSentry: " + ", ".join(kdb.NIEUWER), \
+               "Dat kan na het terugdraaien van een update. Werkt er iets niet, installeer dan de nieuwere versie opnieuw."
     if s is None:
         return "nog niet gebeurd", "nog geen metingen", ""
     if s > 2 * 86400:
         return "let op", f"nachtelijk onderhoud van inzicht.db al {s / 86400:.0f} dagen niet gelukt: oude gegevens worden niet opgeruimd", \
-               "Kijk in de log: journalctl -u aiverslag-inzicht.service --since -26h | grep onderhoud"
+               "Kijk in de log: journalctl -u aiverslag-inzicht.service --since -26h"
     return "ok", f"laatste nachtelijk onderhoud {s / 3600:.0f} uur geleden", ""
 
 

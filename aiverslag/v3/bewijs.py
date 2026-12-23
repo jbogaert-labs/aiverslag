@@ -435,7 +435,7 @@ class Bron:
             except Exception:
                 pass
             try:
-                for r in c1.execute("SELECT ip, ts, data FROM cti"):
+                for r in c1.execute("SELECT ip, ts, data FROM cti WHERE ts>=?", (kern.nu() - 90 * 86400,)):
                     try:
                         self.cti[r["ip"]] = json.loads(r["data"] or "{}") or {}
                     except Exception:

@@ -4,6 +4,8 @@
 import os, re, sys, json, math, time, fcntl, sqlite3, ipaddress, contextlib
 from collections import Counter
 
+from kern.db import migreer as _migreer
+
 APPVERSIE = "67.0"                     # ext42–ext44: export/bijsturing, AI-analist, inspecteur · ext45 switch/AP · ext46 Android · ext47 afronding · ext48 toegang van buitenaf, AI-pijplijn · ext49 onderhoud en bewaking · ext50 verdieping · ext51 lessen uit de export · ext52 naspeeltests en consolidatie · ext53 bewaking (WhatsUp Gold fase 1) · ext54 prestaties (fase 2) · ext55 ontdekking, rollen en kaart (fase 3), AI-wachter · ext56 configuratiebeheer (fase 4) · ext57 IP-analyse (aanmeldingen en verbindingen) · ext58 minder vals alarm (beheertoestellen, HA-VIP's, verhaalcontrole) · ext59 meldingsbeleid en passieve monitors · ext60 derde nazicht (claims, CDN-lijsten, kortere AI-stappen, schijfwachter) · ext61 toegang na Authentik, vlotte herstart · ext62 rustige meldingen (meldfilter) · ext63 minder troep (tegelijk plat, al lang plat, geleerde ruis) · ext64 klaar voor publiek (Over & updates, EN/NL) · ext66 🔄 Updates en 🐞 Crashrapporten · ext67 schakelaar V1/V2
 SCHEMAVERSIE = 5
 
@@ -277,10 +279,7 @@ def db():
     c.execute("PRAGMA busy_timeout=20000")
     if DB not in _SCHEMA_OK:
         c.execute("PRAGMA journal_mode=WAL")
-        if c.execute("PRAGMA user_version").fetchone()[0] < SCHEMAVERSIE:
-            c.executescript(SCHEMA)
-            c.execute(f"PRAGMA user_version={SCHEMAVERSIE}")
-            c.commit()
+        _migreer(c, "inzicht.db", SCHEMAVERSIE, SCHEMA)
         _SCHEMA_OK.add(DB)
     c.execute("PRAGMA synchronous=NORMAL")
     return c
