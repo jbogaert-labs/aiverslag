@@ -5,6 +5,7 @@ Run from the repository root:  python -m pytest tests -q
 import contextlib
 import importlib
 import os
+import sqlite3
 import subprocess
 import sys
 import tarfile
@@ -77,6 +78,7 @@ def bk(tmp_path, monkeypatch):
     for d in (app, data, uit):
         d.mkdir()
     (app / "app.py").write_text("x")
+    sqlite3.connect(data / "verslag2.db").close()
     monkeypatch.setattr(ext31, "APP", str(app))
     monkeypatch.setattr(ext31, "DATA", str(data))
     monkeypatch.setattr(ext31, "DB", str(data / "verslag2.db"))

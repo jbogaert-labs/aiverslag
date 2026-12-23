@@ -9,6 +9,7 @@
 #         onderaan app.py (na ext30):     import ext31; ext31.routes(app, guard)
 import os, sys, json, time, glob, fcntl, shutil, errno, sqlite3, tarfile, tempfile, contextlib, subprocess, threading
 from kern import getal_uit
+from urllib.parse import quote
 
 E = os.environ.get
 C = None
@@ -21,10 +22,9 @@ SCP = E("BACKUP_SCP", "")
 DB = E("DB", "/opt/aiverslag/verslag2.db")
 APP = E("AIV_DIR", "/opt/aiverslag")
 DATA = E("AIV_DATA") or APP            # ext40: gegevens los van de code (dienstgebruiker 'aiverslag')
-EXTRA = ["/etc/aiverslag.env", "/etc/systemd/system/aiverslag-run.service", "/etc/systemd/system/aiverslag-run.timer",
-         "/etc/systemd/system/aiverslag-web.service", "/etc/systemd/system/ollama.service.d", "/etc/nginx/sites-available/aiverslag", "/etc/ssl/aiverslag",
-         # ext44 (V5): de werker
-         "/etc/systemd/system/aiverslag-werker.service", "/etc/systemd/system/aiverslag-werker.timer", "/etc/systemd/system/aiverslag-werker-nu.path"]
+# alle eigen eenheden met hun aanpassingen (.d), en in *.wants welke er aan staan (de trap-socket zet de installer niet terug)
+EENHEDEN = ("/etc/systemd/system/aiverslag-*", "/etc/systemd/system/*.wants/aiverslag-*")
+EXTRA = ["/etc/aiverslag.env", "/etc/systemd/system/ollama.service.d", "/etc/nginx/sites-available/aiverslag", "/etc/ssl/aiverslag"]
 _LOCK = threading.Lock()
 
 # 1.8.6 (AV-11): het script staat als bestand bij de code (van root); elke back-up krijgt een kopie voor een lege machine
@@ -36,6 +36,42 @@ def _pakketten():
     from importlib import metadata
     return "".join(f"{n}=={v}\n" for n, v in sorted({(d.metadata["Name"], d.version) for d in metadata.distributions()
                                                        if d.metadata["Name"] and d.metadata["Name"].lower() not in ("pip", "setuptools", "wheel")}))
+
+
+class KopieFout(RuntimeError):
+    def __repr__(self): return str(self)             # de zelftest en het scherm tonen repr() van de fout
+
+
+def _db_kopie(bron, doel, pogingen=3):
+    """Een consistente kopie van een databank, ook terwijl andere processen schrijven. Nooit het levende bestand zelf: zonder zijn -wal
+    kan dat verouderd of beschadigd zijn. Lukt het na enkele pogingen niet, dan een fout met de naam van de databank."""
+    for n in range(pogingen):
+        if n: time.sleep(2 * n)
+        try:
+            s = sqlite3.connect(f"file:{quote(bron)}?mode=ro", uri=True, timeout=60)
+            try:
+                d = sqlite3.connect(doel)
+                try:
+                    with d: s.backup(d)
+                finally: d.close()
+            finally: s.close()
+            return
+        except sqlite3.Error as ex:
+            fout = ex
+            if os.path.exists(doel): os.remove(doel)
+            if not os.path.isfile(bron) or not isinstance(ex, sqlite3.OperationalError): break      # opnieuw proberen helpt niet
+    raise KopieFout(f"databank {os.path.basename(bron)} niet gekopieerd: {fout}") from fout
+
+
+def _eigen_db(p):
+    """Een van de databanken van LabSentry zelf? Zonder die is een back-up niet volledig."""
+    p = os.path.abspath(p)
+    return p in [os.path.join(os.path.abspath(DATA), n) for n in ("inzicht.db", "intel.db", "werk.db")] + [_werkdb()]
+
+
+def _werkdb():
+    from kern import werkdb
+    return os.path.abspath(werkdb.pad())
 
 
 def lijst():
@@ -69,9 +105,7 @@ def maak():
         tmp = tempfile.mkdtemp(prefix=".bezig-", dir=DIR)              # niet in /tmp: dat is vaak werkgeheugen (tmpfs)
         try:
             dbcopy = os.path.join(tmp, "verslag2.db")
-            src = sqlite3.connect(DB, timeout=60); dst = sqlite3.connect(dbcopy)
-            with dst: src.backup(dst)
-            src.close(); dst.close()
+            _db_kopie(DB, dbcopy)
             shutil.copyfile(HERSTEL_PAD, os.path.join(tmp, "herstel.sh"))
             with open(os.path.join(tmp, "pakketten.txt"), "w") as f: f.write(_pakketten())
             klaar = os.path.join(DIR, f"aiverslag-{stamp}.tar.gz"); arc = os.path.join(tmp, "archief.tar.gz")
@@ -91,22 +125,24 @@ def maak():
                                 continue
                             gezien.add(p)
                             if fn.endswith(".db"):                   # ext40: een consistente kopie i.p.v. het levende bestand
-                                try:
-                                    k = os.path.join(tmp, "db-" + str(len(gezien)) + ".db")
-                                    s_ = sqlite3.connect(f"file:{p}?mode=ro", uri=True, timeout=60); d_ = sqlite3.connect(k)
-                                    with d_: s_.backup(d_)
-                                    s_.close(); d_.close()
-                                    voeg(k, p.lstrip("/"))
+                                k = os.path.join(tmp, "db-" + str(len(gezien)) + ".db")
+                                try: _db_kopie(p, k)
+                                except KopieFout as ex:
+                                    if _eigen_db(p): raise       # de back-up is mislukt; de vorige blijft staan
+                                    overgeslagen.append(f"{p}: {ex}"[:200])
                                     continue
-                                except sqlite3.Error:
-                                    pass
+                                voeg(k, p.lstrip("/")); os.remove(k)
+                                continue
                             voeg(p)
+                w = _werkdb()                                # WERK_DB buiten de gegevensmap
+                if w not in map(os.path.abspath, gezien) and w != os.path.abspath(DB) and os.path.isfile(w):
+                    k = os.path.join(tmp, "werk.db"); _db_kopie(w, k); voeg(k, w.lstrip("/")); os.remove(k)
                 voeg(dbcopy, os.path.abspath(DB).lstrip("/")); voeg(os.path.join(tmp, "herstel.sh"), "herstel.sh"); voeg(os.path.join(tmp, "pakketten.txt"), "pakketten.txt")
-                for p in EXTRA:                               # ext40: bestand per bestand (een onleesbare sleutel stopt de rest niet)
+                for p in EXTRA + sorted(x for g in EENHEDEN for x in glob.glob(g)):     # ext40: bestand per bestand (een onleesbare sleutel stopt de rest niet)
                     if os.path.isdir(p):
                         for root, dirs, files in os.walk(p):
                             for fn in sorted(files): voeg(os.path.join(root, fn))
-                    elif os.path.exists(p): voeg(p)
+                    elif os.path.lexists(p): voeg(p)
             os.chmod(arc, 0o600)
             if PASS:
                 enc = arc + ".enc"

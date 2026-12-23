@@ -1,6 +1,6 @@
 {
- "build": "ad11d968bb42",
- "gebouwd": "2026-12-23 09:46",
+ "build": "c996fa5e89a8",
+ "gebouwd": "2026-12-23 10:51",
  "assets": [
   "c-2ILTEM4D.js",
   "c-2SDUIQVY.js",
@@ -82,11 +82,11 @@
   "klassiek-DWPJNZSS.js",
   "main-EFRHULPV.js",
   "main-SPLBC6KX.css",
-  "taal-en-8CD12108.json",
+  "taal-en-B433BA1B.json",
   "vooraf-THUHTMLL.js"
  ],
  "main": "main-EFRHULPV.js",
  "css": "main-SPLBC6KX.css",
  "klassiek": "klassiek-DWPJNZSS.js",
- "taal_en": "taal-en-8CD12108.json"
+ "taal_en": "taal-en-B433BA1B.json"
 }

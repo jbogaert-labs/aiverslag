@@ -8,6 +8,8 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
 ### Changed
 - The thresholds for a port scan, blocked devices and internal scans count per 3 hours, also when the first analysis after a standstill
   catches up on more. One blocked packet per hour for a day is no longer a port scan.
+- The backup now contains every `aiverslag-*` systemd unit with your own changes to it, which units are enabled, and a `WERK_DB` that is
+  stored outside the data folder. `herstel.sh` uses the configured `AIV_DATA`, `DB` and `WERK_DB`.
 
 ### Fixed
 - "Marked as normal" for a device or a kind of alert also rejected findings of the AI hunt about other devices: 192.0.2.1 reached
@@ -23,6 +25,14 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
 - A failed GeoIP or ASN download no longer counts as done; it shows as a failed step and is tried again after an hour.
 - When a run catches up after a standstill and the firewall log is longer than `LOG_LIMIT`, the self-test says how many hours are missing.
 - Labels that stayed Dutch in the English interface, and the language check that did not see them.
+- **Restoring a backup could damage a database or silently bring back the old data.** `herstel.sh` left the alert watcher running and the
+  old `-wal` files in place. It now checks the databases in the backup first, stops everything that uses them, refuses to continue while
+  another process has one open, and checks them again afterwards. If something fails, the previous databases are put back.
+- `herstel.sh` keeps all previous databases in `/opt/aiverslag/backups/voor-herstel-<time>/`, not only `verslag2.db`.
+- An update copies the databases to its backup folder first (of the last update only, and only with enough free disk space). Rolling back
+  no longer claims that everything is as before: it says that the databases keep their contents and where the copy is.
+- The weekly restore test reports databases that are missing from the backup. It said "ok" with three of the four missing.
+- A database that cannot be copied consistently now makes the backup fail with its name, instead of saving a possibly damaged copy.
 
 ## [1.10.0]
 
