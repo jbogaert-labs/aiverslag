@@ -313,3 +313,40 @@ def test_register_kent_de_gebruikers_van_kern_tls():
                     for k in re.findall(r"\b_?tlsv?\.(opn|pve|zbx|cs|mt)\(", f.read()):
                         wil[namen[k]].add(os.path.relpath(p, APP)[:-3].replace(os.sep, "."))
     assert {n: set(instellingen_code.LEZING[n][1]) for n in wil} == wil
+
+
+# --------------------------------------------------------------------------- the installer
+def _installer(tmp_path, server, antwoord, url=None, env=""):
+    """check_opn_certificate from docs/install.sh with the real kern.tls; the terminal and systemd are replaced."""
+    import subprocess
+    with open(os.path.join(ROOT, "docs", "install.sh"), encoding="utf-8") as f:
+        tekst = f.read().rsplit('main "$@"', 1)[0]
+    envf = tmp_path / "aiverslag.env"
+    envf.write_text("OPN_URL=x\n" + env)
+    py = tmp_path / "venv" / "bin" / "python"
+    py.parent.mkdir(parents=True)
+    py.write_text(f'#!/bin/sh\nPYTHONPATH="{APP}" exec "{sys.executable}" "$@"\n')
+    py.chmod(0o755)
+    script = tmp_path / "t.sh"
+    script.write_text(tekst.replace("ENVF=/etc/aiverslag.env", f"ENVF={envf}").replace("APP_DIR=/opt/aiverslag", f"APP_DIR={tmp_path}")
+                      + '\nas_root() { [ "$1" = systemctl ] && echo "RESTART" || "$@"; }\n'
+                      + f"has_tty() {{ {'false' if antwoord is None else 'true'}; }}\nask_yes() {{ {'true' if antwoord else 'false'}; }}\n"
+                      + f'check_opn_certificate "{url or server["url"]}"\n')
+    r = subprocess.run(["bash", str(script)], capture_output=True, text=True, env={**os.environ, "NO_PROXY": "*"})
+    assert r.returncode == 0, r.stderr
+    return envf.read_text(), r.stdout
+
+
+def test_installer_zet_de_vingerafdruk_na_bevestiging(tmp_path, server):
+    env, uit = _installer(tmp_path, server, True)
+    assert f"INZ_OPN_VERIFY={server['pin']}\n" in env and server["pin"][7:] in uit and "RESTART" in uit
+    assert server["gezien"] == []
+
+
+@pytest.mark.parametrize("antwoord, url, al", [(False, None, ""), (None, None, ""), (True, "https://127.0.0.1:9", ""),
+                                               (True, "http://192.0.2.1", ""), (True, None, "INZ_OPN_VERIFY=0\n")])
+def test_installer_wijzigt_niets_zonder_bevestiging(tmp_path, server, antwoord, url, al):
+    env, uit = _installer(tmp_path, server, antwoord, url, al)
+    assert env == "OPN_URL=x\n" + al and "RESTART" not in uit
+    if antwoord is None:
+        assert f"INZ_OPN_VERIFY={server['pin']}" in uit

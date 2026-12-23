@@ -5,6 +5,23 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Added
+- **Check the certificate of the firewall, also a self-signed one on an IP address.** `INZ_OPN_VERIFY` accepts the SHA-256 fingerprint
+  of the certificate (`sha256:…`). No API key is sent to another certificate. A new installation shows the fingerprint and asks to
+  confirm it; on an existing one nothing changes until you set it, and the self-test shows the line to add. `PVE_VERIFY`, `ZBX_VERIFY`,
+  `INZ_CS_VERIFY` and `INZ_MT_VERIFY` accept a fingerprint too.
+
+### Changed
+- All parts reach OPNsense through one client.
+- `INZ_CS_VERIFY` now applies to every connection with the CrowdSec LAPI. Not set, each part keeps doing what it did. It and
+  `INZ_MT_VERIFY` also accept a CA file, and `true`, `ja` or `aan` now turn verification on.
+- The self-test reports an `OPN_URL` with `http://` as an error, and also looks at CrowdSec and Maltrail.
+
+### Fixed
+- `True`, `JA` or `Aan` in a TLS setting was read as the path of a CA file.
+- With `REQUESTS_CA_BUNDLE` set, a connection without verification failed on a self-signed certificate.
+- The curl example of a fix uses the CA file from `INZ_OPN_VERIFY` instead of `-k`.
+
 ## [1.10.0]
 
 Your own look, and a round of fixes for detection, notifications and settings.

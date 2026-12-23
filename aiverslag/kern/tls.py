@@ -21,6 +21,7 @@ import re
 import shlex
 import socket
 import ssl
+import sys
 import threading
 import warnings
 from urllib.parse import urlsplit
@@ -212,15 +213,21 @@ def stand():
 
 
 def main(argv):
-    """python -m kern.tls [https://adres]: de vingerafdruk van de firewall (OPN_URL) en de regel voor /etc/aiverslag.env."""
+    """python -m kern.tls [--kort] [https://adres]: de vingerafdruk van de firewall (OPN_URL) en de regel voor /etc/aiverslag.env.
+    --kort: alleen de waarde voor INZ_OPN_VERIFY (1 of sha256:…), voor install.sh."""
+    kort = "--kort" in argv
+    argv = [a for a in argv if a != "--kort"]
     if not argv:
         from v2 import kern
         argv = [kern.E("OPN_URL") or ""]
     try:
         fp, vertrouwd = aangeboden(argv[0])
     except (OSError, ValueError) as ex:
-        print(f"No certificate read from {argv[0] or 'OPN_URL (not set)'}: {ex}")
+        print(f"No certificate read from {argv[0] or 'OPN_URL (not set)'}: {ex}", file=sys.stderr)
         return 1
+    if kort:
+        print("1" if vertrouwd else fp)
+        return 0
     print(f"{argv[0]}\n  {fp}")
     if vertrouwd:
         print("  Trusted by the CAs of this system. In /etc/aiverslag.env:\n\nINZ_OPN_VERIFY=1")
@@ -232,5 +239,4 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    import sys
     sys.exit(main(sys.argv[1:]))
