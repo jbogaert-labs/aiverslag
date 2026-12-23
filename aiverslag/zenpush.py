@@ -46,10 +46,15 @@ class _PinHandler(urllib.request.HTTPSHandler):
         super().__init__()
         self._klasse = type("PinVerbinding", (_PinVerbinding,), {"vast": vast})
     def https_open(self, req):
-        return self.do_open(self._klasse, req, context=ssl._create_unverified_context())
+        return self.do_open(self._klasse, req, context=_context())
 
 class _GeenOmleiding(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None      # het token gaat alleen naar het gecontroleerde adres
+
+def _context(ca=None):
+    ctx = ssl.create_default_context(cafile=ca) if ca else ssl._create_unverified_context()
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2          # nginx van LabSentry biedt niets ouder aan
+    return ctx
 
 def opener(c):
     """De verbinding met LabSentry volgens "ca" of "vingerafdruk"; zonder een van beide geen controle, zoals vroeger."""
@@ -58,8 +63,8 @@ def opener(c):
     if vast:
         if not re.fullmatch(r"[0-9A-F]{64}", _kaal(vast)): sys.exit(f'"vingerafdruk" in {CFG} is geen SHA-256 (64 hextekens)')
         return urllib.request.build_opener(_PinHandler(_kaal(vast)), _GeenOmleiding())
-    if ca: return urllib.request.build_opener(urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=ca)), _GeenOmleiding())
-    return urllib.request.build_opener(*([urllib.request.HTTPSHandler(context=ssl._create_unverified_context())] if https else []))
+    if ca: return urllib.request.build_opener(urllib.request.HTTPSHandler(context=_context(ca)), _GeenOmleiding())
+    return urllib.request.build_opener(*([urllib.request.HTTPSHandler(context=_context())] if https else []))
 
 def tip(c):
     """Na --test: hoe je de controle aanzet als dat nog niet gebeurd is."""
