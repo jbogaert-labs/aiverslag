@@ -172,7 +172,7 @@ export default async function meldbeleid(params, ctx) {
   const regels = (R, soort, pf) => table([{ k: 'naam', l: 'regel', wrap: true, vast: true, f: r => h('div', h('b', r.def.naam), ' ', tag(r.ingebouwd ? 'ingebouwd' : 'eigen'),
     r.def.uitleg ? h('.muted', r.def.uitleg) : null, r.modus === 'proef' && pf[r.id] ? h('.muted', `zou ${pf[r.id]} melding(en) gegeven hebben`) : null) },
   { k: 'ernst', l: 'ernst', v: r => E.indexOf(r.def.ernst), f: r => r.def.ernst }, { k: 'treffers_24u', l: '24 u', r: true }, { k: 'open', l: 'open', r: true },
-  { k: 'modus', l: 'modus', vast: true, f: r => sel('modus: ' + r.def.naam, ['proef', 'aan', 'uit'], r.modus,
+  { k: 'modus', l: 'modus', vast: true, f: r => sel('modus van de regel: ' + r.def.naam, ['proef', 'aan', 'uit'], r.modus,
     v => zend('/regel', { id: r.id, soort, def: r.ingebouwd ? { modus: v } : Object.assign({}, r.def, { modus: v }) }, 'passief')) },
   { k: 'x', l: '', vast: true, f: r => !r.ingebouwd || r.aangepast ? btn('mini.x', r.ingebouwd ? '↺ standaard' : '✕ Wis', () => r.ingebouwd ? zend('/regel/wis', { id: r.id }, 'passief') : wis('regel', { id: r.id, naam: r.def.naam }, 'passief')) : null }],
   R, { sort: 'treffers_24u', label: 'regels ' + soort });

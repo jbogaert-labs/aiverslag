@@ -163,7 +163,7 @@
 | `OWN_DNS` | lijst | `—` | IP-adressen van je eigen DNS-servers: verkeer daarheen telt niet als DNS-omzeiling, en reverse DNS (PTR) vraagt deze servers (max. 3) i.p.v. de systeemresolver. |
 | `VLAN_BEHEER_POORTEN` | lijst | `22,80,443,8443,4443` | Poorten op de firewall zelf die in het VLAN-beleid als beheer (GUI/SSH) tellen; verkeer ernaartoe vanuit een netwerk zonder beheerrecht is een schending. |
 | `VLAN_STATES_MAX` | getal (per run) | `8000` | Maximum aantal actieve verbindingen (pf-states) dat de VLAN-controle per run ophaalt; hoger = vollediger bij veel verkeer. |
-| `MIN_BLOCKS` | getal (blokkades) | `20` | Een extern IP krijgt pas een eigen firewall-item (blokkades of poortscan) vanaf zoveel geblokkeerde logregels in het analysevenster; voor interne toestellen geldt 5. |
+| `MIN_BLOCKS` | getal (blokkades) | `20` | Een extern IP krijgt pas een eigen firewall-item (blokkades of poortscan) vanaf zoveel geblokkeerde logregels binnen 3 uur; voor interne toestellen geldt 5. |
 | `AGG_MIN` | getal (IP's) | `3` | Vanaf zoveel externe IP's met geblokkeerd verkeer (poortscan of veel blokkades) worden hun items samengevoegd tot één item ‘Externe scans’. Minder = elk IP apart. |
 | `DNS_MAL_RE` | regex | `mal\|phish\|threat\|abuse\|ransom\|botnet\|c2\|urlhaus\|s…` | Patroon (hoofdletterongevoelig) op de naam van de Unbound-blocklist: een geblokkeerde query van zo'n lijst telt als malware/phishing (vanaf 5 queries hoog). Leeg = elke blocklist telt mee. |
 | `DNSQ_NX` | getal (domeinen) | `20` | Vanaf zoveel verschillende domeinen met antwoord NXDOMAIN (bestaat niet) per toestel in één run volgt een melding: foute instelling of DGA-malware. Reverse-DNS (in-addr.arpa) wordt laag. |

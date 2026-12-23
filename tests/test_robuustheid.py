@@ -2,11 +2,13 @@
 
 Run from the repository root:  python -m pytest tests -q
 """
+import contextlib
 import importlib
 import os
 import subprocess
 import sys
 import tarfile
+import time
 import types
 
 import pytest
@@ -18,7 +20,7 @@ import ext7  # noqa: E402
 import ext31  # noqa: E402
 from kern import installatie, meldfilter, over  # noqa: E402
 from kern.inspecteur import transport  # noqa: E402
-from v2 import taak  # noqa: E402
+from v2 import geo, taak  # noqa: E402
 from v4.detect import IntelDetector  # noqa: E402
 
 NU = 1_800_000_000
@@ -95,6 +97,29 @@ def test_backup_is_complete_and_leaves_nothing_behind(bk):
     assert not [n for n in os.listdir(bk / "bk") + os.listdir(bk / "nas") if n.startswith(".")]
 
 
+def test_two_backups_at_once_wait_for_each_other(bk):
+    """The web service and the analysis are two processes: the second must not remove the work folder of the first."""
+    (bk / "app" / "big.bin").write_bytes(os.urandom(20_000_000))
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); import ext31; b = sys.argv[2]; "
+            "ext31.APP, ext31.DATA, ext31.DB, ext31.DIR, ext31.EXTRA, ext31.PASS, ext31.SCP, ext31.COPY = "
+            "b + '/app', b + '/data', b + '/data/verslag2.db', b + '/bk', [], '', '', ''; ext31.maak()")
+    start = lambda: subprocess.Popen([sys.executable, "-c", code, os.path.join(ROOT, "aiverslag"), str(bk)], stderr=subprocess.PIPE, text=True)  # noqa: E731
+    een = start()
+    while not any(n.startswith(".bezig-") for n in os.listdir(bk / "bk")) and een.poll() is None:
+        time.sleep(0.01)
+    twee = start()
+    assert [(p.communicate(timeout=60)[1][-300:], p.returncode) for p in (een, twee)] == [("", 0)] * 2
+
+
+def test_without_a_lock_only_an_old_work_folder_goes(bk, monkeypatch):
+    monkeypatch.setattr(ext31.fcntl, "flock", lambda *a: (_ for _ in ()).throw(OSError("no locks here")))
+    for n, uur in (("old", 7), ("busy", 1)):
+        (bk / "bk" / f".bezig-{n}").mkdir()
+        os.utime(bk / "bk" / f".bezig-{n}", (time.time() - uur * 3600,) * 2)
+    ext31.maak()
+    assert [n for n in os.listdir(bk / "bk") if n.startswith(".")] == [".bezig-busy"]
+
+
 def test_failed_backup_leaves_no_half_archive(bk, monkeypatch):
     monkeypatch.setattr(ext31.os, "replace", lambda *a: (_ for _ in ()).throw(OSError("disk full")))
     with pytest.raises(OSError):
@@ -125,6 +150,66 @@ def test_backup_folder_becomes_writable_for_the_services(tmp_path):
         installatie.schrijfpaden(str(tmp_path), str(env))
         assert not conf.exists() or "=-/mnt/nas/labsentry" in conf.read_text()
     assert not conf.exists()                                 # no folder set: the drop-in goes away
+
+
+@pytest.mark.parametrize("pad,mag", [("/backup", True), ("/mnt", True), ("/backup/", True), ("/mnt/nas/x", True), ("/var/backups/x", True), ("/", False),
+                                     ("/var", False), ("/home", False), ("/etc", False), ("/usr/x", False), ("backup", False), ("/a/../etc", False)])
+def test_backup_folder_directly_under_the_root(tmp_path, capsys, pad, mag):
+    d = tmp_path / "aiverslag-web.service.d"
+    d.mkdir()
+    (d / installatie.DROPIN).write_text("[Service]\nProtectSystem=strict\n")
+    (tmp_path / "env").write_text(f"BACKUP_KOPIE={pad}\n")
+    installatie.schrijfpaden(str(tmp_path), str(tmp_path / "env"))
+    assert (d / installatie.SCHRIJF_CONF).exists() is mag
+    assert ("overgeslagen" in capsys.readouterr().out) is not mag       # the installer looks for this word and says so
+    assert bool(installatie.kopie_geweigerd(pad)) is not mag
+
+
+# ------------------------------------------------------------ GeoIP
+def test_failed_geoip_download_is_not_done(tmp_path, monkeypatch):
+    klok, pogingen = [NU], []
+
+    def download(url, doel):
+        pogingen.append(url)
+        raise OSError("blocked")
+    monkeypatch.setattr(geo, "GEO", str(tmp_path))
+    monkeypatch.setattr(geo, "_download", download)
+    monkeypatch.setattr(geo.kern, "nu", lambda: klok[0])
+    assert "blocked" in geo.bijwerken()["fout"]
+    n = len(pogingen)
+    klok[0] += 600
+    assert geo.bijwerken()["fout"] and len(pogingen) == n               # still open, but not every 10 minutes a new download
+    klok[0] += geo.OPNIEUW_S
+    geo.bijwerken()
+    assert len(pogingen) == 2 * n
+    monkeypatch.setattr(geo, "_download", lambda url, doel: None)
+    monkeypatch.setattr(geo, "_bouw_land", lambda gz: (1, 1))
+    monkeypatch.setattr(geo, "_bouw_asn", lambda gz: (1, 1))
+    klok[0] += geo.OPNIEUW_S + 1
+    assert geo.bijwerken()["fout"] == ""
+
+
+@pytest.mark.parametrize("fout", ["blocked", ""])
+def test_geoip_step_counts_only_when_downloaded(monkeypatch, fout):
+    """The step in the 10-minute task: with an error it stays due."""
+    gedaan = []
+
+    class Klaar(Exception):
+        pass
+
+    def stop(*a):
+        raise Klaar
+    monkeypatch.setattr(taak.kern, "verbindingen", lambda: contextlib.nullcontext((None, None)))
+    monkeypatch.setattr(taak.kern, "aan", lambda *a: False)
+    monkeypatch.setattr(taak.topomod, "laad", lambda *a: None)
+    monkeypatch.setattr(taak.geo, "bijwerken", lambda force=False: {"fout": fout})
+    monkeypatch.setattr(taak, "_aan_de_beurt", lambda *a: True)
+    monkeypatch.setattr(taak, "_gedaan", lambda c, k: gedaan.append(k))
+    monkeypatch.setattr(taak.kern, "nu", stop)                          # far enough
+    log = {}
+    with pytest.raises((Klaar, AttributeError)):
+        taak._draai(types.SimpleNamespace(geo=False, alles=False, zonder_meting=True), log, 0)
+    assert log["geo"]["ok"] is (not fout) and gedaan == ([] if fout else ["geo"])
 
 
 def test_update_notice_disappears_after_the_update(monkeypatch):

@@ -13,6 +13,7 @@ from . import kern
 GEO = os.path.join(getattr(kern, "FEEDS", os.path.join(kern.BASE, "feeds")), "geo")      # ext40: bij de feeds (FEED_DIR/AIV_DATA)
 LAND_URL = "https://download.db-ip.com/free/dbip-country-lite-{jaar}-{maand}.csv.gz"
 ASN_URL = "https://iptoasn.com/data/ip2asn-combined.tsv.gz"
+OPNIEUW_S = 3600                  # na een mislukte download: zo lang wachten (na een geslaagde 6 uur, ASN 12 uur)
 MAX_BYTES = 120 * 1024 * 1024
 
 NAMEN = {
@@ -161,7 +162,8 @@ def _bewaar_status(st):
 
 
 def bijwerken(force=False):
-    """Haalt de databanken op als dat nodig is (land: nieuwe maand, ASN: ouder dan 7 dagen). Geeft de status terug."""
+    """Haalt de databanken op als dat nodig is (land: nieuwe maand, ASN: ouder dan 7 dagen). Geeft de status terug, met in 'fout' wat nog
+    niet gelukt is: dan is de stap niet gedaan."""
     if not kern.aan("INZ_GEO", True):
         return {"uit": True}
     os.makedirs(GEO, exist_ok=True)
@@ -171,7 +173,8 @@ def bijwerken(force=False):
     maand = f"{lt.tm_year}-{lt.tm_mon:02d}"
     # land
     nodig = force or not os.path.exists(_pad("land4_s.bin")) or st.get("land_maand") != maand
-    if nodig and (force or nu_ - st.get("land_poging", 0) > 6 * 3600):
+    fout = []
+    if nodig and (force or nu_ - st.get("land_poging", 0) > (OPNIEUW_S if st.get("land_fout") else 6 * 3600)):
         st["land_poging"] = nu_
         fouten = []
         jaar, mnd = lt.tm_year, lt.tm_mon
@@ -195,9 +198,12 @@ def bijwerken(force=False):
         else:
             st["land_fout"] = "; ".join(fouten)
             kern.log("GeoIP land niet bijgewerkt:", st["land_fout"])
+    if nodig and st.get("land_fout"):
+        fout.append(st["land_fout"])
     # ASN
     nodig = force or not os.path.exists(_pad("asn4_s.bin")) or nu_ - st.get("asn_ts", 0) > 7 * 86400
-    if nodig and (force or nu_ - st.get("asn_poging", 0) > 12 * 3600) and kern.aan("INZ_ASN", True):
+    nodig = nodig and kern.aan("INZ_ASN", True)
+    if nodig and (force or nu_ - st.get("asn_poging", 0) > (OPNIEUW_S if st.get("asn_fout") else 12 * 3600)):
         st["asn_poging"] = nu_
         url = kern.E("INZ_ASN_URL", ASN_URL)
         try:
@@ -214,8 +220,10 @@ def bijwerken(force=False):
         except Exception as ex:
             st["asn_fout"] = f"{type(ex).__name__}: {ex}"[:200]
             kern.log("ASN-databank niet bijgewerkt:", st["asn_fout"])
+    if nodig and st.get("asn_fout"):
+        fout.append("ASN: " + st["asn_fout"])
     _bewaar_status(st)
-    return st
+    return {**st, "fout": "; ".join(fout)}
 
 
 def status():

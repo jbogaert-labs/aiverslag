@@ -103,7 +103,7 @@ def flows():
 
 
 def rules_check(NN, meta, bel):
-    """Statische controle van de firewallregels: eerste overeenkomende regel per (van, naar)."""
+    """Statische controle van de firewallregels per (van, naar): de eerste passende regel beslist, of zonder 'quick' de laatste."""
     rules = C.rows_of(C.api("/api/firewall/filter/searchRule", {"current": 1, "rowCount": 3000, "searchPhrase": ""}) or [])
     if not rules: return [], 0
     aliases = {}
@@ -143,6 +143,7 @@ def rules_check(NN, meta, bel):
         for t in NN:
             if t["id"] == n["id"] or bel.get((n["id"], t["id"])) != "nee": continue
             eerst = None                                       # de eerste pass-regel voor maar een deel van het verkeer
+            los = None                                         # de pass-regel zonder 'quick' die geldt zolang geen latere regel past
             for r in mine:
                 if str(r.get("ipprotocol") or "").lower() in ("inet6", "ipv6"): continue
                 if covers(r.get("source_net"), str(r.get("source_not")) in ("1", "true"), n) is False: continue
@@ -151,11 +152,17 @@ def rules_check(NN, meta, bel):
                 dl, door = deel(r), str(r.get("action") or "").lower() == "pass"
                 x = {"van": n["id"], "naar": t["id"], "regel": r.get("description") or r.get("uuid") or "?", "zeker": d is True,
                      "bron": r.get("source_net") or "any", "doel": r.get("destination_net") or "any", "deel": dl}
+                if str(r.get("quick", "1")).lower() in ("0", "false"):       # beslist nog niets: elke latere regel die past, gaat voor
+                    if not dl: los = x if door else None
+                    elif door and not los: los = x
+                    continue
                 if dl:                                         # beslist alleen over die poort of dat protocol: verder zoeken
                     if door and not eerst: eerst = x
                     continue
                 if door: eerst = x
+                los = None
                 break
+            if los and (not eerst or not los["deel"]): eerst = los
             if eerst: out.append(eerst)
     return out, len(rules)
 
