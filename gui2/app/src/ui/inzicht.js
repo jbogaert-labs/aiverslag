@@ -126,7 +126,7 @@ export const graadTag = g => g ? h('span.graad', { class: g, title: 'Bewijsgraad
 /** Fasenstrip: de acht fasen, gezien = rood. Groot = met namen; klein = alleen iconen (titel = naam). */
 export function fasen(actief, groot = false) {
   const a = new Set(actief || []);
-  return h('.phases', { class: groot ? 'groot' : 'klein', role: 'list', 'aria-label': 'fasen: ' + ([...a].map(f => faseNaam(f)[2]).join(', ') || 'geen') },
+  return h('.phases', { class: groot ? 'groot' : 'klein', role: 'list', 'aria-label': 'aanvalsfasen: ' + ([...a].map(f => faseNaam(f)[2]).join(', ') || 'geen') },
     FASEN.map(([id, ic, naam]) => h('span', { role: 'listitem', class: a.has(id) ? 'on' : '', title: naam + (a.has(id) ? ' — gezien' : '') },
       h('span', { 'aria-hidden': 'true' }, ic), groot ? ' ' + naam : null)));
 }

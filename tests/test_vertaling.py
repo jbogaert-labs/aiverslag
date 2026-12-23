@@ -26,3 +26,11 @@ def test_joined_strings_are_one_text():
 
 def test_capital_letter_follows_the_place_in_the_sentence():
     assert _python("print(taal.servertaal.vt('4 bewaard'), taal.servertaal.vt('Bewaard'))") == "4 kept Saved"
+
+
+def test_labels_that_look_like_code_are_checked():
+    """'modus: ' + x looks like CSS, and a lone word like a key: both can be on screen."""
+    code = ("import os, tempfile; d = tempfile.mkdtemp(); [os.mkdir(d + '/' + m) for m in ('core', 'panels', 'ui')]; "
+            "open(d + '/main.js', 'w').write(\"a = { k: 'x_ms', l: 'duur' }; h('span', h('i', { style: 'color: red' }), 'detectie'); "
+            "f('modus: ' + r.naam, 'geb:' + r.id); m = { x: 'DNS-omzeiling', y: 'gem_ms' };\"); taal.SRC = d; print(sorted(taal.teksten()))")
+    assert _python(code) == "['DNS-omzeiling', 'detectie', 'duur', 'modus: {0}']"

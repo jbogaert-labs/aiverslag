@@ -94,15 +94,19 @@ def rows_of(r):
             if isinstance(v, list): return [x for x in v if isinstance(x, dict)]
     return []
 
-def recent(e, since):
+def tijd_van(e):
     for k in ("__timestamp__", "timestamp", "created_at", "time"):
         v = e.get(k)
         if v is None: continue
-        try: return float(v) >= since
+        try: return float(v)
         except (TypeError, ValueError): pass
-        try: return datetime.datetime.fromisoformat(str(v)).timestamp() >= since
-        except Exception: return True
-    return True
+        try: return datetime.datetime.fromisoformat(str(v)).timestamp()
+        except Exception: return None
+    return None
+
+def recent(e, since):
+    t = tijd_van(e)
+    return t is None or t >= since
 
 def skipip(ip):
     try:
@@ -152,13 +156,43 @@ INTBLK_MIN = getal_uit("INTBLK_MIN", 5)            # ext63: vanaf zoveel blokkad
 INTBLK_POORTEN = getal_uit("INTBLK_POORTEN", 10)   # ext63: vanaf zoveel verschillende poorten midden (het toestel zoekt)
 INTBLK_DOELEN = getal_uit("INTBLK_DOELEN", 15)     # ext63: vanaf zoveel verschillende doelen midden
 
+VENSTER_S = 3 * 3600                               # de drempels hieronder gelden per 3 uur, ook als een run na een stilstand meer inhaalt
+
+def _zoekt(d): return len(d["ports"]) >= INTBLK_POORTEN or len(d["dst"]) >= INTBLK_DOELEN
+def _ernst(ip, d):
+    """0 = onder de drempel, 1 = blokkades, 2 = zoekt of scant"""
+    if priv(ip): return 0 if d["n"] < INTBLK_MIN else 1 + _zoekt(d)
+    return 0 if d["n"] < MIN_BLOCKS else 1 + (len(d["ports"]) >= 15)
+
+def _drukste(ip, ev):
+    """De blokkades van één bron [(ts, poort, doel)] in het zwaarste venster van VENSTER_S."""
+    ev.sort(key=lambda x: x[0]); beste, top_ = (-1, 0), (0, 0); a = 0
+    d = {"n": 0, "ports": collections.Counter(), "dst": collections.Counter()}
+    for b, (ts, poort, doel) in enumerate(ev):
+        d["n"] += 1; d["ports"][poort] += 1; d["dst"][doel] += 1
+        while ev[a][0] < ts - VENSTER_S:
+            for teller, w in ((d["ports"], ev[a][1]), (d["dst"], ev[a][2])):
+                teller[w] -= 1
+                if not teller[w]: del teller[w]
+            d["n"] -= 1; a += 1
+        score = (_ernst(ip, d), d["n"])
+        if score > beste: beste, top_ = score, (a, b + 1)
+    keus = ev[slice(*top_)]
+    return {"n": len(keus), "ports": collections.Counter(x[1] for x in keus), "dst": collections.Counter(x[2] for x in keus)}
+
 def col_firewall(c, since):
-    by = collections.defaultdict(lambda: {"n": 0, "ports": collections.Counter(), "dst": collections.Counter(), "if": set()})
-    for e in rows_of(api(f"/api/diagnostics/firewall/log?limit={LOG_LIMIT}")):
-        if e.get("action") != "block" or not recent(e, since): continue
-        d = by[e.get("src", "?")]; d["n"] += 1
-        d["ports"][f'{e.get("protoname","")}/{e.get("dstport","")}'] += 1
-        d["dst"][e.get("dst", "?")] += 1; d["if"].add(e.get("interface", ""))
+    ruw, nu = collections.defaultdict(list), time.time()
+    log = rows_of(api(f"/api/diagnostics/firewall/log?limit={LOG_LIMIT}"))
+    if nu - since > VENSTER_S + 600 and len(log) >= LOG_LIMIT:     # inhalen na een stilstand, en het log is langer dan LOG_LIMIT
+        oudste = min((t for t in map(tijd_van, log) if t), default=since)
+        if oudste > since + 600:
+            setmeta(c, "log_vol", json.dumps({"van": int(since), "tot": int(oudste), "ts": int(nu)}))
+            print(f"log-gat: {(oudste - since) / 3600:.1f} uur niet opgehaald (LOG_LIMIT)", file=sys.stderr, flush=True)
+    for e in log:
+        ts = tijd_van(e) or nu
+        if e.get("action") != "block" or ts < since: continue
+        ruw[e.get("src", "?")].append((ts, f'{e.get("protoname","")}/{e.get("dstport","")}', e.get("dst", "?")))
+    by = {ip: _drukste(ip, ev) for ip, ev in ruw.items()}
     out, noise = [], collections.defaultdict(list)
     for ip, d in by.items():
         ports = top(d["ports"], 5)
@@ -166,7 +200,7 @@ def col_firewall(c, since):
             # ext63: een intern toestel dat tegen je eigen VLAN-regels botst, is meestal de firewall die zijn werk doet (laag). Pas bij
             # veel verschillende poorten of doelen (een toestel dat zoekt of scant) is het midden.
             if d["n"] >= INTBLK_MIN:
-                zoekt = len(d["ports"]) >= INTBLK_POORTEN or len(d["dst"]) >= INTBLK_DOELEN
+                zoekt = _zoekt(d)
                 out.append(F(f"intblk:{ip}", "midden" if zoekt else "laag", f"Intern apparaat {ip} wordt geblokkeerd",
                              f"{d['n']} geblokkeerde pakketten van intern {ip} naar {top(d['dst'])}, poorten: {ports}"
                              + ("" if zoekt else ". Waarschijnlijk je eigen VLAN-regels die werken."), d["n"]))

@@ -163,7 +163,7 @@
 | `OWN_DNS` | list | `—` | IP addresses of your own DNS servers: traffic to them does not count as DNS bypass, and reverse DNS (PTR) asks these servers (max. 3) instead of the system resolver. |
 | `VLAN_BEHEER_POORTEN` | list | `22,80,443,8443,4443` | Ports on the firewall itself that count as management (GUI/SSH) in the VLAN policy; traffic to them from a network without management rights is a violation. |
 | `VLAN_STATES_MAX` | number (per run) | `8000` | Maximum number of active connections (pf states) the VLAN check fetches per run; higher = more complete with a lot of traffic. |
-| `MIN_BLOCKS` | number (blocks) | `20` | An external IP only gets its own firewall item (blocks or port scan) from this many blocked log lines in the analysis window; for internal devices 5 applies. |
+| `MIN_BLOCKS` | number (blocks) | `20` | An external IP only gets its own firewall item (blocks or port scan) from this many blocked log lines within 3 hours; for internal devices 5 applies. |
 | `AGG_MIN` | number (IPs) | `3` | From this many external IPs with blocked traffic (port scan or many blocks), their items are merged into one item 'External scans'. Fewer = each IP separately. |
 | `DNS_MAL_RE` | regex | `mal\|phish\|threat\|abuse\|ransom\|botnet\|c2\|urlhaus\|s…` | Pattern (case-insensitive) on the name of the Unbound blocklist: a blocked query from such a list counts as malware/phishing (high from 5 queries). Empty = every blocklist counts. |
 | `DNSQ_NX` | number (domains) | `20` | From this many different domains answered NXDOMAIN (does not exist) per device in one run an alert follows: wrong setting or DGA malware. Reverse DNS (in-addr.arpa) becomes low. |

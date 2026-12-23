@@ -169,6 +169,13 @@ ENVCONTROLE() { ( cd "$TMP" && AIV_ENV="$ENVF" AIV_DIR="$D" PYTHONPATH="$X/code"
 metenv() { ( cd "$D" && set -a && { [ -f "$ENVF" ] && . "$ENVF"; true; } && set +a && "$@" ); }
 json() { "${HPY:-$PY}" -c 'import json, sys; v = json.loads(open(sys.argv[1]).read().strip().splitlines()[-1]); print(eval(sys.argv[2], {"v": v}))' "$@"; }
 
+# BACKUP_KOPIE points at a system folder: the services do not get write access, so say it here and not only in the self-test
+kopiemelding() {
+  if grep -q '"overgeslagen"' "$TMP/schrijf.json" 2>/dev/null; then
+    echo "    NOTE: BACKUP_KOPIE in $ENVF is not a folder the services may write to; backups are not copied there. Choose a folder such as /mnt/nas/labsentry."
+  fi
+}
+
 # web login: user admin with a random password, in the settings and in a file only root can read
 maak_login() {
   local ww
@@ -284,7 +291,8 @@ if [ "$GEINSTALLEERD" = 0 ]; then
   HULP update "$SYSD" "$D" "$DATA_NIEUW" >/dev/null || NIEUW_FOUT "writing the self-update units failed"
   HULP tls-backup "$SYSD" "$D" "$DATA_NIEUW" "$ENVF" >/dev/null || NIEUW_FOUT "writing the TLS key backup units failed"
   HULP web-koppen "$SYSD" >/dev/null || NIEUW_FOUT "writing the web service drop-in failed"
-  HULP schrijfpaden "$SYSD" "$ENVF" >/dev/null || NIEUW_FOUT "writing the backup folder drop-in failed"
+  HULP schrijfpaden "$SYSD" "$ENVF" > "$TMP/schrijf.json" || NIEUW_FOUT "writing the backup folder drop-in failed"
+  kopiemelding
   "$PY" -m compileall -q "$D" >/dev/null 2>&1
   sc daemon-reload || NIEUW_FOUT "systemctl daemon-reload failed"
   if [ "${AIV_OLLAMA:-0}" = 1 ] && ! command -v ollama >/dev/null 2>&1; then
@@ -421,6 +429,11 @@ units_terug() {   # $1 = backup: the worker, alert watcher and self-update units
   sc daemon-reload >/dev/null 2>&1 || ok=1
   return $ok
 }
+# The databases are not rolled back: that would throw away everything recorded since the update. Older code ignores new tables and columns.
+db_melding() {   # $1 = backup
+  if [ -n "$(ls -A "$1/databanken" 2>/dev/null)" ]; then echo "    The databases keep their current contents. A copy from before the update is in $1/databanken/."
+  else echo "    The databases keep their current contents."; fi
+}
 alles_terug() {
   local B=$1 ONV=""
   trap '' INT HUP TERM PIPE
@@ -434,7 +447,7 @@ alles_terug() {
   paden_terug; timers_terug
   mw_aan "$MWAAN" || ONV="$ONV; the alert watcher does not start"
   MWAAN=""
-  if [ -z "$ONV" ]; then touch "$B/.teruggezet"; groen ">>> Rolled back: everything is as before the update (Inzicht $(versie))."
+  if [ -z "$ONV" ]; then touch "$B/.teruggezet"; groen ">>> Rolled back: code, packages and services are as before the update (Inzicht $(versie))."; db_melding "$B"
   else rood ">>> Rollback INCOMPLETE: ${ONV#; }"; rood "    Fix the cause and run 'bash $NAAM --terug' (safe to repeat). The old code is in $B/code/."; fi
 }
 fout() {
@@ -545,6 +558,25 @@ alsdienst "$PY" - meldwachter-uit "${WERKDB:-$GEGEVENS/werk.db}" < "$X/code/kern
 trap 'fout "interrupted (Ctrl+C or stop signal)"' INT HUP TERM
 
 # ------------------------------------------------------------------ 3. backup
+db_kopie() {   # a consistent copy of the databases, also while the web service writes; 0 = done, 3 = not enough disk space
+  mkdir -p "$BK/databanken" && chmod 700 "$BK/databanken" || return 1
+  "$PY" -I - "$BK/databanken" "$(metenv sh -c 'echo "${DB:-}"' 2>/dev/null)" "$WERKDB" "$GEGEVENS" <<'PY'
+import os, shutil, sqlite3, sys, urllib.parse
+doel, db, werk, data = sys.argv[1:5]
+paden = {"verslag2.db": db or os.path.join(data, "verslag2.db"), "inzicht.db": os.path.join(data, "inzicht.db"),
+         "intel.db": os.path.join(data, "intel.db"), "werk.db": werk or os.path.join(data, "werk.db")}
+paden = {n: p for n, p in paden.items() if os.path.isfile(p)}
+nodig = sum(os.path.getsize(p + s) for p in paden.values() for s in ("", "-wal") if os.path.exists(p + s))
+if shutil.disk_usage(doel).free < nodig * 1.1 + 500e6:
+    sys.exit(3)
+for n, p in paden.items():
+    s = sqlite3.connect("file:" + urllib.parse.quote(p) + "?mode=ro", uri=True, timeout=60)
+    d = sqlite3.connect(os.path.join(doel, n))
+    s.backup(d)
+    d.close()
+    s.close()
+PY
+}
 maak_backup() {
   local rel u
   mkdir -p "$BK/code" "$BK/systemd" && chmod 700 "$BK" || return 1
@@ -571,6 +603,11 @@ maak_backup() {
 }
 maak_backup || { rm -rf "$BK"; timers_terug; mw_aan "$MWAAN"; rood ">>> Backup failed (disk full?): nothing was changed."; exit 1; }
 echo ">>> Backup: $BK"
+db_kopie 2> "$TMP/db.err"; case $? in
+  0) echo "    databases copied to $BK/databanken/" ;;
+  3) rm -rf "$BK/databanken"; geel "    Not enough disk space for a copy of the databases: the update continues without one." ;;
+  *) sed 's/^/    /' "$TMP/db.err" | tail -3; rm -rf "$BK"; timers_terug; mw_aan "$MWAAN"; rood ">>> Copying the databases failed: nothing was changed."; exit 1 ;;
+esac
 
 # ------------------------------------------------------------------ 4. replace the code
 GEWIJZIGD=1
@@ -599,6 +636,7 @@ HULP update "$SYSD" "$D" "$GEGEVENS" > "$TMP/upd.json" 2>&1 || { cat "$TMP/upd.j
 HULP tls-backup "$SYSD" "$D" "$GEGEVENS" "$ENVF" > "$TMP/tls.json" 2>&1 || { cat "$TMP/tls.json"; fout "writing the TLS key backup units failed"; }
 HULP web-koppen "$SYSD" > "$TMP/webk.json" 2>&1 || { cat "$TMP/webk.json"; fout "writing the web service drop-in failed"; }
 HULP schrijfpaden "$SYSD" "$ENVF" > "$TMP/schrijf.json" 2>&1 || { cat "$TMP/schrijf.json"; fout "writing the backup folder drop-in failed"; }
+kopiemelding
 sc daemon-reload >/dev/null 2>&1 || fout "systemctl daemon-reload failed"
 
 # ------------------------------------------------------------------ 5. tests
@@ -673,6 +711,7 @@ bewaar_nieuwste() {   # $1 = how many, $2 = type (d|f), $3 = name pattern
   find "$D/backups" -mindepth 1 -maxdepth 1 -type "$2" -name "$3" -printf '%T@ %p\n' 2>/dev/null | sort -rn | tail -n +"$(($1 + 1))" | cut -d' ' -f2- \
     | while IFS= read -r p; do [ "$p" = "$BK" ] || rm -rf -- "$p"; done
 }
+for p in "$D"/backups/update-*/databanken; do [ "$p" = "$BK/databanken" ] || rm -rf -- "$p"; done     # only of the last update: they can be large
 bewaar_nieuwste 5 d 'update-*'; bewaar_nieuwste 3 d 'voor-terug-*'; bewaar_nieuwste 3 d 'nieuw-*'
 bewaar_nieuwste 10 f 'update-*.log'; bewaar_nieuwste 10 f 'zelfupdate-*.log'; bewaar_nieuwste 3 f 'aiverslag_install-v*.sh'
 groen ">>> Done: LabSentry $RELEASE (Inzicht $OUD → $VERSIE). Backup: $BK (undo: bash $NAAM --terug)"
