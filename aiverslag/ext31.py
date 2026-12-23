@@ -7,7 +7,7 @@
 #  - knop '💾 Back-up' (lijst, nu maken) + controle in de zelftest
 # Laden:  onderaan collect.py (na ext30): import ext31; ext31.install(sys.modules[__name__])
 #         onderaan app.py (na ext30):     import ext31; ext31.routes(app, guard)
-import os, sys, json, time, glob, shutil, errno, sqlite3, tarfile, tempfile, subprocess, threading
+import os, sys, json, time, glob, fcntl, shutil, errno, sqlite3, tarfile, tempfile, contextlib, subprocess, threading
 from kern import getal_uit
 
 E = os.environ.get
@@ -45,12 +45,27 @@ def lijst():
     return out
 
 
-def maak():
+@contextlib.contextmanager
+def _slot():
+    """Eén back-up tegelijk, ook tussen de webdienst ('Nu maken') en de analyse: de tweede wacht op de eerste. Het slot zit op de map zelf en
+    verdwijnt met het proces. Geeft of het er is: sommige netwerkschijven kennen geen slot op een map."""
+    os.makedirs(DIR, mode=0o700, exist_ok=True)
     with _LOCK:
-        os.makedirs(DIR, mode=0o700, exist_ok=True)
+        fd = os.open(DIR, os.O_RDONLY)
+        try:
+            try: fcntl.flock(fd, fcntl.LOCK_EX); vast = True
+            except OSError: vast = False
+            yield vast
+        finally: os.close(fd)
+
+
+def maak():
+    with _slot() as vast:
         stamp = time.strftime("%Y%m%d-%H%M")
-        for oud in glob.glob(os.path.join(DIR, ".bezig-*")):          # van een afgebroken back-up
-            shutil.rmtree(oud, ignore_errors=True)
+        for oud in glob.glob(os.path.join(DIR, ".bezig-*")):          # van een afgebroken back-up; zonder slot kan hij nog bezig zijn
+            try: weg = vast or time.time() - os.path.getmtime(oud) > 6 * 3600
+            except OSError: continue
+            if weg: shutil.rmtree(oud, ignore_errors=True)
         tmp = tempfile.mkdtemp(prefix=".bezig-", dir=DIR)              # niet in /tmp: dat is vaak werkgeheugen (tmpfs)
         try:
             dbcopy = os.path.join(tmp, "verslag2.db")
@@ -196,6 +211,11 @@ def routes(app, guard):
             if last.get("fout"):
                 return "fout", txt + f". De laatste poging is mislukt: {last['fout']}", "journalctl -u aiverslag-run.service --since -26h | grep back-up"
             stuk = [f"{n}: {last[k]}" for k, n in (("kopie", "kopie"), ("scp", "scp")) if str(last.get(k) or "").startswith("mislukt")]
+            if stuk and last.get("kopie_schrijfpad"):
+                from kern.installatie import kopie_geweigerd
+                nee = kopie_geweigerd(COPY)
+                if nee:                              # 'schrijfpaden' slaat deze map over: een andere kiezen is de enige oplossing
+                    return "fout", txt + ". De kopie naar een andere plek is mislukt (" + "; ".join(stuk) + ").", nee + " (bv. /mnt/nas/labsentry) in /etc/aiverslag.env."
             if stuk:
                 return "fout", txt + ". De kopie naar een andere plek is mislukt (" + "; ".join(stuk) + ").", \
                     (f"De dienst mag niet schrijven in {COPY}. Draai: sudo {APP}/venv/bin/python -m kern.installatie schrijfpaden (in {APP}) en daarna: "
