@@ -76,3 +76,20 @@ def test_public_address_gets_its_own_permission(draai, ip):
     assert r.returncode == 0, r.stderr
     assert draai(IP=ip).returncode == 0
     assert draai(IP="203.0.113.99").returncode == 1
+
+
+@pytest.mark.parametrize("versie,module,verwacht", [("1.24.0", True, "listen 443 ssl http2;"), ("1.25.1", True, "http2 on;"), ("1.27.3", True, "http2 on;"),
+                                                    ("1.24.0", False, "")])
+def test_http2_in_the_form_this_nginx_knows(draai, tmp_path, versie, module, verwacht):
+    (tmp_path / "bin" / "nginx").write_text(f'#!/bin/sh\ncase "$1" in -v|-V) echo "nginx version: nginx/{versie} (Ubuntu)" >&2;; esac\n'
+                                            + ('[ "$1" != -V ] || echo "configure arguments: --with-http_v2_module" >&2\n' if module else ""))
+    r = draai()
+    assert r.returncode == 0, r.stderr
+    regels = [x.strip() for x in (tmp_path / "nginx" / "sites-available" / "aiverslag").read_text().splitlines()]
+    assert [x for x in regels if x.endswith(" http2;") and "[::]" not in x or x == "http2 on;"] == ([verwacht] if verwacht else [])
+
+
+def test_live_stream_is_not_compressed(draai, tmp_path):
+    assert draai().returncode == 0
+    types = next(x for x in (tmp_path / "nginx" / "sites-available" / "aiverslag").read_text().splitlines() if "gzip_types" in x)
+    assert "application/json" in types and "event-stream" not in types

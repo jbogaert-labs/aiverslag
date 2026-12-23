@@ -86,6 +86,9 @@ def ensure(c):
         c.commit(); _MIG.append(1)
     return c
 
+_CFG_SLOT = threading.Lock()          # lezen, wijzigen en bewaren van push_cfg horen samen: twee toestellen mogen elkaars wijziging niet overschrijven
+
+
 def cfg(c):
     try: v = json.loads(C.getmeta(c, "push_cfg") or "{}")
     except Exception: v = {}
@@ -603,7 +606,8 @@ ban.append(card('meldingen',el('p',{textContent:'🔔 Wil je op dit toestel een 
 
 # ---------- routes (app-kant) ----------
 def routes(app, guard):
-    from fastapi import Request, HTTPException
+    from fastapi import Depends, Request, HTTPException
+    from kern.web import json_body
     from fastapi.responses import Response, JSONResponse
     import collect
     install(collect)
@@ -641,8 +645,8 @@ def routes(app, guard):
         finally: c.close()
 
     @app.post("/api/push/subscribe")
-    async def subscribe(r: Request):
-        guard(r); j = await r.json(); s = j.get("sub") or {}; k = s.get("keys") or {}
+    def subscribe(r: Request, j: dict = Depends(json_body)):
+        guard(r); s = j.get("sub") or {}; k = s.get("keys") or {}
         ep = str(s.get("endpoint") or "")
         if not ep.startswith("https://") or len(ep) > 1000 or not k.get("p256dh") or not k.get("auth"): raise HTTPException(400)
         c = db()
@@ -654,8 +658,8 @@ def routes(app, guard):
         finally: c.close()
 
     @app.post("/api/push/remove")
-    async def remove(r: Request):
-        guard(r); j = await r.json(); c = db()
+    def remove(r: Request, j: dict = Depends(json_body)):
+        guard(r); c = db()
         try:
             if j.get("id"): c.execute("DELETE FROM push_subs WHERE id=?", (int(j["id"]),))
             elif j.get("endpoint"): c.execute("DELETE FROM push_subs WHERE endpoint=?", (str(j["endpoint"]),))
@@ -663,13 +667,14 @@ def routes(app, guard):
         finally: c.close()
 
     @app.post("/api/push/level")
-    async def setlevel(r: Request):
-        guard(r); v = (await r.json()).get("level")
+    def setlevel(r: Request, j: dict = Depends(json_body)):
+        guard(r); v = j.get("level")
         if v not in ("ramp", "kritiek", "uit"): raise HTTPException(400)
-        c = db()
-        try:
-            cf = cfg(c); cf["level"] = v; C.setmeta(c, "push_cfg", json.dumps(cf)); c.commit(); return {"ok": True}
-        finally: c.close()
+        with _CFG_SLOT:
+            c = db()
+            try:
+                cf = cfg(c); cf["level"] = v; C.setmeta(c, "push_cfg", json.dumps(cf)); c.commit(); return {"ok": True}
+            finally: c.close()
 
     @app.get("/api/push/cfg")
     def getcfg():
@@ -689,27 +694,29 @@ def routes(app, guard):
         finally: c.close()
 
     @app.post("/api/push/cfg")
-    async def setcfg(r: Request):
-        guard(r); j = await r.json(); c = db()
-        try:
-            cf = cfg(c)
-            if j.get("level") in ("ramp", "kritiek", "uit"): cf["level"] = j["level"]
-            if isinstance(j.get("rules"), dict):
-                for k, v in j["rules"].items():
-                    if k in cf["rules"]: cf["rules"][k] = bool(v)
-            if "ai" in j: cf["ai"] = bool(j["ai"])
-            for k, lo, hi in (("max_day", 1, 50), ("burst", 2, 100), ("stale_h", 1, 72)):
-                if k in j:
-                    try: cf[k] = max(lo, min(hi, float(j[k]) if k == "stale_h" else int(j[k])))
-                    except (TypeError, ValueError): raise HTTPException(400)
-            if isinstance(j.get("trust"), list):
-                tr = []
-                for x in j["trust"][:100]:
-                    x = str(x).strip()[:80]
-                    if x and re.fullmatch(r"[A-Za-z0-9.:_\-]+", x): tr.append(x)
-                cf["trust"] = list(dict.fromkeys(tr))
-            C.setmeta(c, "push_cfg", json.dumps(cf)); c.commit(); return {"ok": True, "cfg": cf}
-        finally: c.close()
+    def setcfg(r: Request, j: dict = Depends(json_body)):
+        guard(r)
+        with _CFG_SLOT:
+            c = db()
+            try:
+                cf = cfg(c)
+                if j.get("level") in ("ramp", "kritiek", "uit"): cf["level"] = j["level"]
+                if isinstance(j.get("rules"), dict):
+                    for k, v in j["rules"].items():
+                        if k in cf["rules"]: cf["rules"][k] = bool(v)
+                if "ai" in j: cf["ai"] = bool(j["ai"])
+                for k, lo, hi in (("max_day", 1, 50), ("burst", 2, 100), ("stale_h", 1, 72)):
+                    if k in j:
+                        try: cf[k] = max(lo, min(hi, float(j[k]) if k == "stale_h" else int(j[k])))
+                        except (TypeError, ValueError): raise HTTPException(400)
+                if isinstance(j.get("trust"), list):
+                    tr = []
+                    for x in j["trust"][:100]:
+                        x = str(x).strip()[:80]
+                        if x and re.fullmatch(r"[A-Za-z0-9.:_\-]+", x): tr.append(x)
+                    cf["trust"] = list(dict.fromkeys(tr))
+                C.setmeta(c, "push_cfg", json.dumps(cf)); c.commit(); return {"ok": True, "cfg": cf}
+            finally: c.close()
 
     @app.get("/api/push/alarm")
     def alarm():
@@ -722,8 +729,8 @@ def routes(app, guard):
         finally: c.close()
 
     @app.post("/api/push/ack")
-    async def ack(r: Request):
-        guard(r); j = await r.json(); c = db()
+    def ack(r: Request, j: dict = Depends(json_body)):
+        guard(r); c = db()
         try:
             if j.get("alle"): c.execute("UPDATE push_log SET ack=1 WHERE alarm=1")
             else: c.execute("UPDATE push_log SET ack=1 WHERE id=?", (int(j.get("id") or 0),))
@@ -739,8 +746,8 @@ def routes(app, guard):
         finally: c.close()
 
     @app.post("/api/push/test")
-    async def test(r: Request):
-        guard(r); j = await r.json(); only = None
+    def test(r: Request, j: dict = Depends(json_body)):
+        guard(r); only = None
         if j.get("endpoint"):
             c = db()
             try:

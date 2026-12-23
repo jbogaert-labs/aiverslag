@@ -48,6 +48,8 @@ export function h(sel, attrs, ...kids) {
   (m[2] || '').match(/[.#][\w-]+/g)?.forEach(t => t[0] === '.' ? el.classList.add(t.slice(1)) : (el.id = t.slice(1)));
   zetAttrs(el, attrs);
   kids.forEach(k => voegToe(el, k));
+  // rijen die een knop of link zijn, zijn geen lijstitems: dan is het voor een schermlezer een groep, geen lijst
+  if (el.tagName === 'UL' && !el.hasAttribute('role') && [...el.children].some(c => /^(button|link)$/.test(c.getAttribute('role')))) el.setAttribute('role', 'group');
   return el;
 }
 

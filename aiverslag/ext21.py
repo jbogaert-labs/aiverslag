@@ -279,7 +279,8 @@ def f_toestel(s, a, arg):
 
 # ---------- web ----------
 def routes(app, guard):
-    from fastapi import Request, HTTPException
+    from fastapi import Depends, Request, HTTPException
+    from kern.web import json_body
     from fastapi.responses import Response
     import collect
     install(collect)
@@ -340,8 +341,8 @@ def routes(app, guard):
         finally: c.close()
 
     @app.post("/api/apparaat")
-    async def wijzig(rq: Request):
-        guard(rq); j = await rq.json(); k = str(j.get("k") or "")
+    def wijzig(rq: Request, j: dict = Depends(json_body)):
+        guard(rq); k = str(j.get("k") or "")
         c = ensure(collect.db())
         try:
             r = c.execute("SELECT * FROM apparaat WHERE sleutel=?", (k,)).fetchone()

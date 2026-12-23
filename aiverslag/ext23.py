@@ -381,7 +381,8 @@ def install(mod):
 
 # ---------- web ----------
 def routes(app, guard):
-    from fastapi import Request
+    from fastapi import Depends, Request
+    from kern.web import json_body
     from fastapi.responses import Response
     import collect
     install(collect)
@@ -412,8 +413,8 @@ def routes(app, guard):
                 "feeds": [{"id": f["id"], "naam": f["naam"], **(st.get(f["id"]) or {})} for f in FEEDS]}
 
     @app.post("/api/dreiging/verwacht")
-    async def verwacht(rq: Request):
-        guard(rq); j = await rq.json()
+    def verwacht(rq: Request, j: dict = Depends(json_body)):
+        guard(rq)
         ps = sorted({int(p) for p in j.get("poorten") or [] if str(p).isdigit() and 0 < int(p) < 65536})
         c = collect.db()
         try: collect.setmeta(c, "wan_verwacht", json.dumps(ps)); c.commit(); return {"ok": True, "poorten": ps}

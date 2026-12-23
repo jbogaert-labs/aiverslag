@@ -2,7 +2,6 @@
 
 Run from the repository root:  python -m pytest tests -q
 """
-import asyncio
 import json
 import os
 import sqlite3
@@ -91,9 +90,7 @@ def test_marked_as_normal_rejects_only_its_own_hypotheses(tmp_path, monkeypatch,
     ext20.routes(app, lambda rq: None)
     maak = next(r.endpoint for r in app.routes if getattr(r, "path", "") == "/api/normaal/{cat}/{i}")
 
-    async def body():
-        return {"bereik": bereik, "ent": ent}
-    asyncio.run(maak("net", 1, types.SimpleNamespace(json=body)))
+    maak("net", 1, None, {"bereik": bereik, "ent": ent})
     assert [r["key"] for r in c.execute("SELECT key FROM hypotheses WHERE status='afgewezen'")] == wel
 
 

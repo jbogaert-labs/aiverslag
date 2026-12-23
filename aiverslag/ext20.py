@@ -166,7 +166,8 @@ def install(mod):
 
 # ---------- web-kant ----------
 def routes(app, guard):
-    from fastapi import Request, HTTPException
+    from fastapi import Depends, Request, HTTPException
+    from kern.web import json_body
     from fastapi.responses import Response
     import collect
     install(collect)
@@ -209,8 +210,8 @@ def routes(app, guard):
         finally: c.close()
 
     @app.post("/api/normaal/{cat}/{i}")
-    async def maak(cat: str, i: int, rq: Request):
-        guard(rq); j = await rq.json()
+    def maak(cat: str, i: int, rq: Request, j: dict = Depends(json_body)):
+        guard(rq)
         bereik = j.get("bereik"); actie = j.get("actie") if j.get("actie") in ("verberg", "laag") else "verberg"
         reden = re.sub(r"\s+", " ", str(j.get("reden") or "")).strip()[:200]
         if bereik not in ("item", "apparaat", "soort"): raise HTTPException(400)
@@ -255,8 +256,8 @@ def routes(app, guard):
         finally: c.close()
 
     @app.post("/api/normaal/terug")
-    async def terug(rq: Request):
-        guard(rq); j = await rq.json(); c = db()
+    def terug(rq: Request, j: dict = Depends(json_body)):
+        guard(rq); c = db()
         try:
             c.execute("DELETE FROM approved WHERE cat=? AND key=?", (str(j.get("cat")), str(j.get("key")))); c.commit(); return {"ok": True}
         finally: c.close()

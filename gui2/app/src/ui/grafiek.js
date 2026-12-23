@@ -135,7 +135,7 @@ export function gauge(v, o = {}) {             // v = null: nog geen waarde (gri
 export function scatter(pts, o = {}) {
   const W = o.w || 420, H = o.h || 260, L = 30, B = 26, T = 10, R = 10;
   const sx = v => L + (v / 10) * (W - L - R), sy = v => T + (H - T - B) * (1 - v / 10);
-  const g = svg('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': o.label || 'ernst tegenover vertrouwen' });
+  const g = svg('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, role: pts.some(p => p.href) ? 'group' : 'img', 'aria-label': o.label || 'ernst tegenover vertrouwen' });
   g.append(svg('rect', { x: sx(8), y: T, width: W - R - sx(8), height: sy(7) - T, fill: 'var(--err)', opacity: .07 }));
   [0, 2, 4, 6, 8, 10].forEach(v => g.append(svg('line', { class: 'gl', x1: L, x2: W - R, y1: sy(v), y2: sy(v) }), svg('text', { x: L - 6, y: sy(v) + 3, 'text-anchor': 'end' }, v),
     svg('line', { class: 'gl', y1: T, y2: H - B, x1: sx(v), x2: sx(v) }), svg('text', { x: sx(v), y: H - 8, 'text-anchor': 'middle' }, v)));
@@ -202,7 +202,7 @@ export function aanvalsgraaf(gr, o = {}) {
     const ns = perKol.get(k), top = 30 + (H - 30 - ns.length * rijH) / 2;
     ns.forEach((n, ri) => pos.set(n.id, [ci * kw + kw / 2, top + ri * rijH + rijH / 2, ci]));
   });
-  const g = svg('svg', { class: 'graph', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': o.label || 'aanvalspad: ' + lijnen.map(l => `${l.van} → ${l.naar}`).join(', '), style: `min-width:${Math.min(W, 620)}px` });
+  const g = svg('svg', { class: 'graph', viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': o.label || 'aanvalspad: ' + lijnen.map(l => `${l.van} → ${l.naar}`).join(', '), style: `min-width:${Math.min(W, 620)}px` });
   const kleuren = [...new Set(lijnen.map(lijnKleur))];
   g.append(svg('defs', null, kleuren.map((c, i) => svg('marker', { id: 'pijl-' + i, viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '6', markerHeight: '6', orient: 'auto-start-reverse' }, svg('path', { d: 'M0 0L10 5L0 10z', fill: c })))));
   gebruikt.forEach((k, ci) => g.append(svg('text', { class: 'kolkop', x: ci * kw + kw / 2, y: 14, 'text-anchor': 'middle' }, kol[k] || '')));

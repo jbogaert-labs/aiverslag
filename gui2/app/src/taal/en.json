@@ -8950,6 +8950,7 @@
 "Geslaagde aanmelding vanaf extern IP {0}": "Successful login from external IP {0}",
 "verloopt over {0} dagen": "expires in {0} days",
 "Geldig tot {0}.": "Valid until {0}.",
+"Hoogste ernst": "Highest severity",
 "Hoge CPU-belasting ({0}%)": "High CPU load ({0}%)",
 "CrowdSec-blocklist: {0} actieve beslissingen": "CrowdSec blocklist: {0} active decisions",
 "Beheerder: '{0}' is normaal ({1})": "Administrator: '{0}' is normal ({1})",

@@ -109,9 +109,17 @@ V6() { [ ! -e /proc/net/if_inet6 ] || printf '\n    listen [::]:%s;' "$1"; }
 DOEL="https://\$host"; [ "$PORT" = 443 ] || DOEL="https://\$host:$PORT"
 
 # 4. nginx
+# HTTP/2: een browser opent anders hoogstens zes verbindingen per server, en elk open tabblad houdt er één bezet voor de live-stroom.
+# Vanaf nginx 1.25.1 is het een eigen regel; daarvoor staat het bij listen.
+H2=""; H2REGEL=""
+if nginx -V 2>&1 | grep -q http_v2_module; then
+  NV=$(nginx -v 2>&1 | sed -n 's|.*nginx/\([0-9.]*\).*|\1|p')
+  if [ "$(printf '%s\n' 1.25.1 "$NV" | sort -V | head -1)" = 1.25.1 ]; then H2REGEL="
+    http2 on;"; else H2=" http2"; fi
+fi
 cat > "$NGX/sites-available/aiverslag" <<EOF
 server {
-    listen $PORT ssl;$(V6 "$PORT ssl")
+    listen $PORT ssl$H2;$(V6 "$PORT ssl$H2")$H2REGEL
     server_name $IP $NAME $(hostname) localhost;
 
     ssl_certificate     $D/fullchain.crt;
@@ -119,7 +127,13 @@ server {
     ssl_protocols       TLSv1.2 TLSv1.3;
     ssl_session_cache   shared:aiverslag:5m;
     $HSTS
+    server_tokens off;
     client_max_body_size 2m;
+    gzip on;                                        # de live-stroom (text/event-stream) staat er bewust niet bij
+    gzip_proxied any;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types application/json application/javascript text/css image/svg+xml;
 
     # CA downloaden voor telefoons: https://$IP:$PORT/aiverslag-ca.crt (1x de waarschuwing wegklikken)
     location = /aiverslag-ca.crt { alias $D/ca.crt; default_type application/x-x509-ca-cert; }
@@ -135,6 +149,13 @@ server {
         proxy_set_header Connection \$http_connection;
         proxy_buffering off;                            # chat/analyse-voortgang direct doorgeven
         proxy_read_timeout 900s;
+        error_page 502 503 504 @herstart;
+    }
+
+    # tijdens een herstart of een update: een korte uitleg die zichzelf ververst, in plaats van een kale foutpagina
+    location @herstart {
+        default_type "text/html; charset=utf-8";
+        return 503 '<!doctype html><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="5"><title>LabSentry</title><body style="font-family:sans-serif;background:#111;color:#eee;padding:24px"><h1>LabSentry</h1><p>LabSentry is starting. This page tries again every 5 seconds.</p><p lang="nl">LabSentry start op. Deze pagina probeert het elke 5 seconden opnieuw.</p>';
     }
 }
 EOF

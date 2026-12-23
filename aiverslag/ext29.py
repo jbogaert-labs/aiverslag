@@ -176,7 +176,8 @@ def install(mod):
 
 
 def routes(app, guard):
-    from fastapi import Request, HTTPException
+    from fastapi import Depends, Request, HTTPException
+    from kern.web import json_body
     from fastapi.responses import Response
     import collect
     install(collect)
@@ -204,8 +205,8 @@ def routes(app, guard):
         except Exception as ex: raise HTTPException(400, str(ex)[:300])
 
     @app.post("/api/valstrik/uitzonderingen")
-    async def uitz(rq: Request):
-        guard(rq); j = await rq.json()
+    def uitz(rq: Request, j: dict = Depends(json_body)):
+        guard(rq)
         L = sorted({x.strip() for x in j.get("ips") or [] if IPRE.fullmatch(str(x).strip())})
         c = collect.db()
         try: collect.setmeta(c, "hp_uitz", json.dumps(L)); c.commit(); return {"ok": True, "ips": L}

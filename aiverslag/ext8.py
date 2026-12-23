@@ -340,7 +340,8 @@ def install(mod):
 
 
 def routes(app, guard):
-    from fastapi import Request, HTTPException
+    from fastapi import Depends, Request
+    from kern.web import json_body
 
     @app.get("/api/cti")
     def cti_info():
@@ -353,10 +354,8 @@ def routes(app, guard):
         finally: c.close()
 
     @app.post("/api/cti/lookup")
-    async def cti_manual(r: Request):
+    def cti_manual(r: Request, b: dict = Depends(json_body)):
         guard(r)
-        try: b = await r.json()
-        except Exception: raise HTTPException(400)
         ip = str(b.get("ip", "")).strip()
         c = C.db()
         try:

@@ -6,16 +6,16 @@
 <meta name="theme-color" content="#141414">
 <meta name="color-scheme" content="dark light">
 <title>LabSentry</title>
-<meta name="aiv-taal-en" content="/v2/assets/taal-en-DB4C3BD6.json">
+<meta name="aiv-taal-en" content="/v2/assets/taal-en-361622B1.json">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <script src="/v2/assets/vooraf-THUHTMLL.js"></script>
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/v2/assets/jetbrains-mono-latin-400-normal-3OOWLGQ2.woff2">
-<link rel="stylesheet" href="/v2/assets/main-SPLBC6KX.css">
+<link rel="stylesheet" href="/v2/assets/main-OA6AVJC2.css">
 <link rel="stylesheet" id="eigen-stijl" href="/api/inzicht/uiterlijk/stijl.css">
-<link rel="modulepreload" href="/v2/assets/main-7FJOUAYA.js"><link rel="modulepreload" href="/v2/assets/c-KIBW2FIR.js"><link rel="modulepreload" href="/v2/assets/c-LBBID6VJ.js"><link rel="modulepreload" href="/v2/assets/c-4CDYKVKV.js"><link rel="modulepreload" href="/v2/assets/c-TKLSXSAA.js"><link rel="modulepreload" href="/v2/assets/c-OMQCYZTL.js"><link rel="modulepreload" href="/v2/assets/c-U7S22IUK.js"><link rel="modulepreload" href="/v2/assets/c-2KYPXQC4.js"><link rel="modulepreload" href="/v2/assets/c-I4HWEFZL.js"><link rel="modulepreload" href="/v2/assets/c-AV5HILC3.js"><link rel="modulepreload" href="/v2/assets/c-NVN6W4KJ.js"><link rel="modulepreload" href="/v2/assets/c-JEHMSXDG.js"><link rel="modulepreload" href="/v2/assets/c-2QNE3V6X.js"><link rel="modulepreload" href="/v2/assets/c-AG27Y6DE.js"><link rel="modulepreload" href="/v2/assets/c-EDPBNMYU.js">
-<script type="module" src="/v2/assets/main-7FJOUAYA.js"></script>
+<link rel="modulepreload" href="/v2/assets/main-NSUTQTGJ.js"><link rel="modulepreload" href="/v2/assets/c-YPJGNSH5.js"><link rel="modulepreload" href="/v2/assets/c-G2QUVOI5.js"><link rel="modulepreload" href="/v2/assets/c-RCMXL3UR.js"><link rel="modulepreload" href="/v2/assets/c-OE5E7AYJ.js"><link rel="modulepreload" href="/v2/assets/c-3JJQUPI6.js"><link rel="modulepreload" href="/v2/assets/c-RMKYOFNP.js"><link rel="modulepreload" href="/v2/assets/c-F6HK2YCM.js"><link rel="modulepreload" href="/v2/assets/c-ZBMLMHRL.js"><link rel="modulepreload" href="/v2/assets/c-NOAZWOOY.js"><link rel="modulepreload" href="/v2/assets/c-RPG7QWK6.js"><link rel="modulepreload" href="/v2/assets/c-LNLUGW5O.js"><link rel="modulepreload" href="/v2/assets/c-DDAW5AQN.js"><link rel="modulepreload" href="/v2/assets/c-MU3G7JJS.js"><link rel="modulepreload" href="/v2/assets/c-SNQNHCE6.js">
+<script type="module" src="/v2/assets/main-NSUTQTGJ.js"></script>
 </head>
 <body>
 <a class="sr" href="#view">Naar de inhoud</a>
@@ -42,12 +42,12 @@
     <a class="tb gui-wissel" id="guibtn" href="/gui/klassiek" title="Naar de klassieke interface (V1); dit wordt je standaard in deze browser">⇄ V1</a>
   </header>
   <nav class="cats" id="cats" aria-label="Categorieën"></nav>
-  <main id="hoofd" tabindex="-1">
+  <main id="hoofd" tabindex="0">
     <div class="offline" id="offline" role="status" hidden></div>
     <div id="view"></div>
   </main>
   <aside class="feed" id="feed" aria-label="Live gebeurtenissen">
-    <h3>⚡ Gebeurtenissen <span class="live"><i aria-hidden="true"></i>SSE</span></h3>
+    <h3>⚡ Gebeurtenissen <span class="live"><i aria-hidden="true"></i>SSE</span><button class="mini" id="feedsluit" type="button" aria-label="Sluiten">✕</button></h3>
     <div class="filter">
       <label>bron <select id="feedbron" aria-label="Filter op bron">
         <option value="">alle</option><option value="verslag">verslag</option><option value="incident">incident</option><option value="dns">DNS</option>

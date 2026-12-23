@@ -9,8 +9,11 @@ import * as prefs from './prefs.js';
 let huidig = null;        // { token, ctl, opruimen: [] }
 let token = 0;
 
+/** decodeURIComponent, maar een los %-teken in een getypte of ingekorte link geeft de tekst zelf in plaats van een fout. */
+const ontcijfer = s => { try { return decodeURIComponent(s); } catch { return s; } };
+
 export function parse(hash = location.hash) {
-  let pad = decodeURIComponent(hash.replace(/^#/, '')).replace(/^\/+/, '') || 'soc';
+  let pad = ontcijfer(hash.replace(/^#/, '')).replace(/^\/+/, '') || 'soc';
   if (pad.startsWith('inzicht/')) pad = pad.slice(8) || 'soc';
   if (pad === 'inzicht') pad = 'soc';
   let [naam, ...params] = pad.split('/');
@@ -28,6 +31,19 @@ export function link(x) {
   if (!x) return '#soc';
   const { naam, params } = parse(String(x).startsWith('#') ? x : '#' + x);
   return '#' + [naam, ...params].join('/');
+}
+
+/** Na een update bestaan de bestanden van de vorige versie niet meer: laad de pagina dan één keer opnieuw. Geeft true als dat gebeurt. */
+async function nieuweVersie() {
+  const hoofd = document.querySelector('script[type=module][src]')?.getAttribute('src');
+  try {
+    if (!hoofd || Date.now() - (+sessionStorage.getItem('aiv.herladen') || 0) < 60000) return false;
+    const r = await fetch('/', { cache: 'no-store', credentials: 'same-origin' });
+    if (!r.ok || (await r.text()).includes(hoofd)) return false;
+    sessionStorage.setItem('aiv.herladen', String(Date.now()));
+  } catch { return false; }
+  location.reload();
+  return true;
 }
 
 export async function route() {
@@ -49,16 +65,19 @@ export async function route() {
   document.title = (GEPLAND.has(naam) ? 'V5 · ' : '') + nm.naam + ' — LabSentry';
   view.setAttribute('aria-busy', 'true');
   const laden = setTimeout(() => { if (mijn === token) view.replaceChildren(skelet(nm.naam)); }, 120);
-  let node;
+  let node, geladen = false;
   try {
     const mod = await PANELEN[naam]();
+    geladen = true;
     if (mijn !== token) return;
     node = await mod.default(params, ctx);
   } catch (e) {
     if (mijn !== token || e?.name === 'AbortError') return;
     console.error(e);
+    if (!geladen && await nieuweVersie()) return;
+    if (mijn !== token) return;
     node = h('.card', h('.body', h('h2.err', '⚠ Dit paneel kon niet geladen worden'), h('p.muted', String(e?.message || e)),
-      h('.row', h('button.btn.sm', { type: 'button', onclick: () => route() }, '↻ Opnieuw'), h('a.btn.sm.alt', { href: '/klassiek' }, 'Klassieke weergave'))));
+      h('.row', h('button.btn.sm', { type: 'button', onclick: () => (geladen ? route() : location.reload()) }, '↻ Opnieuw'), h('a.btn.sm.alt', { href: '/klassiek' }, 'Klassieke weergave'))));
   } finally {
     clearTimeout(laden);
   }

@@ -1,9 +1,10 @@
 import json, os, sys, time, threading, secrets
 import requests
 from urllib.parse import urlparse
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import Depends, FastAPI, Request, HTTPException
 from pathlib import Path
 from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
+from starlette.concurrency import run_in_threadpool
 import collect, fixes
 
 STATIC = Path(__file__).parent / "static"
@@ -17,11 +18,17 @@ def _guard_v1(r: Request):
     o = r.headers.get("origin")
     if not o or urlparse(o).netloc != r.headers.get("host"): raise HTTPException(403)
 try:                                    # ext40: hostcontrole + same-origin + X-Requested-With op schrijfacties; same-origin GET mag
-    from kern.web import guard
+    from kern.web import guard, json_body
     from kern import run as krun, hooks
 except Exception as _ex:                # kern ontbreekt of is stuk: de oude Origin-controle blijft
     print("ext40: kern niet geladen, oude guard actief:", repr(_ex), flush=True)
     guard, krun, hooks = _guard_v1, None, None
+    async def json_body(r: Request):
+        guard(r)
+        try: j = await r.json()
+        except ValueError: j = None
+        if not isinstance(j, dict): raise HTTPException(400, "JSON-object verwacht")
+        return j
 def bezig(c):
     v = collect.getmeta(c, "running")
     return krun.bezig(v) if krun else v == "1"
@@ -231,10 +238,8 @@ def investigate_item(cat: str, i: int, r: Request):
     return {"ok": True}
 
 @app.post("/api/chat")
-async def chat_start(r: Request):
+def chat_start(r: Request, body: dict = Depends(json_body)):
     guard(r)
-    try: body = await r.json()
-    except Exception: raise HTTPException(400)
     q = str(body.get("question", "")).strip()[:800]
     if not q: raise HTTPException(400, "Lege vraag")
     hist = [{"role": m["role"], "text": str(m.get("text", ""))[:600]} for m in (body.get("history") or [])[-6:]
@@ -278,10 +283,8 @@ def focus_list():
     finally: c.close()
 
 @app.post("/api/focus")
-async def focus_add(r: Request):
+def focus_add(r: Request, b: dict = Depends(json_body)):
     guard(r)
-    try: b = await r.json()
-    except Exception: raise HTTPException(400)
     t = str(b.get("tekst", "")).strip()[:300]
     if not t: raise HTTPException(400)
     try: n = max(1, min(24, int(b.get("runs", 3))))
@@ -324,11 +327,15 @@ async def ingest_zen(r: Request):
     if len(raw) > 800000: raise HTTPException(413)
     try: j = json.loads(raw)
     except Exception: raise HTTPException(400)
+    await run_in_threadpool(zen_bewaar, j)
+    return {"ok": True}
+
+def zen_bewaar(j):
     c = collect.db()
     c.execute("CREATE TABLE IF NOT EXISTS zen_push(id INTEGER PRIMARY KEY, ts INTEGER, data TEXT)")
     c.execute("INSERT INTO zen_push(ts, data) VALUES(?,?)", (int(time.time()), json.dumps(j)))
     c.execute("DELETE FROM zen_push WHERE id NOT IN (SELECT id FROM zen_push ORDER BY id DESC LIMIT 300)")
-    c.commit(); c.close(); return {"ok": True}
+    c.commit(); c.close()
 import ext6; ext6.routes(app, guard)
 import ext7; ext7.routes(app, guard)
 import ext8; ext8.routes(app, guard)

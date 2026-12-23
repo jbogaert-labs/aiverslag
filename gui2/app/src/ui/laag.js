@@ -13,6 +13,14 @@ let daarna = [];          // wat wacht op het einde van die terugstap
 let vangnet = 0;
 const FOCUSBAAR = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
+/** Alles achter de bovenste laag is onbruikbaar. Een laag binnen #app (de live-lade) blijft zelf wel bruikbaar: dan alleen de rest van #app. */
+function achtergrond() {
+  const app = $('#app'), boven = bovenste(), binnen = !!boven && app.contains(boven);
+  app.inert = !!boven && !binnen;
+  for (const deel of app.children) deel.inert = binnen && !deel.contains(boven);
+  for (const x of open) if (!app.contains(x.el)) x.el.inert = x.el !== boven;
+}
+
 function synchroon() { while (eigen < open.length) history.pushState({ laag: ++eigen }, ''); }
 
 function klaar() {
@@ -43,8 +51,7 @@ export function openLaag(el, { onSluit, focus } = {}) {
   open.push(item);
   el.classList.add('on');
   el.inert = false;
-  $('#app').inert = true;
-  for (const x of open.slice(0, -1)) x.el.inert = true;
+  achtergrond();
   if (!terug) synchroon();                          // anders krijgt de laag haar stap na de lopende terugstap
   const doel = () => (focus ? el.querySelector(focus) : el.querySelector('[autofocus]') || el.querySelector(FOCUSBAAR)) || el;
   doel().focus?.({ preventScroll: true });          // meteen: wie direct begint te typen, typt in het veld
@@ -58,7 +65,7 @@ export function sluitLaag(el, viaGeschiedenis = false) {
   const [item] = open.splice(i, 1);
   el.classList.remove('on');
   el.inert = false;
-  if (open.length) open[open.length - 1].el.inert = false; else $('#app').inert = false;
+  achtergrond();
   try { item.onSluit?.(); } catch (e) { console.error(e); }
   if (!viaGeschiedenis) terugStap(eigen - open.length);
   try { item.vorige?.focus?.({ preventScroll: true }); } catch { /* */ }

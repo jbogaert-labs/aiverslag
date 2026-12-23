@@ -204,13 +204,27 @@ def guard(r):
 
 
 try:                                              # FastAPI-dependency voor nieuwe routes: Depends(bewaak)
+    from starlette.exceptions import HTTPException as _HTTPException
     from starlette.requests import Request as _Request
 
     def bewaak(request: _Request):
         guard(request)
+    async def json_body(request: _Request):
+        """Dependency voor schrijfroutes: eerst de guard, dan de body als dict (geen geldig JSON-object = 400). Zo kan de route zelf een
+        gewone functie zijn: FastAPI draait die in de threadpool, en een trage firewall of databank houdt de andere bezoekers niet op."""
+        guard(request)
+        try:
+            j = await request.json()
+        except ValueError:                        # ook UnicodeDecodeError
+            j = None
+        if not isinstance(j, dict):
+            raise _HTTPException(400, "JSON-object verwacht")
+        return j
 except Exception:                                 # pragma: no cover — zonder Starlette (run-proces) is er geen webdienst
     def bewaak(request=None):
         guard(request)
+
+    json_body = None
 
 
 # ---------------------------------------------------------------- herkomst en schrijflog
@@ -733,6 +747,16 @@ def installeer(app, versie=None):
         guard(r)
         return status()
 
+    async def noteer_schrijf(request, pad, status_code, t0=None):
+        if request.method in ("GET", "HEAD", "OPTIONS") or not aan("WEB_SCHRIJFLOG", True) or pad.startswith(LOG_NIET):
+            return
+        x = {"methode": request.method, "pad": pad, "status": status_code, "ip": bron_ip(request), "herkomst": herkomst(request),
+             "ua": str(request.headers.get("user-agent") or ""), "duur_ms": int((time.time() - t0) * 1000) if t0 else 0}
+        try:
+            await run_in_threadpool(schrijf_log, x)
+        except Exception:
+            pass
+
     @app.middleware("http")
     async def aiv_beveiliging(request, call_next):
         pad = request.url.path
@@ -782,30 +806,22 @@ def installeer(app, versie=None):
             except Exception:
                 pass
             resp = JSONResponse({"detail": waarom, "wan": True}, status_code=403, headers=headers(request))
-            if request.method not in ("GET", "HEAD", "OPTIONS") and aan("WEB_SCHRIJFLOG", True) and not pad.startswith(LOG_NIET):
-                x = {"methode": request.method, "pad": pad, "status": 403, "ip": bron_ip(request), "herkomst": herkomst(request),
-                     "ua": str(request.headers.get("user-agent") or ""), "duur_ms": 0}
-                try:
-                    await run_in_threadpool(schrijf_log, x)
-                except Exception:
-                    pass
+            await noteer_schrijf(request, pad, 403)
             return resp
         _met_login(request)
         t0 = time.time()
-        resp = await call_next(request)
+        try:
+            resp = await call_next(request)
+        except Exception:                             # onopgevangen fout: het antwoord maakt ext66, maar de poging hoort ook in het schrijflog
+            await noteer_schrijf(request, pad, 500, t0)
+            raise
         try:
             for k, v in headers(request).items():
                 if k not in resp.headers:
                     resp.headers[k] = v
         except Exception:
             pass
-        if request.method not in ("GET", "HEAD", "OPTIONS") and aan("WEB_SCHRIJFLOG", True) and not pad.startswith(LOG_NIET):
-            x = {"methode": request.method, "pad": pad, "status": getattr(resp, "status_code", 0), "ip": bron_ip(request),
-                 "herkomst": herkomst(request), "ua": str(request.headers.get("user-agent") or ""), "duur_ms": int((time.time() - t0) * 1000)}
-            try:
-                await run_in_threadpool(schrijf_log, x)
-            except Exception:
-                pass
+        await noteer_schrijf(request, pad, getattr(resp, "status_code", 0), t0)
         return resp
 
     app.state.aiv_kern_web = True
