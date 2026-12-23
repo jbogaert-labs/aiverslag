@@ -12,7 +12,7 @@
 import os, sys, json, time, fcntl, importlib, threading, subprocess, traceback
 
 from . import E, EI, aan
-from . import werkdb, wachtrij, meet, run as krun
+from . import db as kdb, werkdb, wachtrij, meet, run as krun
 
 # ext59: kern.meldbeleid vóór kern.bewaking (ontwerp §5.3): plan() roept werk_plan in deze volgorde aan
 MODULES = ("kern.export", "kern.analist", "kern.pcap", "kern.bronnen", "kern.inspecteur", "kern.netwerk", "kern.meldbeleid", "kern.bewaking",
@@ -259,6 +259,32 @@ def onderhoud(taak, ctx):
                 uit[naam] = fn(werkdb.nu())
             except Exception as ex:
                 uit[naam] = {"fout": f"{type(ex).__name__}: {ex}"[:200]}
+    uit["krimp"] = _krimp()
+    return uit
+
+
+def _krimp():
+    """Eén keer per maand verslag2.db en werk.db kleiner maken na een piek (inzicht.db en intel.db: v2/taak.py en v4/taak.py). Niet
+    tijdens de analyse: die schrijft voortdurend in verslag2.db. Dan morgen."""
+    maand = time.strftime("%Y-%m", time.localtime(werkdb.nu()))
+    c = werkdb.verbind()
+    try:
+        if werkdb.meta_lees(c, "krimp_maand") == maand:
+            return "deze maand al gebeurd"
+        from v2 import kern as k2
+        c1 = k2.v1()
+        try:
+            if krun.bezig(k2.v1meta(c1, "running")):
+                return "uitgesteld: de analyse loopt"
+        finally:
+            c1.close()
+        werkdb.meta_zet(c, "krimp_maand", maand)
+    except Exception as ex:
+        return f"{type(ex).__name__}: {ex}"[:200]
+    finally:
+        c.close()
+    uit = {os.path.basename(p): kdb.krimp(p) for p in (k2.DB1, werkdb.pad())}
+    log("krimpen:", uit)
     return uit
 
 

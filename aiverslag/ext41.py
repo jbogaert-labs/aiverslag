@@ -291,13 +291,13 @@ class Bronnen:
                                             "tekst": r["tekst"] or r["soort"], "link": f"#toestel/{dev}" if _intern(dev) else ""}, f"geb:{r['id']}"))
             self.cur["geb"] = max([mx] + [r["id"] for r in rijen])       # tot waar echt gelezen is: de rest volgt in de volgende ronde
             # nieuwe detecties
-            d0 = self.cur.get("det", int(time.time()) - 6 * 3600)
-            for r in c.execute("SELECT sleutel, soort, dev, doel, ernst, vertrouwen, titel, eerst, status FROM detectie WHERE eerst>? "
-                               "ORDER BY eerst LIMIT 40", (d0,)):
+            d0 = self.cur.get("det") or (int(time.time()) - 6 * 3600, "")       # tijd én sleutel: er kunnen er meer dan 40 in één seconde zijn
+            for r in c.execute("SELECT sleutel, soort, dev, doel, ernst, vertrouwen, titel, eerst, status FROM detectie WHERE (eerst, sleutel)>(?, ?) "
+                               "ORDER BY eerst, sleutel LIMIT 40", d0):
                 uit.append(("gebeurtenis", {"ts": r["eerst"], "bron": _bron_van(r["soort"]), "ernst": _ernst(None, r["ernst"], r["vertrouwen"]),
                                             "tekst": r["titel"] or r["soort"],
                                             "link": f"#toestel/{r['dev']}" if _intern(r["dev"]) else "#dreiging"}, f"det:{r['sleutel']}:{r['eerst']}"))
-                d0 = max(d0, r["eerst"] or 0)
+                d0 = (r["eerst"], r["sleutel"])
             self.cur["det"] = d0
             # incidenten: nieuw, of status/prioriteit gewijzigd
             for r in c.execute("SELECT id, titel, status, prio, ent, eerst, laatst FROM incident WHERE laatst>=? OR status='open'",

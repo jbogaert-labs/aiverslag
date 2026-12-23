@@ -153,7 +153,7 @@ def voorstellen(c, c1, topo=None):
                   "Daaronder pass naar any (internet) en naar de firewall voor DNS (53) en DHCP."], "midden", [g["src"] for g in gast], "verkeersmetingen")
 
     # 6) NTP omleiden voor toestellen die geblokkeerd worden op udp/123
-    ntp = [r[0] for r in c.execute("SELECT DISTINCT src FROM fw_log WHERE dport=123 AND actie='block' AND uur>=?", (ts - 7 * 86400,))
+    ntp = [r[0] for r in c.execute("SELECT DISTINCT +src FROM fw_log WHERE dport=123 AND actie='block' AND uur>=?", (ts - 7 * 86400,))
            if kern.privaat(r[0] or "")]
     if ntp:
         voorstel("ntp-omleiden", f"NTP omleiden naar de firewall ({len(ntp)} toestel(len))",

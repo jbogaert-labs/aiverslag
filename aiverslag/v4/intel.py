@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 
 import requests
 
+from kern.db import migreer as _migreer
 from v2 import kern
 
 DB = os.path.join(getattr(kern, "OPSLAG", kern.BASE), "intel.db")      # ext40: bij de gegevens (AIV_DATA)
@@ -127,6 +128,9 @@ _SCHEMA_OK = set()
 
 
 # ---------------------------------------------------------------- databank
+SCHEMAVERSIE = 1                       # iets toegevoegd aan SCHEMA? Verhoog dit, anders komt het niet in een bestaande databank
+
+
 def db():
     try:                                   # ext42: getimede verbinding (kern.meet)
         from kern import meet as _meet
@@ -138,8 +142,7 @@ def db():
     c.execute("PRAGMA busy_timeout=20000")
     if DB not in _SCHEMA_OK:
         c.execute("PRAGMA journal_mode=WAL")
-        c.executescript(SCHEMA)
-        c.commit()
+        _migreer(c, "intel.db", SCHEMAVERSIE, SCHEMA)
         _SCHEMA_OK.add(DB)
     c.execute("PRAGMA synchronous=NORMAL")
     return c

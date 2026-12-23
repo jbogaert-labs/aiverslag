@@ -207,7 +207,7 @@ class Detector:
         # SMTP naar buiten
         mail = {x.strip() for x in (kern.E("V3_MAILSERVERS", "") or "").split(",") if x.strip()}
         for r in c.execute("SELECT dev, COUNT(DISTINCT ip) AS ips, SUM(n) AS n, MAX(laatst) AS laatst, MIN(ip) AS vb FROM contact "
-                           "WHERE poort=25 AND richting='uit' AND laatst>=? GROUP BY dev", (ts - 24 * 3600,)):
+                           "WHERE poort=25 AND richting='uit' AND laatst>=? GROUP BY +dev", (ts - 24 * 3600,)):
             if r["dev"] in mail:
                 continue
             self.maak("smtp", r["dev"], "", f"{self.naam(r['dev'])} verstuurt mail rechtstreeks (poort 25) naar {r['ips']} server(s)",

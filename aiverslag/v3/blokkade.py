@@ -35,6 +35,8 @@ TABEL_RE = re.compile(r"(?i)(blocklist|blacklist|block|^ban|_ban|ban_|banned|qua
 GEEN_BLOK_RE = re.compile(r"(?i)(unblock|allow|white|pass|trust|exempt|exclu|bypass|vrij|toegestaan|safe|dropbox)")
 GEEN_TABEL = re.compile(r"(?i)^(__|bogons|bogonsv6$|virusprot6$|sshlockout6$|crowdsec6_)")
 NAAM_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
+# +src: zonder de plus kiest SQLite voor het groeperen de index op src en leest het de hele firewall-log in plaats van één dag
+SQL_BRONNEN = "SELECT src FROM fw_log WHERE actie='block' AND uur>=? GROUP BY +src HAVING SUM(n)>=?"
 DOMEIN_RE = re.compile(r"(?=.{4,200}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}")
 MECH = {"crowdsec": ("CrowdSec-ban", "🛡️"), "maltrail": ("Maltrail-blocklist", "🧿"), "quarantaine": ("Quarantaine", "🚧"),
         "sshlockout": ("Lockout na mislukte aanmeldingen", "🔐"), "virusprot": ("Overbelastingsbescherming", "🦠"),
@@ -568,8 +570,7 @@ def vaststellen(c, c1, bron=None, topo=None, alleen=None):
         if kern.is_ip(b) and not r["bron_niet"] and _alles(r):
             eigen_regels[b].append(r)
     kandidaten = set(pf) | set(besl) | set(quar) | set(eigen_regels) | {ip for ip, ev in mt.items() if any(e["f2b"] for e in ev)}
-    regels_dev = {r[0] for r in c.execute("SELECT src FROM fw_log WHERE actie='block' AND uur>=? GROUP BY src HAVING SUM(n)>=?",
-                                          (t24, kern.EI("V3_BLOK_MIN_POGINGEN", 20))) if kern.privaat(r[0] or "")}
+    regels_dev = {r[0] for r in c.execute(SQL_BRONNEN, (t24, kern.EI("V3_BLOK_MIN_POGINGEN", 20))) if kern.privaat(r[0] or "")}
     if alleen:
         kandidaten, regels_dev = {alleen}, set()
     inc_per = {}

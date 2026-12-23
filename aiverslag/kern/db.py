@@ -6,7 +6,7 @@
 #  - één bewaarbeleid voor de items (f_*): kolom expires_at, berekend met vervalt()/vervalt_sql() — dezelfde regels die vroeger
 #    verspreid zaten over collect.prune (per ernst ×(1 + actie nodig), 'fix uitgevoerd', 'mogelijk opgelost') en ext32 (open items
 #    na STALE_H/STALE_HOOG_H); de CAP per categorie blijft apart
-import os, json, time, sqlite3, threading
+import os, sys, json, time, shutil, sqlite3, threading
 
 from . import E, EI, EF
 
@@ -18,7 +18,7 @@ INDEXEN_V1 = [("stats_metric_ts", "stats", "metric, ts"), ("actions_ts", "action
               ("cti_log_ts", "cti_log", "ts"), ("schrijflog_ts", "schrijflog", "ts")]
 # tabel: (tijdkolom, standaard aantal dagen, env-sleutel om het aan te passen)
 BEWAAR_V1 = {"triage_log": ("ts", 120, "BEWAAR_TRIAGE_D"), "actions": ("ts", 365, "BEWAAR_ACTIONS_D"), "cti_log": ("ts", 180, "BEWAAR_CTI_D"),
-             "schrijflog": ("ts", 365, "BEWAAR_SCHRIJFLOG_D"), "stats": ("ts", 180, "BEWAAR_STATS_D")}
+             "schrijflog": ("ts", 365, "BEWAAR_SCHRIJFLOG_D"), "stats": ("ts", 180, "BEWAAR_STATS_D"), "cti": ("ts", 90, None)}
 
 
 def eerste_keer(sleutel):
@@ -110,17 +110,98 @@ def opruimen_v1(pad=None, nu=None):
         for tabel, (kol, dagen, env) in BEWAAR_V1.items():
             if tabel not in t:
                 continue
-            d = EI(env, dagen)
+            d = EI(env, dagen) if env else dagen
             if d <= 0:
                 continue
             try:
                 weg[tabel] = c.execute(f"DELETE FROM {tabel} WHERE {kol} < ?", (nu - d * 86400,)).rowcount
             except sqlite3.Error as ex:
                 weg[tabel] = f"fout: {ex}"[:80]
+        # onderdrukte items: ver voorbij de langste onderdrukking; afgesloten onderzoeken: wie na een half jaar terugkomt, is nieuw.
+        # 'feedback' (jouw oordelen) en 'seen'/'hd_seen' (bekende toestellen, zonder datum van laatst gezien) blijven bewust staan.
+        for tabel, waar, grens in (("deleted", "ts < ?", nu - max(90 * 24, EI("SUPPRESS_H", 6)) * 3600),
+                                   ("hypotheses", "status NOT IN ('open','bevestigd') AND MAX(COALESCE(last_checked, 0), COALESCE(created, 0)) < ?",
+                                    nu - 180 * 86400)):
+            if tabel in t:
+                weg[tabel] = c.execute(f"DELETE FROM {tabel} WHERE {waar}", (grens,)).rowcount
         c.commit()
     finally:
         c.close()
     return weg
+
+
+def kolommen(c, nodig):
+    """Ontbrekende kolommen toevoegen: [(tabel, kolom, type)]. Starten twee processen tegelijk, dan kijkt het tweede binnen het
+    schrijfslot opnieuw; anders stopt het met 'duplicate column name'."""
+    def weg():
+        heeft = {t: {r[1] for r in c.execute(f"PRAGMA table_info({t})")} for t in {t for t, _, _ in nodig}}
+        return [(t, k, ty) for t, k, ty in nodig if k not in heeft[t]]
+    if not weg():
+        return
+    eigen = not c.in_transaction
+    if eigen:
+        c.execute("BEGIN IMMEDIATE")
+    try:
+        for t, k, ty in weg():
+            c.execute(f"ALTER TABLE {t} ADD COLUMN {k} {ty}")
+    except Exception:
+        if eigen:
+            c.rollback()
+        raise
+    if eigen:
+        c.commit()
+
+
+NIEUWER = {}                                    # databank: (versie in het bestand, versie van deze code), voor de zelftest
+
+
+def migreer(c, naam, versie, schema, extra=()):
+    """Schema van inzicht.db en intel.db, één transactie: de tabellen en indexen (CREATE … IF NOT EXISTS), de kolommen in `extra`
+    [(tabel, kolom, type)] en PRAGMA user_version. Wie iets toevoegt, verhoogt de versie; alleen toevoegen, nooit hernoemen of wissen:
+    na het terugdraaien van een update werkt de oude code verder op de nieuwere databank. Zo'n nieuwere databank wordt gemeld."""
+    v = c.execute("PRAGMA user_version").fetchone()[0]
+    if v > versie:
+        if naam not in NIEUWER:
+            print(f"kern.db: {naam} heeft schemaversie {v}, deze code kent {versie} (oudere code op een nieuwere databank)",
+                  file=sys.stderr, flush=True)
+        NIEUWER[naam] = (v, versie)
+        return
+    if v == versie:
+        return
+    try:
+        c.executescript("BEGIN IMMEDIATE;" + schema)
+        if c.execute("PRAGMA user_version").fetchone()[0] < versie:       # een ander proces kan net klaar zijn
+            kolommen(c, extra)
+            c.execute(f"PRAGMA user_version={versie}")
+        c.commit()
+    except Exception:
+        c.rollback()
+        raise
+
+
+def krimp(pad, max_mb=1000):
+    """VACUUM als meer dan een kwart van de databank leeg is. Niet als de schijf te vol is, en niet bij meer dan max_mb gegevens: zolang
+    het duurt kan niemand schrijven, en andere processen wachten hooguit 20 tot 30 s. Geeft wat er gebeurde."""
+    if not os.path.isfile(pad):
+        return "geen databank"
+    c = sqlite3.connect(pad, timeout=10, isolation_level=None)
+    try:
+        blad = c.execute("PRAGMA page_size").fetchone()[0]
+        n, leeg = c.execute("PRAGMA page_count").fetchone()[0], c.execute("PRAGMA freelist_count").fetchone()[0]
+        gegevens = (n - leeg) * blad
+        if leeg * 4 <= n or leeg * blad < 10e6:
+            return "niet nodig"
+        if gegevens > max_mb * 1e6:
+            return f"overgeslagen: {gegevens / 1e6:.0f} MB gegevens"
+        if shutil.disk_usage(os.path.dirname(os.path.abspath(pad))).free < 2 * gegevens + 200e6:
+            return "overgeslagen: te weinig schijfruimte"
+        c.execute("VACUUM")
+        c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        return f"{leeg * blad / 1e6:.0f} MB vrijgemaakt"
+    except sqlite3.Error as ex:
+        return f"mislukt: {ex}"[:120]
+    finally:
+        c.close()
 
 
 def opruimen_labels(c, nu=None):

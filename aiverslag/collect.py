@@ -51,15 +51,10 @@ def db():
       CREATE TABLE IF NOT EXISTS deleted(cat TEXT, key TEXT, ts INTEGER, PRIMARY KEY(cat,key));
       CREATE TABLE IF NOT EXISTS status(cat TEXT PRIMARY KEY, ts INTEGER, n_facts INTEGER, model TEXT, err TEXT);
       CREATE TABLE IF NOT EXISTS actions(id INTEGER PRIMARY KEY, ts INTEGER, cat TEXT, key TEXT, call TEXT, result TEXT);""")
-    for cat in CATS:
-        cols = {r[1] for r in c.execute(f"PRAGMA table_info(f_{cat})")}
-        for col in ("events", "prev_events", "total_events"):
-            if col not in cols: c.execute(f"ALTER TABLE f_{cat} ADD COLUMN {col} INTEGER DEFAULT 0")
-    for cat in CATS:
-        cols = {r[1] for r in c.execute(f"PRAGMA table_info(f_{cat})")}
-        for col, typ in (("onderzoek", "TEXT"), ("onderzoek_ts", "INTEGER DEFAULT 0"), ("onderzoek_ev", "INTEGER DEFAULT 0"),
-                         ("expires_at", "INTEGER")):      # ext40: één bewaarbeleid (kern/db.py)
-            if col not in cols: c.execute(f"ALTER TABLE f_{cat} ADD COLUMN {col} {typ}")
+    _kdb.kolommen(c, [(f"f_{cat}", col, typ) for cat in CATS for col, typ in
+                      (("events", "INTEGER DEFAULT 0"), ("prev_events", "INTEGER DEFAULT 0"), ("total_events", "INTEGER DEFAULT 0"),
+                       ("onderzoek", "TEXT"), ("onderzoek_ts", "INTEGER DEFAULT 0"), ("onderzoek_ev", "INTEGER DEFAULT 0"),
+                       ("expires_at", "INTEGER"))])      # ext40: één bewaarbeleid (kern/db.py)
     c.executescript("""CREATE TABLE IF NOT EXISTS stats(metric TEXT, ts INTEGER, value REAL);
       CREATE TABLE IF NOT EXISTS feedback(cat TEXT, key TEXT, titel TEXT, n INTEGER DEFAULT 0, ts INTEGER, PRIMARY KEY(cat,key));
       CREATE TABLE IF NOT EXISTS hypotheses(id INTEGER PRIMARY KEY, key TEXT UNIQUE, titel TEXT, ent TEXT, status TEXT DEFAULT 'open', severity TEXT,

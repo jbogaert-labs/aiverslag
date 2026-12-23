@@ -793,8 +793,8 @@ def werk_plan(nu_ts):
 def opruimen(nu_ts):
     c = werkdb.verbind()
     try:
-        grens = nu_ts - EI("V5_ANALIST_BEWAAR_D", 90) * 86400
-        oud = [r["id"] for r in c.execute("SELECT id FROM analist_run WHERE ts < ?", (grens,))]
+        dagen = EI("V5_ANALIST_BEWAAR_D", 90)              # 0 = niet opruimen, zoals in kern/werkdb.py
+        oud = [r["id"] for r in c.execute("SELECT id FROM analist_run WHERE ts < ?", (nu_ts - dagen * 86400,))] if dagen > 0 else []
         for rid in oud:
             c.execute("DELETE FROM analist_actie WHERE run=?", (rid,))
             c.execute("DELETE FROM analist_bewering WHERE run=?", (rid,))

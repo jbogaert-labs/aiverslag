@@ -66,6 +66,26 @@ def t_hersteltest():
         (" — langer geleden dan gepland" if oud else ""), ""
 
 
+def t_onderhoud():
+    """Het nachtelijke onderhoud van inzicht.db (opkuis en kopie): blijft het uit, dan groeit de databank en wordt elke ronde trager."""
+    from v2 import kern, taak
+    c = kern.db()
+    try:
+        s = taak.onderhoud_leeftijd(c)
+    finally:
+        c.close()
+    from kern import db as kdb
+    if kdb.NIEUWER:
+        return "let op", "databank gemaakt door een nieuwere versie van LabSentry: " + ", ".join(kdb.NIEUWER), \
+               "Dat kan na het terugdraaien van een update. Werkt er iets niet, installeer dan de nieuwere versie opnieuw."
+    if s is None:
+        return "nog niet gebeurd", "nog geen metingen", ""
+    if s > 2 * 86400:
+        return "let op", f"nachtelijk onderhoud van inzicht.db al {s / 86400:.0f} dagen niet gelukt: oude gegevens worden niet opgeruimd", \
+               "Kijk in de log: journalctl -u aiverslag-inzicht.service --since -26h"
+    return "ok", f"laatste nachtelijk onderhoud {s / 3600:.0f} uur geleden", ""
+
+
 def t_tokens():
     import collect, ext32
     c = collect.db()
@@ -94,7 +114,8 @@ def routes(app, guard):
     app.state.aiv_ext49 = True
     try:
         import ext19
-        for groep, naam, fn in (("Opslag", "Hersteltest back-up", t_hersteltest), ("Beveiliging", "App-tokens", t_tokens)):
+        for groep, naam, fn in (("Opslag", "Hersteltest back-up", t_hersteltest), ("Opslag", "Onderhoud databank", t_onderhoud),
+                                ("Beveiliging", "App-tokens", t_tokens)):
             if not any(n == naam for _, n, _ in ext19.CHECKS):
                 ext19.CHECKS.append((groep, naam, fn))
     except Exception as ex:

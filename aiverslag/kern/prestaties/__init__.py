@@ -1233,7 +1233,7 @@ def _top(soort, uren):
                 waar = {"poort": "(in_bps IS NOT NULL OR uit_bps IS NOT NULL)", "poort_pct": "pct IS NOT NULL",
                         "fouten": "fout_pm IS NOT NULL"}[soort]
                 for r in c.execute(f"SELECT toestel, poort, AVG({expr}) AS gem, MAX({expr}) AS mx FROM prs_poort_meting WHERE ts>=? AND {waar}"
-                                   " GROUP BY toestel, poort", (vanaf,)):
+                                   " GROUP BY +toestel, +poort", (vanaf,)):
                     if soort == "fouten" and not (r["mx"] or 0) > 0:
                         continue
                     voeg(r["toestel"], namen.get(r["toestel"], r["toestel"]), r["poort"], lab(r["toestel"], r["poort"]), r["gem"], r["mx"])
@@ -1262,10 +1262,10 @@ def _top(soort, uren):
                          r["v"], None)
             else:
                 for r in c.execute(f"SELECT toestel, AVG({soort}) AS gem, MAX({soort}) AS mx FROM prs_meting WHERE ts>=? AND {soort} IS NOT NULL"
-                                   " GROUP BY toestel", (vanaf,)):
+                                   " GROUP BY +toestel", (vanaf,)):
                     voeg(r["toestel"], namen.get(r["toestel"], r["toestel"]), None, namen.get(r["toestel"], r["toestel"]), r["gem"], r["mx"])
                 for r in c.execute(f"SELECT toestel, deel, AVG({soort}) AS gem, MAX({soort}) AS mx FROM prs_deel_meting WHERE ts>=? AND {soort} IS NOT NULL"
-                                   " GROUP BY toestel, deel", (vanaf,)):
+                                   " GROUP BY +toestel, +deel", (vanaf,)):
                     nm, sd = dnaam.get((r["toestel"], r["deel"]), (r["deel"], None))
                     if sd in soorten:
                         voeg(r["toestel"], namen.get(r["toestel"], r["toestel"]), r["deel"], f"{namen.get(r['toestel'], r['toestel'])} · {nm}",
@@ -1281,7 +1281,7 @@ def _top(soort, uren):
             else:
                 gw = {(r["toestel"], r["deel"]): r["naam"] or r["deel"] for r in c.execute("SELECT toestel, deel, naam FROM prs_deel WHERE soort='gateway'")}
                 for r in c.execute(f"SELECT toestel, deel, AVG({kol}) AS gem, MAX({kol}) AS mx FROM prs_deel_meting WHERE ts>=? AND {kol} IS NOT NULL"
-                                   " GROUP BY toestel, deel", (vanaf,)):
+                                   " GROUP BY +toestel, +deel", (vanaf,)):
                     if (r["toestel"], r["deel"]) in gw:
                         voeg(r["toestel"], namen.get(r["toestel"], r["toestel"]), r["deel"],
                              f"{namen.get(r['toestel'], r['toestel'])} · {gw[(r['toestel'], r['deel'])]}", r["gem"], r["mx"])
@@ -1298,7 +1298,7 @@ def _easysmart(c, t, uren):
     try:
         namen = {r["id"]: r["naam"] or r["id"].split(":", 1)[-1] for r in c.execute("SELECT id, naam FROM net_apparaat WHERE soort='switch'")}
         reeks = {}
-        for r in c.execute("SELECT switch, poort, ts, rx_fout, tx_fout FROM net_meting WHERE ts>=? ORDER BY switch, poort, ts",
+        for r in c.execute("SELECT switch, poort, ts, rx_fout, tx_fout FROM net_meting WHERE ts>=? ORDER BY +switch, +poort, ts",
                            (t - (3600 if uren == 0 else uren * 3600),)):
             if r["rx_fout"] is not None or r["tx_fout"] is not None:
                 reeks.setdefault((r["switch"], r["poort"]), []).append((r["ts"], (r["rx_fout"] or 0) + (r["tx_fout"] or 0)))

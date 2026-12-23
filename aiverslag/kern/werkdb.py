@@ -305,7 +305,10 @@ CREATE INDEX IF NOT EXISTS pas_trap_van ON pas_trap(van, ts);
 CREATE TABLE IF NOT EXISTS pas_bron(id TEXT PRIMARY KEY, ts INTEGER, laatst_ok INTEGER, status TEXT, fout TEXT, tip TEXT, cursor TEXT, data TEXT)
 """
 
-MIGRATIES = [(1, SQL_1), (2, SQL_2), (3, SQL_3), (4, SQL_4), (5, SQL_5), (6, SQL_6), (7, SQL_7), (8, SQL_8), (9, SQL_9), (10, SQL_10)]
+# wachtrij.voeg_toe(eenmalig=True) zoekt ook afgewerkte taken, dus zonder status: de gedeeltelijke index taak_uniek helpt daar niet
+SQL_11 = "CREATE INDEX IF NOT EXISTS taak_sleutel ON taak(soort, sleutel)"
+
+MIGRATIES = [(1, SQL_1), (2, SQL_2), (3, SQL_3), (4, SQL_4), (5, SQL_5), (6, SQL_6), (7, SQL_7), (8, SQL_8), (9, SQL_9), (10, SQL_10), (11, SQL_11)]
 _KLAAR = set()
 _LOCK = threading.Lock()
 
@@ -494,7 +497,7 @@ def tellingen(c):
 
 BEWAAR = {"promptlog": ("V5_PROMPTLOG_DAGEN", 30, "ts"), "prestatie": ("V5_PRESTATIE_DAGEN", 90, "ts"),
           "export_download": ("V5_WACHTRIJ_DAGEN", 90, "ts"), "beslislog": (None, 365, "ts"),
-          "analist_actie": (None, 90, "ts"), "analist_bewering": (None, 90, None), "analist_run": (None, 90, "ts"),
+          "analist_actie": ("V5_ANALIST_BEWAAR_D", 90, "ts"), "analist_bewering": (None, 90, None), "analist_run": ("V5_ANALIST_BEWAAR_D", 90, "ts"),
           "pcap": (None, 90, "ts"), "inspectie_log": (None, 180, "ts"), "inspectie": (None, 365, "ts"),
           "net_meting": ("V5_NETWERK_METING_D", 14, "ts"), "net_client_hist": (None, 90, "ts"), "net_gebeurtenis": (None, 180, "ts"),
           "ont_scan": (None, 90, "ts"), "ont_gebeurtenis": (None, 90, "ts"), "conf_gebeurtenis": (None, 180, "ts"),

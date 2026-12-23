@@ -127,19 +127,22 @@ def send(payload, only=None):
                 payload = {k: (taal.uit(v) if k in ("title", "body", "titel", "tekst") else v) for k, v in payload.items()}
         except Exception: pass
         data = json.dumps(payload, ensure_ascii=False)
+        # eerst alles versturen, dan in één korte transactie opslaan: een traag toestel houdt de databank niet op slot
+        gedaan = []
         for r in rows:
             try:
                 webpush({"endpoint": r["endpoint"], "keys": {"p256dh": r["p256dh"], "auth": r["auth"]}}, data=data,
                         vapid_private_key=KEYFILE, vapid_claims={"sub": SUB}, ttl=86400, timeout=15,
                         headers={"Urgency": "high" if payload.get("level") != "test" else "normal"})
-                ok += 1; c.execute("UPDATE push_subs SET last_ok=?, fails=0 WHERE id=?", (int(time.time()), r["id"]))
+                ok += 1; gedaan.append(("UPDATE push_subs SET last_ok=?, fails=0 WHERE id=?", (int(time.time()), r["id"])))
             except WebPushException as ex:
                 code = getattr(getattr(ex, "response", None), "status_code", 0)
                 err = f"{r['naam'] or r['id']}: HTTP {code}"
-                if code in (404, 410): c.execute("DELETE FROM push_subs WHERE id=?", (r["id"],))
-                else: c.execute("UPDATE push_subs SET fails=fails+1 WHERE id=?", (r["id"],))
+                if code in (404, 410): gedaan.append(("DELETE FROM push_subs WHERE id=?", (r["id"],)))
+                else: gedaan.append(("UPDATE push_subs SET fails=fails+1 WHERE id=?", (r["id"],)))
             except Exception as ex:
-                err = f"{r['naam'] or r['id']}: {ex!r}"[:120]; c.execute("UPDATE push_subs SET fails=fails+1 WHERE id=?", (r["id"],))
+                err = f"{r['naam'] or r['id']}: {ex!r}"[:120]; gedaan.append(("UPDATE push_subs SET fails=fails+1 WHERE id=?", (r["id"],)))
+        for q, par in gedaan: c.execute(q, par)
         c.execute("DELETE FROM push_subs WHERE fails>=20"); c.commit()
         return ok, err
     finally: c.close()

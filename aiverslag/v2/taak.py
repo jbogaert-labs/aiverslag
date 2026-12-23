@@ -70,6 +70,19 @@ def _gedaan(c, k):
     if _D["overgeslagen"]:
         return                         # de stap ervoor werd door de deadline overgeslagen: volgende ronde opnieuw
     kern.mset(c, "stap_" + k, kern.nu())
+    c.commit()                         # meteen vastleggen: de volgende stap wacht op het netwerk en mag inzicht.db niet op slot houden
+
+
+def onderhoud_leeftijd(c):
+    """Seconden sinds het laatste geslaagde onderhoud; nog nooit gelukt: sinds de eerste meting. None = nog geen gegevens."""
+    laatst = kern.mget(c, "stap_onderhoud") or c.execute("SELECT MIN(ts) FROM steekproef").fetchone()[0]
+    return kern.nu() - laatst if laatst else None
+
+
+def _onderhoud_achter(c):
+    """Al meer dan 36 uur geen onderhoud, dus de nachtelijke stap aan het einde haalt het niet (een ronde die altijd over de deadline
+    gaat)? Dan loopt het nu vooraan, vóór de metingen; mislukt het, dan pas na een uur opnieuw."""
+    return (onderhoud_leeftijd(c) or 0) > 36 * 3600 and _aan_de_beurt(c, "onderhoud_poging", 3600)
 
 
 def onderhoud(c):
@@ -79,7 +92,9 @@ def onderhoud(c):
     for tabel, (kol, dagen, soort) in BEWAAR.items():
         grens = kern.dag_plus(kern.dag(ts), -dagen) if soort == "dag" else ts - dagen * 86400
         weg[tabel] = c.execute(f"DELETE FROM {tabel} WHERE {kol} < ?", (grens,)).rowcount
-    weg["paar"] = c.execute("DELETE FROM paar WHERE status='geleerd' AND laatst < ?", (ts - 90 * 86400,)).rowcount
+    weg["paar"] = c.execute("DELETE FROM paar WHERE status!='ok' AND laatst < ?", (ts - 90 * 86400,)).rowcount      # 'ok' koos je zelf
+    if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bewijs_extra'").fetchone():
+        weg["bewijs_extra"] = c.execute("DELETE FROM bewijs_extra WHERE geldig_tot < ?", (ts - 30 * 86400,)).rowcount     # vervallen
     c.commit()
     # back-up
     bdir = os.path.join(kern.DATA, "backup")
@@ -169,6 +184,11 @@ def _draai(args, log, T0):
                 log["geo"].update(ok=False, fout=r["fout"][:300])
             if gelukt(log, "geo"):
                 _gedaan(c, "geo")
+        if _onderhoud_achter(c):
+            _gedaan(c, "onderhoud_poging")
+            _stap(log, "onderhoud", onderhoud, c)
+            if gelukt(log, "onderhoud"):
+                _gedaan(c, "onderhoud")
         vorige = c.execute("SELECT MAX(ts) FROM steekproef").fetchone()[0] or 0
         te_vroeg = not args.alles and kern.nu() - vorige < (stroom.interval_min() - 1) * 60
         if client is not None and not args.zonder_meting and te_vroeg:
@@ -200,7 +220,9 @@ def _draai(args, log, T0):
         _stap(log, "dagoverzicht", digest.bewaar_ochtend, c, c1)
         if v4taak is not None:
             _stap(log, "v4-na", v4taak.stappen_na, c, c1, t, client, log, args, _stap, _aan_de_beurt, _gedaan)
-        if args.alles or (kern.uur() >= 3 and _aan_de_beurt(c, "onderhoud", 20 * 3600)):
+        if "onderhoud" in log:
+            pass                                   # liep in deze ronde al
+        elif args.alles or (kern.uur() >= 3 and _aan_de_beurt(c, "onderhoud", 20 * 3600)):
             _stap(log, "onderhoud", onderhoud, c)
             if gelukt(log, "onderhoud"):
                 _gedaan(c, "onderhoud")
