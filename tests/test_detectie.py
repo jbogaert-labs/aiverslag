@@ -20,6 +20,7 @@ sys.path.insert(0, AIV)
 import collect  # noqa: E402
 import ext5  # noqa: E402
 import ext6  # noqa: E402
+import ext10  # noqa: E402
 import ext16  # noqa: E402
 import ext17  # noqa: E402
 import ext20  # noqa: E402
@@ -32,6 +33,7 @@ import ext36  # noqa: E402
 import ext41  # noqa: E402
 import fixes  # noqa: E402
 import kern  # noqa: E402
+from kern.bewaking import controles  # noqa: E402
 from v3 import bewijs, blokkade, oordeel  # noqa: E402
 from v4 import web as web4  # noqa: E402
 
@@ -225,6 +227,55 @@ def test_pass_for_one_port_is_reported_as_a_part(monkeypatch):
 def test_floating_block_goes_first(monkeypatch):
     assert not _vlan(monkeypatch, {"action": "pass", "destination_net": "any"},
                      {"action": "block", "destination_net": "iot", "interface": "lan,iot", "sequence": 99})
+
+
+@pytest.mark.parametrize("blok,regel,uit", [
+    ({"quick": "0"}, {}, [("alles", "")]),                                             # without quick the later rule decides
+    ({"quick": "1"}, {}, []),
+    ({"quick": "0"}, {"destination_net": "iot", "destination_port": "80", "protocol": "TCP"}, [("alles", "TCP poort 80")])])
+def test_floating_rule_without_quick_does_not_decide(monkeypatch, blok, regel, uit):
+    r = _vlan(monkeypatch, {"action": "block", "destination_net": "any", "interface": "", **blok},
+              {"action": "pass", "destination_net": "any", "description": "alles", "sequence": 9, **regel})
+    assert [(x["regel"], x["deel"]) for x in r] == uit
+
+
+def test_floating_pass_without_quick_counts_until_a_later_rule_fits(monkeypatch):
+    los = {"action": "pass", "destination_net": "any", "interface": "", "quick": "0", "description": "los"}
+    assert [x["regel"] for x in _vlan(monkeypatch, dict(los))] == ["los"]
+    assert not _vlan(monkeypatch, dict(los), {"action": "block", "destination_net": "iot", "sequence": 9})
+
+
+# ------------------------------------------------------------ catching up after a standstill
+def _log(monkeypatch, regels):
+    api = lambda p, b=None: regels if "firewall/log" in p else []  # noqa: E731
+    monkeypatch.setattr(collect, "api", api)
+
+
+@pytest.mark.parametrize("tussen,sleutel", [(3600, None), (300, "scan:8.8.4.4")])
+def test_slow_blocks_over_a_day_are_not_a_port_scan(db, monkeypatch, tussen, sleutel):
+    nu = collect.time.time()
+    _log(monkeypatch, [{"__timestamp__": nu - 60 - i * tussen, "action": "block", "src": "8.8.4.4", "dst": "192.168.1.1", "protoname": "tcp",
+                        "dstport": 1000 + i} for i in range(24)])
+    assert [f["key"] for f in collect.col_firewall(db, nu - 86_400)] == ([sleutel] if sleutel else [])
+
+
+@pytest.mark.parametrize("tussen,gemeld", [(7200, False), (60, True)])
+def test_internal_contacts_over_a_day_are_not_an_internal_scan(db, monkeypatch, tussen, gemeld):
+    nu = collect.time.time()
+    db.executescript("CREATE TABLE ent_seen(ent, kind, val, first_ts, last_ts, PRIMARY KEY(ent, kind, val)); CREATE TABLE stats(metric, ts, value)")
+    _log(monkeypatch, [{"__timestamp__": nu - 60 - i * tussen, "action": "pass", "src": "192.168.1.5", "dst": f"192.168.1.{20 + i}", "protoname": "tcp",
+                        "dstport": 445} for i in range(12)])
+    uit = ext10.detect(db, nu - 86_400)
+    assert any("gedrag:lateraal:192.168.1.5" == f["key"] for f in uit) is gemeld
+
+
+@pytest.mark.parametrize("uren,vol", [(24, True), (1, False)])
+def test_cut_off_log_is_noted_when_catching_up(db, monkeypatch, uren, vol):
+    nu = collect.time.time()
+    monkeypatch.setattr(collect, "LOG_LIMIT", 10)
+    _log(monkeypatch, [{"__timestamp__": nu - i * 60, "action": "pass"} for i in range(10)])
+    collect.col_firewall(db, nu - uren * 3600)
+    assert bool(collect.getmeta(db, "log_vol")) is vol
 
 
 # ------------------------------------------------------------ blocked devices
@@ -434,6 +485,8 @@ def test_monitored_device_is_reported_although_its_lease_lives(db, monkeypatch):
     monkeypatch.setattr(ext21, "C", types.SimpleNamespace(rows_of=lambda x: x, api=api, F=collect.F, getmeta=collect.getmeta, setmeta=collect.setmeta))
     monkeypatch.setattr(ext21, "fw_ips", lambda: set())
     monkeypatch.setattr(ext21, "pve_names", lambda c: {})
+    monkeypatch.setattr(controles, "ping", lambda ip, **k: types.SimpleNamespace(ok=False))
+    monkeypatch.setattr(ext6, "qapi", lambda *a, **k: [])
     monkeypatch.setattr(ext5, "merged", lambda h: {"dev": {}})
     monkeypatch.setattr(ext5, "pushes", lambda h: [])
     klok = [nu]
@@ -445,3 +498,24 @@ def test_monitored_device_is_reported_although_its_lease_lives(db, monkeypatch):
     assert any(f["key"].startswith("dev:weg:") for f in ext21.col_apparaten(db, nu))
     lease["expire"] = str(klok[0] + 86_000)                                            # renewed a moment ago: the device is on
     assert not any(f["key"].startswith("dev:weg:") for f in ext21.col_apparaten(db, nu))
+
+
+@pytest.mark.parametrize("ping,arp,ander,gemeld", [
+    (True, False, False, False), (False, True, False, False), (False, False, False, True), (True, True, True, True)])
+def test_quiet_device_that_is_on_is_not_offline(db, monkeypatch, ping, arp, ander, gemeld):
+    nu = 1_800_000_000
+    lease = {"address": "192.168.1.7", "hwaddr": "aa:bb:cc:dd:ee:07", "expire": str(nu + 14 * 3600), "valid_lifetime": "86400"}     # renewed 10 h ago
+    api = lambda p, b=None: [lease] if "kea" in p else []  # noqa: E731
+    monkeypatch.setattr(ext21, "C", types.SimpleNamespace(rows_of=lambda x: x, api=api, F=collect.F, getmeta=collect.getmeta, setmeta=collect.setmeta))
+    monkeypatch.setattr(ext21, "fw_ips", lambda: set())
+    monkeypatch.setattr(ext21, "pve_names", lambda c: {})
+    monkeypatch.setattr(ext5, "merged", lambda h: {"dev": {}})
+    monkeypatch.setattr(ext5, "pushes", lambda h: [])
+    monkeypatch.setattr(ext21.time, "time", lambda: nu)
+    monkeypatch.setattr(controles, "ping", lambda ip, **k: types.SimpleNamespace(ok=ping))
+    monkeypatch.setattr(ext6, "qapi", lambda *a, **k: [{"ip": "192.168.1.7", "mac": "AA:BB:CC:DD:EE:07"}] if arp else [])
+    ext21.col_apparaten(db, nu - 3600)
+    db.execute("UPDATE apparaat SET bewaken=1")
+    if ander:                                                                         # the address belongs to another device by now
+        db.execute("INSERT INTO apparaat(sleutel, mac, ip, eerst, laatst) VALUES('x','x','192.168.1.7',?,?)", (nu, nu))
+    assert any(f["key"].startswith("dev:weg:") for f in ext21.col_apparaten(db, nu)) is gemeld
