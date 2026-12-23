@@ -3,7 +3,7 @@
 // logboek (ook geweigerde aanvragen).
 import { h } from '../core/dom.js';
 import { get, post } from '../core/api.js';
-import { getal, rel, kort } from '../core/fmt.js';
+import { getal, rel, kort, notatie } from '../core/fmt.js';
 import { card, hd, kpi, tag, empty, fout, callout } from '../ui/kaart.js';
 import { table } from '../ui/tabel.js';
 import { tabs } from '../ui/tabs.js';
@@ -80,7 +80,7 @@ export default async function crowdsec(params, ctx) {
     return h('.grid',
       card('budget deze maand', h('div', h('p', { style: { margin: '0 0 6px' } }, `${c.maand} van ${c.max} gebruikt · ${c.vandaag} vandaag (max ${c.dagmax}) · nu vrij: ${c.normaal_vrij} normaal / ${c.hoog_vrij} prio hoog`),
         h('.progress', h('i', { style: { '--w': pct + '%', '--col': pct > 90 ? 'var(--err)' : pct > 70 ? 'var(--mid)' : 'var(--ok)' } })),
-        c.geblokkeerd_tot ? h('p.mid', { style: { fontSize: '12px' } }, 'Opzoekingen gepauzeerd tot ' + new Date(c.geblokkeerd_tot * 1000).toLocaleString('nl-BE')) : null), { cls: 's6' }),
+        c.geblokkeerd_tot ? h('p.mid', { style: { fontSize: '12px' } }, 'Opzoekingen gepauzeerd tot ' + new Date(c.geblokkeerd_tot * 1000).toLocaleString(notatie())) : null), { cls: 's6' }),
       card('zelf opzoeken', h('div', h('.row', ip, h('div', { style: { flex: 1, minWidth: '160px' } }, reden), h('button.btn.sm', { type: 'button', onclick: zoek }, 'Opzoeken')), res,
         h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', margin: '6px 0 0' } }, 'Alleen publieke adressen, niet je WAN-adres, niet wat al op de blocklist staat; de reden moet minstens 8 tekens hebben.')), { cls: 's6' }),
       h('.s12', filt),

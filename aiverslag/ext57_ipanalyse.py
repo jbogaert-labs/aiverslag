@@ -158,7 +158,7 @@ def t_ipanalyse():
         return "let op", f"bronnen {txt}; SYSLOG_DIR is niet leesbaar", I.BRON_TIP.get("syslog", "")
     if slecht:
         b = slecht[0]
-        return "let op", (f"bronnen {txt}; {b['naam']}: {b['status']}" + (f" ({b['fout']})" if b.get("fout") else ""))[:300], \
+        return "let op", (f"bronnen {txt}; {b['naam']}: " + ("geen recht" if b["status"] == "recht" else f"fout ({b.get('fout') or '?'})"))[:300], \
             (b.get("tip") or I.BRON_TIP.get(b["id"]) or "Zie 🔎 IP-analyse.")
     if not any(b["status"] == "ok" for b in bronnen):
         return "ok", f"nog geen ronde van de verzamelaar (elke {I.interval_min()} min); bronnen {txt}", ""

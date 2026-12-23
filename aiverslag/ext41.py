@@ -418,7 +418,7 @@ class Bronnen:
                 uit.append(("feed", {"naam": r["naam"], "ok": bool(r["ok"]), "nieuw": nieuw, "n": r["n"] if "n" in k else None}, f"feed:{r['naam']}:{r['ts']}"))
                 if f0 is not None and (not r["ok"] or nieuw):
                     uit.append(("gebeurtenis", {"ts": r["ts"], "bron": "intel", "ernst": "laag" if r["ok"] else "midden",
-                                                "tekst": f"feed {r['naam']} " + (f"bijgewerkt (+{nieuw})" if r["ok"] else f"mislukt: {(r['fout'] or '')[:80]}"),
+                                                "tekst": f"dreigingsfeed {r['naam']} " + (f"bijgewerkt (+{nieuw})" if r["ok"] else f"niet bijgewerkt: {(r['fout'] or '')[:80]}"),
                                                 "link": "#dreiging"}, f"feedg:{r['naam']}:{r['ts']}"))
                 f0 = max(f0 or 0, r["ts"] or 0)
             self.cur["feed"] = f0 if f0 is not None else int(time.time())

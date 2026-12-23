@@ -2,6 +2,7 @@
 // meter, spreiding (ernst × vertrouwen), aanvalsgraaf (kolommen uit incident.graaf, rode paden geanimeerd) en een donut.
 // Tooltip via één gedeeld element (#tip); elke grafiek heeft role=img + aria-label (en een tekstalternatief waar zinvol).
 import { h, svg, esc } from '../core/dom.js';
+import { notatie } from '../core/fmt.js';
 
 export const REEKS = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)'];
 const tipEl = () => document.getElementById('tip');
@@ -19,7 +20,7 @@ function verplaats(e) {
 }
 export const verbergTip = () => { const t = tipEl(); if (t) t.style.display = 'none'; };
 const tip = (el, html) => { el.addEventListener('pointermove', e => toonTip(e, typeof html === 'function' ? html() : html)); el.addEventListener('pointerleave', verbergTip); return el; };
-const nl = v => (typeof v === 'number' ? v.toLocaleString('nl-BE', { maximumFractionDigits: 1 }) : esc(v));
+const nl = v => (typeof v === 'number' ? v.toLocaleString(notatie(), { maximumFractionDigits: 1 }) : esc(v));
 
 export function sparkline(waarden, o = {}) {
   const vals = (waarden || []).map(Number).filter(v => isFinite(v));

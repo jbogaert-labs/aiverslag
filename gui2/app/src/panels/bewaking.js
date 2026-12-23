@@ -4,7 +4,7 @@
 // mee in de beschikbaarheid. Tabbladen: Overzicht · Monitors · Rapport · Gebeurtenissen.
 import { h } from '../core/dom.js';
 import { get, post, qs, vergeet } from '../core/api.js';
-import { dagTijd, rel, duur } from '../core/fmt.js';
+import { dagTijd, rel, duur, decimaal } from '../core/fmt.js';
 import { card, hd, kpi, tag, dot, empty, fout, callout } from '../ui/kaart.js';
 import { tabs } from '../ui/tabs.js';
 import { table } from '../ui/tabel.js';
@@ -18,9 +18,9 @@ const ST = { op: ['op', 'ok', 'ok'], waarschuwing: ['waarschuwing', 'mid', 'mid'
   onderhoud: ['onderhoud', 'acc', 'off'], onbekend: ['nog niet gecontroleerd', '', 'off'], uit: ['uit', '', 'off'] };
 const stTag = s => tag((ST[s] || [s])[0], (ST[s] || [, ''])[1]);
 const stDot = s => dot((ST[s] || [, , 'off'])[2]);
-const pct = x => x == null ? '—' : (x >= 99.995 ? '100' : x.toFixed(x >= 99 ? 2 : 1)).replace('.', ',') + ' %';
+const pct = x => x == null ? '—' : decimaal(x >= 99.995 ? '100' : x.toFixed(x >= 99 ? 2 : 1)) + ' %';
 const pctKlasse = (x, sla) => x == null ? '' : x >= sla ? 'ok' : x >= sla - 2 ? 'mid' : 'err';
-const ms = x => x == null ? '—' : (x < 10 ? String(Math.round(x * 10) / 10).replace('.', ',') : Math.round(x)) + ' ms';
+const ms = x => x == null ? '—' : (x < 10 ? decimaal(Math.round(x * 10) / 10) : Math.round(x)) + ' ms';
 // ext54: pakketverlies en jitter van een ping-monitor (het glijdende venster van de laatste rondes); leeg zolang er geen ICMP-ronde is
 const kwal = k => k && (k.verlies != null || k.jitter != null) ? `verlies ${pct(k.verlies)} · jitter ${ms(k.jitter)}` : null;
 const SOORTHULP = { ping: 'IP-adres of hostnaam', tcp: 'IP-adres of hostnaam + poort', http: 'volledige URL, bv. https://192.168.1.20:5001/',
@@ -93,7 +93,7 @@ export default async function bewaking(params, ctx) {
       const rijen = lijst.map(m => {
         const r = res[m.id];
         return h('li', h('label.chk', h('input', { type: 'checkbox', checked: true, onchange: e => { if (e.target.checked) gekozen.add(m.id); else gekozen.delete(m.id); } }),
-          h('b', m.naam)), h('span.muted', ` ${m.doel || ''} · al ${String(m.dagen).replace('.', ',')} d plat · ${ACTIE[m.actie] || ''}`),
+          h('b', m.naam)), h('span.muted', ` ${m.doel || ''} · al ${decimaal(m.dagen)} d plat · ${ACTIE[m.actie] || ''}`),
           r ? tag(r.ok ? 'antwoordt weer' : 'nog altijd weg', r.ok ? 'ok' : 'warn') : null);
       });
       const hertest = async e => {

@@ -105,7 +105,8 @@ if ss -ltnp | grep -E ':443 ' | grep -vq nginx; then PORT=8443; fi
 # http → https op poort 80, tenzij een ander programma die poort gebruikt; IPv6 alleen als de kernel het heeft
 HTTP80=1
 if ss -ltnp | grep -E ':80 ' | grep -vq nginx; then HTTP80=0; fi
-V6() { [ ! -e /proc/net/if_inet6 ] || printf '\n    listen [::]:%s;' "$1"; }
+IF6=${AIV_IF_INET6:-/proc/net/if_inet6}
+V6() { [ ! -e "$IF6" ] || printf '\n    listen [::]:%s;' "$1"; }
 DOEL="https://\$host"; [ "$PORT" = 443 ] || DOEL="https://\$host:$PORT"
 
 # 4. nginx
@@ -172,6 +173,19 @@ server {
 EOF
 fi
 ln -sf "$NGX/sites-available/aiverslag" "$NGX/sites-enabled/aiverslag"
+# zonder IPv6 in de kernel weigert nginx de standaardsite van de distributie (listen [::]:80), en dan start er niets. Die site gaat dan uit,
+# alleen als ze nog precies die van het pakket is; het bestand zelf blijft staan.
+STD="$NGX/sites-enabled/default"
+if [ ! -e "$IF6" ] && [ -L "$STD" ] && grep -qE '^[[:space:]]*listen[[:space:]]+\[::\]' "$STD" 2>/dev/null; then
+  if dpkg-query -W -f '${Conffiles}\n' nginx-common 2>/dev/null | grep -qF "/etc/nginx/sites-available/default $(md5sum < "$STD" | cut -d' ' -f1)"; then
+    rm -f "$STD"
+    T ">>> deze machine heeft geen IPv6: de standaardsite van nginx is uitgezet (sites-available/default blijft staan)" \
+      ">>> this machine has no IPv6: the default site of nginx was turned off (sites-available/default stays)"
+  else
+    T ">>> deze machine heeft geen IPv6: haal de regels 'listen [::]:…' uit $STD als nginx hieronder een fout geeft" \
+      ">>> this machine has no IPv6: remove the lines 'listen [::]:…' from $STD if nginx reports an error below"
+  fi
+fi
 nginx -t
 systemctl enable --now nginx >/dev/null 2>&1 || true
 systemctl reload nginx

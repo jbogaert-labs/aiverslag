@@ -1,5 +1,5 @@
 [Unit]
-Description=Elk uur AI verslag
+Description=LabSentry: elk uur een analyse
 [Timer]
 OnCalendar=hourly
 Persistent=true

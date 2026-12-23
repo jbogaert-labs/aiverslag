@@ -1,0 +1,1 @@
+import{c as s}from"./c-RBJE5NNU.js";function a(r,o="",n=3800){let t=document.getElementById("toasts");if(!t)return;let e=s(".toast",{class:o,role:o==="err"?"alert":"status"},r);for(t.append(e);t.children.length>4;)t.firstChild.remove();setTimeout(()=>{e.classList.add("weg"),setTimeout(()=>e.remove(),400)},n)}export{a};

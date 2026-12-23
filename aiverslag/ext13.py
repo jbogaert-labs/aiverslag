@@ -80,7 +80,7 @@ def install(mod):
             regel = "; ".join(f"{f['titel'].split(' omzeilt')[0]}: {f['feiten'].split(': ', 1)[-1].split('. ')[0]}" for f in byp[:10])
             out.append(C.F("gedrag:dnsbypass", "midden" if enc else "laag",
                            f"{len(byp)} apparaten gebruiken een externe DNS-server" + (f" ({len(enc)} versleuteld via DoH/DoT)" if enc else ""),
-                           f"{regel}. Zij ontwijken Unbound en je blocklist. Gewone DNS naar je provider (195.130.130.2/195.130.131.2) of 1.1.1.1 is meestal "
+                           f"{regel}. Zij ontwijken Unbound en je blocklist. Gewone DNS naar je provider of 1.1.1.1 is meestal "
                            "een vast ingesteld adres (printer, Proxmox, VM); DoH/DoT is versleuteld en vaak de browser.", sum(f["n"] for f in byp),
                            actie="Eén regel lost dit voor alle apparaten op: Firewall > NAT > Port Forward, per LAN/VLAN: TCP/UDP, bestemming NIET 'This Firewall', "
                                  "poort 53, doorsturen naar 127.0.0.1 poort 53. Blokkeer daarnaast uitgaand TCP/UDP 853."))

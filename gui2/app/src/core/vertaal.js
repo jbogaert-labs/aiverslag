@@ -95,8 +95,11 @@ export function vt(tekst, diep = 0) {
     if (zonder !== kern.slice(2)) en = '→ ' + zonder;
   }
   if (en == null) {
+    const zinnen = ZIN.test(kern);
     for (const p of PAT) {
       if (p.stuk && !kern.includes(p.stuk)) continue;
+      if (p.letters < 10 && zinnen && p.en.startsWith('{0} ')) continue;                              // '{0} van {1}' hoort bij één zin; meer zinnen: elk apart (opgesplitst)
+      if (kern.includes(' | ') && !p.en.includes(' | ')) continue;      // een lijst: elk deel apart (opgesplitst), anders slikt '{0}: fout' de hele lijst in
       const r = p.re.exec(kern);
       // de ingevulde waarden mogen niet meer letters hebben dan de vaste tekst: '{0} van {1}' vertaalt geen hele zin van de server
       // (een vaste tekst van 20 letters of meer is eigen genoeg: daar mogen de waarden, zoals toestelnamen, langer zijn);
@@ -126,8 +129,8 @@ export function vt(tekst, diep = 0) {
 }
 
 const ZIN = /(?<=[.!?]) (?=\p{Lu})/u;
-const LOS = new Set([ZIN, ' · ', ' | ', '; ']);              // echt losse delen: ook goed als maar één deel bekend is (de rest schreef de AI)
-const SCHEIDING = [ZIN, ' · ', ' — ', '; ', ' | ', ', '];
+const LOS = new Set(['\n', ZIN, ' · ', ' | ', '; ']);              // echt losse delen: ook goed als maar één deel bekend is (de rest schreef de AI)
+const SCHEIDING = ['\n', ZIN, ' · ', ' — ', '; ', ' | ', ', '];
 /** Een regel uit losse zinnen of delen ('3 op · laatste ronde 12:07'): elk deel apart. Bij een komma of streepje moet minstens de helft van de letters vertaald raken. */
 function opgesplitst(kern, diep) {
   const letters = s => (s.match(/\p{L}/gu) || []).length;

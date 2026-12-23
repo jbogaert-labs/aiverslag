@@ -19,7 +19,7 @@
 | `OPN_API_USER` | tekst | `aiverslag` | Naam (begin van de naam) van de OPNsense-API-gebruiker van LabSentry: diens configuratiewijzigingen tellen als eigen werk (laag). Let op: v1 neemt één naam, v3 leest een komma-lijst. |
 | `CFG_USERS` | lijst | `—` | Gekende beheerders (OPNsense-gebruikersnamen, komma-gescheiden). Na de leerperiode van 7 dagen is een configuratiewijziging door een onbekende gebruiker verdacht; door deze namen nooit. |
 | `API_CACHE_S` | kommagetal (s) | `30` | Hoelang de webdienst een antwoord van de OPNsense-API hergebruikt voor hij het opnieuw vraagt; tijdens een analyse-run vervalt niets. 0 = telkens opnieuw vragen. |
-| `WAN_IP` | lijst | `<uit OPNsense>` | Je publieke WAN-adres(sen), komma-gescheiden; leeg = gelezen uit de WAN-interface. Voor Shodan, eigen diensten en topologie. Let op: zonder waarde gebruikt de CTI-poortwachter een vast adres uit de code (ext8). |
+| `WAN_IP` | lijst | `<uit OPNsense>` | Je publieke WAN-adres(sen), komma-gescheiden; leeg = gelezen uit de WAN-interface. Voor Shodan, eigen diensten en topologie. |
 | `BLOCK_ALIAS` | tekst | `AI_Blocklist` | OPNsense-alias waarin de Fix-knop ‘IP blokkeren’ (en de blokkeerknop in de noodmelding) externe adressen zet. Er moet een blokkeerregel met deze alias bestaan. |
 | `PROTECT_IPS` | lijst | `—` | Publieke IP-adressen (exact) die nooit geblokkeerd worden: niet door de Fix-knop en (sinds ext47) niet door de knop ⛔ Blokkeer in een noodmelding of de app. Ook geen CTI-opzoeking of Zenarmor-banvoorstel. |
 | `QUAR_ALIAS` | tekst | `AI_Quarantaine` | OPNsense-alias voor toestellen in quarantaine. ‘Instellen’ maakt hem aan met zwevende regels die alleen DNS en DHCP naar de firewall toelaten en de rest blokkeren. |
@@ -44,7 +44,7 @@
 
 | Instelling | Type | Standaard | Uitleg |
 |---|---|---|---|
-| `NETWORK_NOTES` | tekst | `<ingebouwde netwerkbeschrijving>` | Beschrijving van je netwerk die de AI in elke v1-prompt als context krijgt; vervangt de ingebouwde tekst (LAN 192.168.1.0/24, Plex, BitTorrent, tunnels …). Je kennisregels komen er altijd bij. |
+| `NETWORK_NOTES` | tekst | `<algemene beschrijving>` | Beschrijving van je netwerk die de AI in elke v1-prompt als context krijgt, bv. welke toestellen normaal veel verkeer maken. Zonder waarde weet de AI alleen dat het een thuisnetwerk achter OPNsense is. Je kennisregels komen er altijd bij. |
 | `OLLAMA` | url | `http://127.0.0.1:11434` | Adres van de Ollama-server voor alle AI-oproepen, de zelftest, Taakbeheer en de controle van het kleine model. Zonder / op het einde. |
 | `MODEL` | tekst | `qwen3.5:9b` | Groot AI-model in Ollama voor de uurlijkse analyse, en voor onderzoek, jacht en chat als INV_MODEL en CHAT_MODEL leeg zijn. Let op: de standaard verschilt (qwen2.5:7b voor jacht, onderzoek, samenvatting en chat). |
 | `MODEL_KLEIN` | tekst | `qwen3.5:4b` | Klein model voor eenvoudige fasen (MODEL_KLEIN_FASES); geeft het geen bruikbaar antwoord, dan opnieuw met het grote model. Leeg = uit. Let op: zonder deze sleutel neemt de AI-analist MODEL. |
@@ -259,7 +259,7 @@
 | `INZ_GEO_URL` | url | `https://download.db-ip.com/free/dbip-country-lite-{jaar}-…` | Downloadadres van de landendatabank; {jaar} en {maand} worden ingevuld (lukt het niet, dan de vorige maand). Moet een gz-CSV in het DB-IP-formaat zijn. |
 | `INZ_ASN` | aan | `1` | De ASN-databank (netwerkeigenaar per IP, iptoasn.com) wekelijks bijwerken. 0 = niet meer downloaden. Werkt alleen als INZ_GEO aan staat. |
 | `INZ_ASN_URL` | url | `https://iptoasn.com/data/ip2asn-combined.tsv.gz` | Downloadadres van de ASN-databank (gz-TSV in het ip2asn-formaat). |
-| `INZ_SHODAN` | aan | `1` | Blootstellingskaart: hooguit om de 20 uur (of bij een nieuw WAN-IP) Shodan InternetDB vragen wat internet op je WAN-IP ziet. 0 = niet meer vragen; het vorige resultaat blijft gebruikt. |
+| `INZ_SHODAN` | aan | `1` | Blootstellingskaart: hooguit om de 20 uur (of bij een nieuw WAN-IP) Shodan InternetDB vragen wat internet op je WAN-IP ziet; de uurlijkse analyse volgt dezelfde schakelaar (SHODAN_H). Je WAN-IP gaat dan naar Shodan. 0 = niet vragen; het vorige resultaat blijft gebruikt. Een nieuwe installatie zet 0. |
 | `INZ_SHODAN_URL` | url | `https://internetdb.shodan.io/{ip}` | Adres voor de Shodan-opvraging van Inzicht; {ip} wordt vervangen door je WAN-IP. |
 | `V3_RUN_JONG_S` | getal (s) | `600` | Analyseerde de AI-run minder dan zoveel seconden geleden, dan slaat de 10-minutentaak haar eigen analyse (oorzaken, oordelen, conflicten, incidenten) over. Tijdens de run zelf altijd. |
 | `V3_RUN_BESCHERM_S` | getal (s) | `3900` | Zo lang overschrijft de 10-minutentaak de oordelen en herbeoordeelde conflicten van de laatste AI-run niet (die gebruikten de ruwe feiten en de AI). 3900 s = 65 min, tot de volgende run. |
@@ -270,7 +270,7 @@
 | Instelling | Type | Standaard | Uitleg |
 |---|---|---|---|
 | `FEED_H` | kommagetal (u) | `6` | Hoe oud een dreigingslijst (abuse.ch, Spamhaus DROP, ET) mag zijn voor de uurlijkse analyse ze opnieuw downloadt; Inzicht gebruikt dezelfde bestanden. ‘Nu verversen’ haalt altijd meteen op. |
-| `SHODAN_H` | kommagetal (u) | `12` | Om de hoeveel uur de uurlijkse analyse Shodan InternetDB opnieuw vraagt wat internet op je WAN-IP ziet (‘Nu verversen’ kan altijd). Inzicht vraagt dat apart, hooguit om de 20 uur (INZ_SHODAN). |
+| `SHODAN_H` | kommagetal (u) | `12` | Om de hoeveel uur de uurlijkse analyse Shodan InternetDB opnieuw vraagt wat internet op je WAN-IP ziet (‘Nu verversen’ vraagt meteen). Alleen met INZ_SHODAN=1; Inzicht vraagt het apart, hooguit om de 20 uur. |
 | `V4` | aan | `1` | Hoofdschakelaar voor de v4-stappen van de 10-minutentaak: ARP, firmware, audit, domeincontroles, feeds, EPSS, briefing en de v4-detecties (ook die van switch/AP). 0 = al die stappen vallen weg. |
 | `V4_INTEL` | aan | `1` | Dreigingsfeeds (KEV, abuse.ch, OpenPhish, Spamhaus, HIBP …) synchroniseren en opzoeken in het bewijsmodel. 0 = niets meer downloaden; de v4-detecties en AI-prompts gebruiken wel nog wat al in intel.db staat. |
 | `V4_FEED_*` | aan | `1` | Eén dreigingsfeed aan/uit; 0 = niet meer synchroniseren (wat al in intel.db staat, blijft meetellen). * = KEV, EXPLOITDB, URLHAUS, THREATFOX, FEODO, OPENPHISH, PHISHINGARMY, DROP, ET, TOR, HIBP of SSLBL. |

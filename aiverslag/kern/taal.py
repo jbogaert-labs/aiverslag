@@ -126,9 +126,14 @@ def vt(tekst, diep=0):
         en = None if zonder == kern_[2:] else "→ " + zonder
     if en is None and diep == 0 and kern_.startswith("🎯 Ernst"):      # de oordeelregel: altijd zin per zin, anders slikt het patroon
         en = _opgesplitst(kern_, diep, c)                             # van de eerste zin de volgende zinnen in
+    zinnen = re.search(r"[.!?] [A-ZÀ-Þ]", kern_) is not None
     if en is None and diep < 3:
         for rx, pen, volg, stuk, letters, staart, naam in c["pat"]:
             if stuk and stuk not in kern_:
+                continue
+            if letters < 10 and zinnen and pen.startswith("{0} "):                  # '{0} van {1}' hoort bij één zin; meer zinnen: elk apart (_opgesplitst)
+                continue
+            if " | " in kern_ and " | " not in pen:      # een lijst: elk deel apart (_opgesplitst), anders slikt '{0}: fout' de hele lijst in
                 continue
             r = rx.match(kern_)
             if not r:
@@ -166,7 +171,7 @@ def _opgesplitst(tekst, diep, c):
     if rand.group(1) or rand.group(3):
         e = vt(rand.group(2), diep + 1)
         return None if e == rand.group(2) else rand.group(1) + e + rand.group(3)
-    for s in (None, " · ", " — ", "; ", " | ", ", "):           # None: per zin
+    for s in ("\n", None, " · ", " — ", "; ", " | ", ", "):           # None: per zin
         delen = re.split(r"(?<=[.!?]) (?=[A-ZÀ-Þ])", tekst) if s is None else tekst.split(s)
         if len(delen) < 2:
             continue

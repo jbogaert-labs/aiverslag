@@ -120,6 +120,6 @@ export default async function exporteer(params, ctx) {
 
   t = tabs([['maken', 'Export maken', maken], ['download', 'Download', download], ['geschiedenis', 'Geschiedenis', geschiedenis], ['status', 'Status', status]], huidig,
     k => { huidig = k; });
-  wortel.append(hd('Export', 'Pakket voor een externe AI: alles wat AIverslag zag en besliste, met het bewijsmodel. Geheimen blokkeren de export; anonimiseren is optioneel.', tag('ext42', 'ai')), t);
+  wortel.append(hd('Export', 'Pakket voor een externe AI: alles wat LabSentry zag en besliste, met het bewijsmodel. Geheimen blokkeren de export; anonimiseren is optioneel.', tag('ext42', 'ai')), t);
   return wortel;
 }

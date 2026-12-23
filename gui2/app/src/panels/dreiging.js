@@ -4,7 +4,7 @@
 // (SPF/DMARC, lookalikes), nieuw op CISA KEV en ARP-meldingen. Bijwerken en briefing maken draaien op de achtergrond.
 import { h } from '../core/dom.js';
 import { get, post, qs, vergeet } from '../core/api.js';
-import { dagTijd, rel, getal, dag } from '../core/fmt.js';
+import { dagTijd, rel, getal, dag, notatie } from '../core/fmt.js';
 import { card, hd, tag, dot, empty, fout, callout } from '../ui/kaart.js';
 import { table } from '../ui/tabel.js';
 import { toast } from '../ui/toast.js';
@@ -75,6 +75,7 @@ export default async function dreiging(params, ctx) {
   function wanV1() {
     if (!v1) return null;
     const ips = Object.entries(v1.wan?.ips || {});
+    const knop = v1.shodan_aan === false ? '⟳ Nu verversen (lijsten)' : '⟳ Nu verversen (lijsten + Shodan)';
     const fw = v1.forwards || {}, verw = new Set((v1.verwacht || []).map(String)), risky = v1.risky || {};
     const verwIn = h('input.inp', { type: 'text', value: (v1.verwacht || []).join(', '), placeholder: 'bv. 51820, 443', 'aria-label': 'Verwachte open poorten' });
     const blok = ips.length ? ips.map(([ip, x]) => h('div', { style: { marginBottom: '10px' } },
@@ -87,7 +88,7 @@ export default async function dreiging(params, ctx) {
         })) : h('p.muted', x.leeg ? 'Shodan ziet geen open poorten 👍' : 'geen poorten'),
         h('dl.kv', h('dt', 'Kwetsbaarheden'), h('dd', (x.vulns || []).length ? h('span.err', rich(x.vulns.join(', '))) : 'geen'), h('dt', 'Tags'), h('dd', (x.tags || []).join(', ') || '-'),
           h('dt', 'Hostnamen'), h('dd', (x.hostnames || []).slice(0, 3).join(', ') || '-'), h('dt', 'Software (cpe)'), h('dd', (x.cpes || []).slice(0, 3).join(', ') || '-')))))
-      : [h('p.muted', { style: { margin: '0 0 8px' } }, 'Nog niet gecontroleerd (gebeurt bij de volgende analyse of met "Nu verversen").')];
+      : [h('p.muted', { style: { margin: '0 0 8px' } }, v1.shodan_aan === false ? 'Shodan staat uit: je WAN-adres wordt niet opgevraagd. Zet INZ_SHODAN=1 om dit te zien.' : 'Nog niet gecontroleerd (gebeurt bij de volgende analyse of met "Nu verversen").')];
     const zoekV1 = h('input.inp', { type: 'search', placeholder: 'IP of domein opzoeken in de lijsten…', 'aria-label': 'Opzoeken in de dreigingslijsten van het verslag' });
     const zoekV1Res = h('div.muted', { style: { fontSize: '12px', marginTop: '4px' } });
     zoekV1.onkeydown = async e => {
@@ -111,16 +112,16 @@ export default async function dreiging(params, ctx) {
       (v1.items || []).length ? [h('.muted.klein-kop', `Recente treffers (${v1.items.length})`), h('ul.lst', v1.items.slice(0, 12).map(i => h('li', ernstTag(i.severity), h('.g', h('b', { style: { fontWeight: 400, whiteSpace: 'normal' } }, rich(i.titel))), h('span.dim', dagTijd(i.last_seen)))))] : null),
     { cls: 's7', foot: [h('button.mini', { type: 'button', onclick: async e => {
       const b = e.currentTarget; b.disabled = true; b.textContent = 'bezig… (tot 1 min)';
-      try { await post('/api/dreiging/ververs', {}, { timeout: 120000 }); toast('Lijsten en Shodan ververst', 'ok'); na(); } catch (x) { toast('Verversen mislukt: ' + x.message, 'err'); }
-      b.disabled = false; b.textContent = '⟳ Nu verversen (lijsten + Shodan)';
-    } }, '⟳ Nu verversen (lijsten + Shodan)'), h('span', 'tijdens de runs: lijsten elke 6 u, Shodan elke 12 u')] });
+      try { const r = await post('/api/dreiging/ververs', {}, { timeout: 120000 }); toast(r?.shodan_aan === false ? 'Lijsten ververst' : 'Lijsten en Shodan ververst', 'ok'); na(); } catch (x) { toast('Verversen mislukt: ' + x.message, 'err'); }
+      b.disabled = false; b.textContent = knop;
+    } }, knop), h('span', v1.shodan_aan === false ? 'tijdens de runs: lijsten elke 6 u; Shodan staat uit' : 'tijdens de runs: lijsten elke 6 u, Shodan elke 12 u')] });
   }
 
   function teken() {
     const b = d.briefing;
     const punten = (b?.punten || []).map(p => Array.isArray(p) ? { ernst: p[0], titel: p[1], tekst: p[2], actie: p[3] } : p);
     const briefKnop = h('button.mini', { type: 'button', onclick: e => achtergrond('/api/inzicht/dreiging/briefing', e.currentTarget, 45000) }, '🔄 Briefing nu maken');
-    const brief = card('📰 dreigingsbriefing' + (b?.dag ? ' · ' + new Date(b.dag).toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'long' }) : ''),
+    const brief = card('📰 dreigingsbriefing' + (b?.dag ? ' · ' + new Date(b.dag).toLocaleDateString(notatie(), { weekday: 'short', day: 'numeric', month: 'long' }) : ''),
       b?.samenvatting || punten.length ? h('div', b.samenvatting ? h('p.hl', { style: { margin: '0 0 8px', fontWeight: 600 } }, rich(b.samenvatting)) : null,
         h('ul.lst', punten.map(p => h('li', ernstTag(p.ernst), h('.g', h('b', { style: { whiteSpace: 'normal' } }, rich(p.titel || '')), p.tekst ? h('span', rich(p.tekst)) : null, p.actie ? h('span.ok', '👉 ', rich(p.actie)) : null)))),
         h('p.muted', { style: { fontSize: 'max(11px,var(--klein))', margin: '8px 0 0' } }, b.ai ? `Geschreven door de AI uit ${b.feiten || 0} feiten en gecontroleerd op verzonnen CVE's, domeinen en IP-adressen${(b.geweigerd || []).length ? ` (${b.geweigerd.length} punt(en) geweigerd)` : ''}.` : 'Samengesteld zonder AI.'))

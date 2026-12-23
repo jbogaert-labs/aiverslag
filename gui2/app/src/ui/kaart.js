@@ -1,7 +1,7 @@
 // ui/kaart.js — bouwstenen: kaart met titelbalk (root@labsentry:~#), KPI-tegel met tellende cijfers, badge ernst·vertrouwen·graad,
 // tags, kop, sectie, leeg, skelet (laden), prio-blok, stip, meter, callout.
 import { h, telOp } from '../core/dom.js';
-import { niveauVan } from '../core/fmt.js';
+import { niveauVan, decimaal } from '../core/fmt.js';
 
 const dots = () => h('.dots', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
 
@@ -37,7 +37,7 @@ export function badge(ernst, vertrouwen, graad) {
     'vertr. ' + fmt1(v), balk(v * 10, v >= 7 ? 'var(--ok)' : v >= 4 ? 'var(--mid)' : 'var(--err)'),
     graad ? h('span.graad', { class: graad }, graad) : null);
 }
-const fmt1 = x => Number.isInteger(x) ? String(x) : x.toFixed(1).replace('.', ',');
+const fmt1 = x => Number.isInteger(x) ? String(x) : decimaal(x.toFixed(1));
 
 export const tag = (tekst, cls = '') => h('span.tag', { class: cls }, tekst);
 export const dot = cls => h('span.dot', { class: cls || '', 'aria-hidden': 'true' });
@@ -50,7 +50,7 @@ export function callout(cls, ...kids) {
 
 export function prio(waarde, ernst, vertrouwen, groot = false) {
   const n = niveauVan(ernst, vertrouwen, waarde);
-  return h('.prio', { class: n + (groot ? ' groot' : ''), title: 'prioriteit = ernst × vertrouwen / 10' }, h('b', (Number(waarde) || 0).toFixed(1).replace('.', ',')), h('small', 'prio'));
+  return h('.prio', { class: n + (groot ? ' groot' : ''), title: 'prioriteit = ernst × vertrouwen / 10' }, h('b', decimaal((Number(waarde) || 0).toFixed(1))), h('small', 'prio'));
 }
 
 export const graad = g => g ? h('span.graad', { class: g, title: 'bewijsgraad (A = sterk, onafhankelijke bronnen … D = zwak)' }, g) : null;

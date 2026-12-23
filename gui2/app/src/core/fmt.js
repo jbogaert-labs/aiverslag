@@ -1,7 +1,10 @@
-// core/fmt.js — tijden, datums en getallen in het Nederlands (België).
+// core/fmt.js — tijden, datums en getallen in de schermtaal.
 import { taal } from './i18n.js';
-const NL = 'nl-BE';
-const en = () => taal() === 'en';   // ext65: tijden in het Engels (de getallen blijven in de Belgische notatie)
+const en = () => taal() === 'en';
+/** Notatie van getallen en datums in de schermtaal: 10.234,5 in het Nederlands, 10,234.5 in het Engels. */
+export const notatie = () => (en() ? 'en-GB' : 'nl-BE');
+/** Een getal dat al tekst is ('99.5') met het decimaalteken van de schermtaal. */
+export const decimaal = x => (en() ? String(x) : String(x).replace('.', ','));
 
 /** epoch-seconden, epoch-ms, ISO-tekst of Date → Date (of null). */
 export function datum(x) {
@@ -33,11 +36,11 @@ export function dagTijd(x) {
   const vandaag = new Date();
   return d.toDateString() === vandaag.toDateString() ? (en() ? 'today ' : 'vandaag ') + tijd(d) : dag(d) + ' ' + tijd(d);
 }
-export function volledig(x) { const d = datum(x); return d ? d.toLocaleString(NL, { dateStyle: 'medium', timeStyle: 'short' }) : '—'; }
+export function volledig(x) { const d = datum(x); return d ? d.toLocaleString(notatie(), { dateStyle: 'medium', timeStyle: 'short' }) : '—'; }
 
 export function getal(x, dec = 0) {
   if (x == null || x === '' || isNaN(Number(x))) return '—';
-  return Number(x).toLocaleString(NL, { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  return Number(x).toLocaleString(notatie(), { minimumFractionDigits: dec, maximumFractionDigits: dec });
 }
 export function kort(x) {
   const n = Number(x);

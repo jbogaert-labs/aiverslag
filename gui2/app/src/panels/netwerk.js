@@ -4,7 +4,7 @@
 // naar het bewijsmodel (familie 'netwerk'). Tabbladen: Overzicht · Switches · Clients · Gebeurtenissen · Instellen.
 import { h, svg } from '../core/dom.js';
 import { get, post, qs, vergeet } from '../core/api.js';
-import { dagTijd, rel, bytes, duur, getal } from '../core/fmt.js';
+import { dagTijd, rel, bytes, duur, getal, decimaal } from '../core/fmt.js';
 import { card, hd, kpi, tag, dot, empty, fout, callout } from '../ui/kaart.js';
 import { tabs } from '../ui/tabs.js';
 import { table } from '../ui/tabel.js';
@@ -22,7 +22,7 @@ const stTag = s => s ? tag((ST[s] || [s])[0], (ST[s] || [, 'mid'])[1]) : tag('no
 const ROLNAAM = { toestel: 'toestel', uplink: 'uplink', ap: 'access point', wissel: 'wisselend', leeg: 'bewust leeg' };
 const dbm = r => r == null ? '—' : r + ' dBm';
 const dbmKlasse = r => r == null ? '' : r >= -60 ? 'ok' : r >= -70 ? 'mid' : 'err';
-const W = x => x == null ? '—' : String(Math.round(x * 10) / 10).replace('.', ',') + ' W';
+const W = x => x == null ? '—' : decimaal(Math.round(x * 10) / 10) + ' W';
 
 function poortStaat(p, heeftKaart) {
   const k = p.kaart, rol = k?.rol;
@@ -151,7 +151,7 @@ export default async function netwerk(params, ctx) {
       h('.row', tag(p.link ? 'link ' + (p.snelheid || '') : 'geen link', p.link ? 'ok' : 'warn'), p.link_sinds ? tag((p.link ? 'sinds ' : 'weg sinds ') + dagTijd(p.link_sinds)) : null,
         pp.pvid ? tag('PVID ' + pp.pvid) : null, pp.poe_status ? tag('PoE ' + pp.poe_status + (pp.poe_w != null ? ' · ' + W(pp.poe_w) : ''), pp.poe_fout ? 'warn' : 'acc') : null,
         p.fouten_24u ? tag(getal(p.fouten_24u) + ' foute pakketten / 24 u', 'mid') : null),
-      pp.poe_status ? h('p.muted', { style: { fontSize: '12px' } }, `PoE: ${W(pp.poe_w)} · ${pp.poe_ma ?? '—'} mA · ${pp.poe_v != null ? String(pp.poe_v).replace('.', ',') + ' V' : '—'} · klasse ${pp.poe_klasse ?? '—'} · piek ${W(pp.poe_max_w)}`) : null,
+      pp.poe_status ? h('p.muted', { style: { fontSize: '12px' } }, `PoE: ${W(pp.poe_w)} · ${pp.poe_ma ?? '—'} mA · ${pp.poe_v != null ? decimaal(pp.poe_v) + ' V' : '—'} · klasse ${pp.poe_klasse ?? '—'} · piek ${W(pp.poe_max_w)}`) : null,
       fouten.length > 1 ? h('div', h('.muted.klein-kop', 'foute pakketten per meting (24 u)'), sparkline(fouten, { h: 40, col: 'var(--mid)' })) : null,
       (D.gebeurtenissen || []).length ? h('div', h('.muted.klein-kop', 'gebeurtenissen'), h('ul.tl', D.gebeurtenissen.slice(0, 8).map(e => h('li', { class: e.ernst === 'hoog' ? 'hoog' : e.ernst === 'midden' ? 'midden' : '' },
         h('span.t', dagTijd(e.ts)), h('br'), e.tekst)))) : null,
@@ -176,7 +176,7 @@ export default async function netwerk(params, ctx) {
         s.lus ? tag('lusbeveiliging ' + (s.lus.aan === true ? 'aan' : s.lus.aan === false ? 'UIT' : '?'), s.lus.aan === false ? 'warn' : '') : null,
         s.firmware ? tag('firmware ' + s.firmware) : null),
       s.poe ? h('div', { style: { marginTop: '10px' } }, h('.muted.klein-kop', 'PoE-budget'), h('.progress', h('i', { style: { '--w': Math.min(100, b.pct || 0) + '%', '--col': (b.pct || 0) >= 85 ? 'var(--err)' : 'var(--ok)' } })),
-        h('.muted', { style: { fontSize: 'max(11px,var(--klein))', marginTop: '4px' } }, `${W(b.verbruik_w)} van ${W(b.limiet_w)}${b.pct != null ? ' (' + String(b.pct).replace('.', ',') + ' %)' : ''} · melding boven 85 %`),
+        h('.muted', { style: { fontSize: 'max(11px,var(--klein))', marginTop: '4px' } }, `${W(b.verbruik_w)} van ${W(b.limiet_w)}${b.pct != null ? ' (' + decimaal(b.pct) + ' %)' : ''} · melding boven 85 %`),
         hbars((s.poorten || []).filter(p => p.poe_w > 0.1).map(p => [(p.kaart?.naam || 'poort ' + p.poort), p.poe_w, 'var(--ai)']), { fmt: v => W(v) })) : null), { cls, foot: voet });
   }
 

@@ -149,7 +149,7 @@ LEZING = {
     'INZ_OPN_VERIFY': ('', ('ext19', 'fixes', 'kern.tls', 'v2.opn')),
     'INZ_SCAN_DOELEN': ('', ('v2.stroom',)),
     'INZ_SCAN_POORTEN': ('', ('v2.stroom',)),
-    'INZ_SHODAN': ('A', ('v2.bloot',)),
+    'INZ_SHODAN': ('A', ('ext23', 'v2.bloot')),
     'INZ_SHODAN_URL': ('', ('v2.bloot',)),
     'INZ_STATES_MAX': ('', ('v2.stroom',)),
     'INZ_STROOM': ('A', ('v2.bloot', 'v2.taak')),

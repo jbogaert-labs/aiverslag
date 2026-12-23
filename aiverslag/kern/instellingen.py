@@ -272,7 +272,7 @@ def controleer(o, waarde, vlag, ruw="", aanhaling="", toon=None):
     m = []
     v = waarde if waarde is not None else ""
     q = _citaat(toon)
-    if o.intern:
+    if o.intern and o.naam != "PUSH_KEYFILE":              # die zet de installer zelf in het env-bestand
         m.append(("info", "interne hulpvariabele (installer, tests): hoort normaal niet in het env-bestand"))
     if not o.geheim and v and "@" in v and ":" in v:
         try:
@@ -428,7 +428,7 @@ def overzicht(pad=None, intern=True):
             for k in ("eenheid", "keuzes", "bereik"):
                 if getattr(o, k):
                     x[k] = list(getattr(o, k)) if k != "eenheid" else o.eenheid
-            if o.intern:
+            if o.intern and o.naam != "PUSH_KEYFILE":              # die zet de installer zelf in het env-bestand
                 x["intern"] = True
             if o.extern:
                 x["extern"] = True

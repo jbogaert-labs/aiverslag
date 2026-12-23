@@ -57,7 +57,7 @@ export default async function soc(params, ctx) {
     h('.gauge', gauge(leeg ? null : s.score?.score ?? 0, { lab: 'netwerkscore', w: 150 }),
       h('div', h('.muted.klein-kop', 'dreigingsniveau'), nivTekst, redenen)),
     h('div', { style: { flex: 1, minWidth: '220px' } },
-      h('.muted.klein-kop', `netwerkscore ${s.score?.reeks?.length || 0} dagen` + (s.score?.gisteren != null ? ` (gisteren ${s.score.gisteren})` : '')),
+      h('.muted.klein-kop', 'netwerkscore ' + (s.score?.reeks?.length === 1 ? '1 dag' : `${s.score?.reeks?.length || 0} dagen`) + (s.score?.gisteren != null ? ` (gisteren ${s.score.gisteren})` : '')),
       sparkline(s.score?.reeks || [], { w: 420, h: 54, col: 'var(--acc)', min: 0, max: 100, vol: true, label: 'netwerkscore per dag' }),
       h('.muted', { style: { fontSize: 'max(11px,var(--klein))', marginTop: '4px' } },
         'Laatste AI-run ' + (ri?.tijden?.ts ? `${dagTijd(ri.tijden.ts)} (${duur(ri.tijden.fasen?.totaal)})` : '—') +
@@ -180,20 +180,20 @@ export default async function soc(params, ctx) {
     const mp = ov?.score?.minpunten || [];
     minBody.replaceChildren(mp.length ? h('ul.lst', mp.slice(0, 7).map(m => h('li', { style: { alignItems: 'flex-start' } }, h('b.err.num', { style: { minWidth: '34px' } }, '−' + getal(m.p, 0)),
       h('.g', h('b', { style: { whiteSpace: 'normal' } }, rich(m.titel)), m.uitleg ? h('span', rich(m.uitleg)) : null, m.oplossing ? h('span.ok', '→ ', rich(m.oplossing)) : null),
-      m.tab && TAB[m.tab] ? h('a.mini', { href: TAB[m.tab] }, 'bekijken') : null))) : empty(ov ? 'Geen minpunten — knap!' : 'Niet beschikbaar.'),
+      m.tab && TAB[m.tab] ? h('a.mini', { href: TAB[m.tab] }, 'bekijken') : null))) : empty(leeg ? 'Nog geen gegevens.' : ov ? 'Geen minpunten — knap!' : 'Niet beschikbaar.'),
     mp.length > 7 ? h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', margin: '6px 0 0' } }, `+ ${mp.length - 7} kleinere minpunten`) : null,
     ov?.score?.beste30 != null ? h('p.dim', { style: { fontSize: 'max(11px,var(--klein))', margin: '6px 0 0' } }, `beste score (30 d): ${ov.score.beste30}`) : null);
     const KS = ['toestellen', 'landen', 'intern', 'regels', 'blootstelling', 'certificaten', 'hoog', 'meldingen'];
     const tel = (ov?.vandaag?.tellers || []).filter(t => KS.includes(t.k) || String(t.k).startsWith('ent:')).slice(0, 8);
     veranderKaart.querySelector('.ttl b').textContent = 'wat veranderde sinds ' + (ov?.vandaag?.van ? tijd(ov.vandaag.van) : 'vanochtend');
-    veranderBody.replaceChildren(tel.length ? h('div', ov.vandaag.samenvatting ? h('p', { style: { margin: '0 0 8px', fontSize: '12.5px' } }, rich(ov.vandaag.samenvatting)) : null,
-      h('.kpis', tel.map(t => kpi(t.label, t.n, { cls: t.afwijkend ? 'mid' : t.n ? '' : 'nul', d: t.gem != null ? 'gem. ' + getal(t.gem, 1) : '', href: '#rapporten/vandaag' })))) : empty('Nog geen dagoverzicht.'));
+    veranderBody.replaceChildren(tel.length && !leeg ? h('div', ov.vandaag.samenvatting ? h('p', { style: { margin: '0 0 8px', fontSize: '12.5px' } }, rich(ov.vandaag.samenvatting)) : null,
+      h('.kpis', tel.map(t => kpi(t.label, t.n, { cls: t.afwijkend ? 'mid' : t.n ? '' : 'nul', d: t.gem != null ? 'gem. ' + getal(t.gem, 1) : '', href: '#rapporten/vandaag' })))) : empty(leeg ? 'Nog geen gegevens.' : 'Nog geen dagoverzicht.'));
     const vb = ov?.vooruitblik || [], tk = ov?.terugkerend || [];
-    vooruitBody.replaceChildren(vb.length ? h('ul.lst', vb.map(v => h('li', h('span', v.waarschuwing ? '⚠️' : '🔮'), h('.g', h('b', { style: { fontWeight: 400, whiteSpace: 'normal' } }, rich(v.zin || v.tekst)))))) : empty('Geen problemen in zicht.'),
+    vooruitBody.replaceChildren(vb.length ? h('ul.lst', vb.map(v => h('li', h('span', v.waarschuwing ? '⚠️' : '🔮'), h('.g', h('b', { style: { fontWeight: 400, whiteSpace: 'normal' } }, rich(v.zin || v.tekst)))))) : empty(leeg ? 'Nog geen gegevens.' : 'Geen problemen in zicht.'),
       tk.length ? [h('.muted.klein-kop', 'patronen die terugkeren'), h('ul.klein-lijst', tk.map(t => h('li', `${t.titel} — ${t.keren}× teruggekeerd`)))] : null);
     const oz = so?.oorzaken || [];
     oorzBody.replaceChildren(oz.length ? h('ul.lst', oz.slice(0, 4).map(o => h('li.click', { tabindex: 0, role: 'link', onclick: () => { location.hash = '#oorzaken'; }, onkeydown: e => { if (e.key === 'Enter') location.hash = '#oorzaken'; } },
-      h('.g', h('b', { style: { whiteSpace: 'normal' } }, rich(o.label)), h('span', `verklaart ${o.n} melding(en) · ${o.status} · vertrouwen ${getal(o.vertrouwen, 0)}/10`)), h('span.muted', '›')))) : empty('Geen storing die meerdere meldingen tegelijk verklaart.'));
+      h('.g', h('b', { style: { whiteSpace: 'normal' } }, rich(o.label)), h('span', `verklaart ${o.n} melding(en) · ${o.status} · vertrouwen ${getal(o.vertrouwen, 0)}/10`)), h('span.muted', '›')))) : empty(leeg ? 'Nog geen gegevens.' : 'Geen storing die meerdere meldingen tegelijk verklaart.'));
     if (so) {
       kOorz.zet(oz.length, oz.length ? 'mid' : 'ok');
       const c = so.controle || {}, open = Object.entries(c.conflicten || {}).filter(([k]) => k === 'open').reduce((a, [, n]) => a + n, 0);

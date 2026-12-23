@@ -1,7 +1,8 @@
 # LabSentry
 
 A local AI security analyst for your OPNsense network: it watches your devices, traffic and logs, and writes a clear report
-of what matters. Your logs never leave your network: the AI runs on your own Ollama server.
+of what matters. Your logs never leave your network: the AI runs on your own Ollama server. See
+[Outgoing connections](install.md#outgoing-connections) for what it does fetch from the internet.
 
 ## Install in one line
 
