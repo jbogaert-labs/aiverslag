@@ -5,6 +5,23 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+- The self-test has a new line "Database maintenance": it warns when the nightly clean-up of `inzicht.db` has not succeeded for two days.
+- `verslag2.db` and `werk.db` are made smaller once a month when more than a quarter of the file is empty. They never shrank after a peak.
+- More old data is cleaned up: CrowdSec CTI answers after 90 days, closed hypotheses after 180 days, expired extra evidence, old
+  suppressions, and connections between devices that have not been seen for 90 days, unless you marked them as fine.
+- A schema change reaches `inzicht.db` and `intel.db` completely, and a database from a newer version is reported.
+
+### Fixed
+- The 10-minute task no longer keeps `inzicht.db` locked while it waits for the firewall, CrowdSec or Maltrail. Saving a label or
+  releasing a device could fail in the meantime.
+- Nightly maintenance could be skipped forever on a slow system, so the database kept growing. Overdue maintenance now runs first.
+- The check for blocked devices reads one day of the firewall log instead of two weeks. Performance and policy queries are faster too.
+- `BEWAAR_STATS_D` and `V5_ANALIST_BEWAAR_D` had no effect above 14 and 90 days. They now do what the documentation says.
+- Two processes that start at the same time after an update no longer stop with "duplicate column name".
+- Push notifications no longer lock the database while they are being sent.
+- The live list no longer skips detections when more than 40 arrive in the same second.
+
 ## [1.10.0]
 
 Your own look, and a round of fixes for detection, notifications and settings.
