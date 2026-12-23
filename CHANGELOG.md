@@ -10,6 +10,8 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
   of the certificate (`sha256:…`). No API key is sent to another certificate. A new installation shows the fingerprint and asks to
   confirm it; on an existing one nothing changes until you set it, and the self-test shows the line to add. `PVE_VERIFY`, `ZBX_VERIFY`,
   `INZ_CS_VERIFY` and `INZ_MT_VERIFY` accept a fingerprint too.
+- `zenpush.py` on the firewall can check the certificate of LabSentry: set `ca` (the LabSentry CA) or `vingerafdruk` (SHA-256) in
+  `zenpush.json`. Without it nothing changes; `zenpush.py --test` shows how to turn it on. Copy the new script to the firewall yourself.
 
 ### Changed
 - The thresholds for a port scan, blocked devices and internal scans count per 3 hours, also when the first analysis after a standstill
