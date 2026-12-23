@@ -5,6 +5,18 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Changed
+- The backup now contains every `aiverslag-*` systemd unit with your own changes to it, which units are enabled, and a `WERK_DB` that is
+  stored outside the data folder. `herstel.sh` uses the configured `AIV_DATA`, `DB` and `WERK_DB`.
+
+### Fixed
+- **Restoring a backup could damage a database or silently bring back the old data.** `herstel.sh` left the alert watcher running and the
+  old `-wal` files in place. It now checks the databases in the backup first, stops everything that uses them, refuses to continue while
+  another process has one open, and checks them again afterwards. If something fails, the previous databases are put back.
+- `herstel.sh` keeps all previous databases in `/opt/aiverslag/backups/voor-herstel-<time>/`, not only `verslag2.db`.
+- The weekly restore test reports databases that are missing from the backup. It said "ok" with three of the four missing.
+- A database that cannot be copied consistently now makes the backup fail with its name, instead of saving a possibly damaged copy.
+
 ## [1.10.0]
 
 Your own look, and a round of fixes for detection, notifications and settings.
