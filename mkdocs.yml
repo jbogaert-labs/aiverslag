@@ -1,10 +1,10 @@
 # Documentation site, English and Dutch (page.md + page.nl.md in docs/), published to GitHub Pages by
-# .github/workflows/docs.yml: https://docs.jbogaert.be/aiverslag/ (with the one-line installer docs/install.sh).
+# .github/workflows/docs.yml: https://docs.jbogaert.be/labsentry/ (with the one-line installer docs/install.sh).
 # Locally: pip install -r docs/requirements.txt && mkdocs build   (or mkdocs serve)
 site_name: LabSentry
 site_description: Local AI security analyst for your OPNsense network
-site_url: https://docs.jbogaert.be/aiverslag/
-repo_url: https://github.com/jbogaert-labs/aiverslag
+site_url: https://docs.jbogaert.be/labsentry/
+repo_url: https://github.com/jbogaert-labs/labsentry
 edit_uri: edit/main/docs/
 docs_dir: docs
 site_dir: site

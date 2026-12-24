@@ -93,7 +93,7 @@ if [ -f /etc/aiverslag.clusterforge ] || grep -qiE '^AIV_BEHEERD_DOOR=.?clusterf
 fi
 # De repo komt NIET uit de aanvraag (die schrijft de dienstgebruiker): alleen uit /etc/aiverslag.env (root) of de standaard.
 # Anders kan wie de webdienst overneemt een eigen "installer" als root laten draaien.
-VAST=jbogaert-labs/aiverslag
+VAST=jbogaert-labs/labsentry
 [ -f /etc/aiverslag.env ] && { R=$(sed -n 's/^AIV_UPDATE_REPO=//p' /etc/aiverslag.env | tail -1 | tr -d "\"' "); [ -n "$R" ] && VAST=${R%/}; }
 if [ "$REPO" != "$VAST" ]; then status fout "aanvraag voor $REPO, ingesteld is $VAST: geweigerd"; exit 1; fi
 # AV-07: alleen vooruit. De geïnstalleerde versie komt uit de code van root, niet uit de aanvraag. Terug kan alleen met de hand

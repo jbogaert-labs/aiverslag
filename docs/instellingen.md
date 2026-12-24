@@ -720,7 +720,7 @@
 
 | Instelling | Type | Standaard | Uitleg |
 |---|---|---|---|
-| `AIV_UPDATE_REPO` | tekst | `jbogaert-labs/aiverslag` | GitHub-repo (eigenaar/naam) waar ℹ️ Over & updates naar nieuwe vrijgaven kijkt en de installer van een vrijgave downloadt (aiverslag_install.sh + .sha256). |
+| `AIV_UPDATE_REPO` | tekst | `jbogaert-labs/labsentry` | GitHub-repo (eigenaar/naam) waar ℹ️ Over & updates naar nieuwe vrijgaven kijkt en de installer van een vrijgave downloadt (aiverslag_install.sh + .sha256). |
 | `AIV_TAAL` | keuze | `nl` | Taal van meldingen (ntfy, Telegram, webhook, e-mail, webpush) en van wat de AI schrijft: nl of en. De schermtaal kies je per browser in ℹ️ Over & updates. Een nieuwe installatie zet en (nl bij een Nederlandse systeemtaal). Keuzes: nl, en. |
 | `AIV_SECURITY_CONTACT` | tekst | `—` | Contact in /.well-known/security.txt (mailto:… of https://…). Leeg = privé melden via de GitHub-repo van AIV_UPDATE_REPO. |
 | `AIV_STATUS_DIR` | pad · intern | `/var/log/aiverslag` | Map van root met de stand van de zelfupdate en van de TLS-back-up (de webdienst leest alleen). Alleen voor tests (1.8.4). |

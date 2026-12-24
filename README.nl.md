@@ -10,14 +10,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jbogaert-labs/aiverslag/releases"><img src="https://img.shields.io/github/v/release/jbogaert-labs/aiverslag?include_prereleases" alt="Release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/jbogaert-labs/aiverslag" alt="Licentie"></a>
-  <a href="https://github.com/jbogaert-labs/aiverslag/actions/workflows/codeql.yml"><img src="https://github.com/jbogaert-labs/aiverslag/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL"></a>
+  <a href="https://github.com/jbogaert-labs/labsentry/releases"><img src="https://img.shields.io/github/v/release/jbogaert-labs/labsentry?include_prereleases" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/jbogaert-labs/labsentry" alt="Licentie"></a>
+  <a href="https://github.com/jbogaert-labs/labsentry/actions/workflows/codeql.yml"><img src="https://github.com/jbogaert-labs/labsentry/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL"></a>
 </p>
 
 <p align="center">
   <a href="docs/install.nl.md"><b>📖 Documentatie</b></a> ·
-  <a href="https://github.com/jbogaert-labs/aiverslag/issues">💬 Vragen & ideeën</a> ·
+  <a href="https://github.com/jbogaert-labs/labsentry/issues">💬 Vragen & ideeën</a> ·
   <a href="https://github.com/sponsors/Jonasz1996">💖 Sponsor</a> ·
   <a href="https://buymeacoffee.com/jbogaertlabs">☕ Trakteer me op een koffie</a>
 </p>
@@ -56,7 +56,7 @@
 Op een Debian 12/13- of Ubuntu 24.04-server, VM of LXC-container:
 
 ```bash
-curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash
+curl -fsSL https://docs.jbogaert.be/labsentry/install.sh | bash
 ```
 
 Op een kale Debian: eerst `apt install curl`; als root laat je `sudo` weg in de commando's hieronder.
@@ -65,7 +65,7 @@ Het script toont je machine naast de vereisten en vraagt de taal, een DNS-naam, 
 OPNsense-API-sleutel (met Enter sla je elke vraag over). Daarna haalt het de installer van de laatste vrijgave binnen, controleert
 de sha256 en voert hem uit: Python, nginx met HTTPS, een dienstgebruiker en afgeschermde systemd-units. Open daarna het adres
 dat hij toont. Hetzelfde commando opnieuw werkt bij; je instellingen in `/etc/aiverslag.env` worden nooit overschreven. Opties
-na `bash -s --`, bv. `curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash -s -- --stand` (toont wat hij zou doen).
+na `bash -s --`, bv. `curl -fsSL https://docs.jbogaert.be/labsentry/install.sh | bash -s -- --stand` (toont wat hij zou doen).
 Liever eerst zelf het bestand nakijken? Zie de [handmatige installatie](docs/install.nl.md#handmatige-installatie-gecontroleerd-bestand).
 
 ## Vereisten

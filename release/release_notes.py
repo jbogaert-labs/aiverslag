@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-REPO = "https://github.com/jbogaert-labs/aiverslag/blob"
+REPO = "https://github.com/jbogaert-labs/labsentry/blob"
 
 
 def version():

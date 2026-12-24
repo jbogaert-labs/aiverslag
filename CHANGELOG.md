@@ -14,8 +14,10 @@ list the internal "Inzicht" number. Format: [Keep a Changelog](https://keepachan
   `zenpush.json`. Without it nothing changes; `zenpush.py --test` shows how to turn it on. Copy the new script to the firewall yourself.
 
 ### Changed
-- The text and HTML exports and the descriptions of the systemd services say LabSentry instead of the old name. File names, service names
-  and addresses stay the same.
+- The text and HTML exports and the descriptions of the systemd services say LabSentry instead of the old name. File names and service
+  names stay the same.
+- The repository is now `jbogaert-labs/labsentry` and the documentation is at https://docs.jbogaert.be/labsentry/. Installations keep
+  updating without a change, also with the old name in `AIV_UPDATE_REPO`; GitHub forwards it.
 - **A new installation no longer asks Shodan about your public address.** `INZ_SHODAN=1` turns it on. Existing installations keep what they
   had. `INZ_SHODAN=0` now also stops the check of the hourly analysis and of *Refresh now*, not only the exposure map.
 - Numbers and dates follow the language of the screen: `1.6` in English, `1,6` in Dutch.
@@ -450,12 +452,12 @@ Security release, following a separate AI-assisted security review of 1.8.3. Upd
   lines, the knowledge rules ("Nothing needed."), setting units, playbook buttons, validation errors of the API and the
   alert-policy messages. Notifications, e-mail and the pages the server shows follow `AIV_TAAL`, the panels follow the
   language of the browser.
-- **One-line installer:** `curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash` (`docs/install.sh`). It shows
+- **One-line installer:** `curl -fsSL https://docs.jbogaert.be/labsentry/install.sh | bash` (`docs/install.sh`). It shows
   the machine next to the requirements; on a new install it asks the language, a DNS name, nginx/HTTPS (and checks ports 80
   and 443), a web login (default: none), Ollama and the OPNsense API key; then it downloads the installer of the latest
   release, checks its sha256, keeps a copy in `/root/aiverslag-installer/` and runs it. Running it again updates. Options after
   `bash -s --` (`--stand`, `--controle`, `--terug`, `--login`, `--yes`, …); `AIVERSLAG_VERSION` pins a release.
-- Documentation site https://docs.jbogaert.be/aiverslag/ (English and Dutch), published by `.github/workflows/docs.yml`.
+- Documentation site https://docs.jbogaert.be/labsentry/ (English and Dutch), published by `.github/workflows/docs.yml`.
 
 ### Changed
 - README and install guide: the one-line installer first; the manual install with a verified file stays.

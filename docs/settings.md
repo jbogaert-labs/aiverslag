@@ -720,7 +720,7 @@
 
 | Setting | Type | Default | Explanation |
 |---|---|---|---|
-| `AIV_UPDATE_REPO` | text | `jbogaert-labs/aiverslag` | GitHub repo (owner/name) where ℹ️ About & updates looks for new releases and downloads the installer of a release (aiverslag_install.sh + .sha256). |
+| `AIV_UPDATE_REPO` | text | `jbogaert-labs/labsentry` | GitHub repo (owner/name) where ℹ️ About & updates looks for new releases and downloads the installer of a release (aiverslag_install.sh + .sha256). |
 | `AIV_TAAL` | choice | `nl` | Language of notifications (ntfy, Telegram, webhook, e-mail, webpush) and of what the AI writes: nl or en. You choose the screen language per browser in ℹ️ About & updates. A new installation sets en (nl with a Dutch system language). Choices: nl, en. |
 | `AIV_SECURITY_CONTACT` | text | `—` | Contact in /.well-known/security.txt (mailto:… or https://…). Empty = report privately via the GitHub repo of AIV_UPDATE_REPO. |
 | `AIV_STATUS_DIR` | path · internal | `/var/log/aiverslag` | Root-owned folder with the state of the self-update and the TLS backup (the web service only reads). Only for tests (1.8.4). |

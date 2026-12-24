@@ -1,5 +1,5 @@
-# Documentation site with the one-line installer to GitHub Pages: https://docs.jbogaert.be/aiverslag/
-# (docs/ + mkdocs.yml; docs/install.sh is copied as is → https://docs.jbogaert.be/aiverslag/install.sh).
+# Documentation site with the one-line installer to GitHub Pages: https://docs.jbogaert.be/labsentry/
+# (docs/ + mkdocs.yml; docs/install.sh is copied as is → https://docs.jbogaert.be/labsentry/install.sh).
 # Runs on a push to main that changes the docs, and by hand (Actions → docs → Run workflow).
 # Once per repository: Settings → Pages → Source: GitHub Actions.
 name: docs

@@ -200,7 +200,7 @@ def _repo():
         from kern import over
         return over.repo()
     except Exception:
-        return "jbogaert-labs/aiverslag"
+        return "jbogaert-labs/labsentry"
 
 
 def rapport(ids=None):

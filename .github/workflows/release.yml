@@ -1,4 +1,4 @@
-# Wordt bij publicatie de workflow van de PUBLIEKE repo (jbogaert-labs/aiverslag).
+# Wordt bij publicatie de workflow van de PUBLIEKE repo (jbogaert-labs/labsentry).
 # LabSentry draait als systemd-dienst naast Ollama (geen container, geen Pages): alleen de slanke installer als asset bij de vrijgave.
 # De lekscan gebeurt al bij het publiceren (publish-to-public, met .release-allow), niet hier.
 # Bewust geen aanroep van public-release.yml (die vraagt pages-, packages- en id-token-rechten).

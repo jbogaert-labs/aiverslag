@@ -35,7 +35,7 @@ export function issueUrl(repo, sys, fouten = []) {
     fouten.length > 1 ? `${fouten.length - 1} more error(s): see the attached crash report.` : null,
     '<!-- Drag the exported crash report (.md) into this window to attach it. -->',
   ].filter(x => x !== null).join('\n');
-  return `https://github.com/${repo || 'jbogaert-labs/aiverslag'}/issues/new?` + new URLSearchParams({ title: titel, body, labels: 'bug' }).toString();
+  return `https://github.com/${repo || 'jbogaert-labs/labsentry'}/issues/new?` + new URLSearchParams({ title: titel, body, labels: 'bug' }).toString();
 }
 
 export default async function crashPaneel() {

@@ -40,7 +40,7 @@ if [ ! -f /etc/systemd/system/aiverslag-web.service ] || [ ! -x /opt/aiverslag/v
   if [ -d "$X$BRON" ]; then
     V=$(sed -n 's/^RELEASE = "\([0-9][0-9.]*\)".*/\1/p' "$X/opt/aiverslag/kern/over.py" 2>/dev/null | head -1)
     echo "LabSentry is hier nog niet geïnstalleerd. Er is niets gewijzigd. Doe dit eerst en draai dan herstel.sh opnieuw:"
-    echo "  curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | sudo ${V:+AIVERSLAG_VERSION=v$V }bash -s -- --yes"
+    echo "  curl -fsSL https://docs.jbogaert.be/labsentry/install.sh | sudo ${V:+AIVERSLAG_VERSION=v$V }bash -s -- --yes"
     exit 1
   fi
 fi
