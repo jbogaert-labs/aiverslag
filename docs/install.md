@@ -8,7 +8,7 @@ firewall. It takes a few minutes, plus the time to download a model. Run every c
 ## Quick install (one line)
 
 ```bash
-curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash
+curl -fsSL https://docs.jbogaert.be/labsentry/install.sh | bash
 ```
 
 On a minimal Debian: `apt install curl` first; as root, leave out `sudo` in the commands below.
@@ -32,7 +32,7 @@ variables: `AIVERSLAG_VERSION` (the tag of a fixed release instead of the latest
 `OPN_URL`, `OPN_KEY`, `OPN_SECRET`, `NONINTERACTIVE=1`, `AIV_SKIP_CHECKS=1`. For example, unattended:
 
 ```bash
-curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | AIV_TAAL=nl OPN_URL=https://192.0.2.1 bash -s -- --yes
+curl -fsSL https://docs.jbogaert.be/labsentry/install.sh | AIV_TAAL=nl OPN_URL=https://192.0.2.1 bash -s -- --yes
 ```
 
 ## Manual install (verified file)
@@ -41,8 +41,8 @@ Every release has an installer, `aiverslag_install.sh`, with its sha256 next to 
 nothing else (no older code, no addresses of anyone's network).
 
 ```bash
-curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/latest/download/aiverslag_install.sh
-curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/latest/download/aiverslag_install.sh.sha256
+curl -fLO https://github.com/jbogaert-labs/labsentry/releases/latest/download/aiverslag_install.sh
+curl -fLO https://github.com/jbogaert-labs/labsentry/releases/latest/download/aiverslag_install.sh.sha256
 sha256sum -c aiverslag_install.sh.sha256
 sudo bash aiverslag_install.sh --stand                     # shows what it will do, changes nothing
 sudo bash aiverslag_install.sh                             # installs: packages, code, service user, units, HTTPS
@@ -75,7 +75,7 @@ ollama pull qwen3.5:9b && ollama pull qwen3.5:4b       # or any model you prefer
 ## 2. Code and virtualenv
 
 ```bash
-git clone https://github.com/jbogaert-labs/aiverslag.git /tmp/aiverslag-src     # or unpack a release archive
+git clone https://github.com/jbogaert-labs/labsentry.git /tmp/aiverslag-src     # or unpack a release archive
 mkdir -p /opt/aiverslag && cp -a /tmp/aiverslag-src/aiverslag/. /opt/aiverslag/
 python3 -m venv /opt/aiverslag/venv
 /opt/aiverslag/venv/bin/pip install -r /tmp/aiverslag-src/requirements.txt
@@ -204,7 +204,7 @@ Telegram, e-mail or webhook address you set. LabSentry looks for a new version o
 - Remove, with all data and the local backups (it shows the list and asks first):
 
   ```bash
-  curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash -s -- --uninstall
+  curl -fsSL https://docs.jbogaert.be/labsentry/install.sh | bash -s -- --uninstall
   ```
 
   Or `sudo bash aiverslag_install.sh --uninstall` with the installer of a release. `--keep-data` keeps the data, the backups, the

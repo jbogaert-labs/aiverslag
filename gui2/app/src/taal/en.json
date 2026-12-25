@@ -7176,7 +7176,7 @@
 "Remote syslog: sudo systemctl edit aiverslag-werker.service, onder [Service] SupplementaryGroups=adm.": "Remote syslog: sudo systemctl edit aiverslag-werker.service, under [Service] SupplementaryGroups=adm.",
 "Deze server: sudo systemctl edit aiverslag-werker.service, onder [Service] SupplementaryGroups=adm.": "This server: sudo systemctl edit aiverslag-werker.service, under [Service] SupplementaryGroups=adm.",
 "gewijzigd sinds de webdienst startte": "changed since the web service started",
-"AIV_UPDATE_REPO: verwacht eigenaar/naam, bv. jbogaert-labs/aiverslag": "AIV_UPDATE_REPO: expected owner/name, e.g. jbogaert-labs/aiverslag",
+"AIV_UPDATE_REPO: verwacht eigenaar/naam, bv. jbogaert-labs/labsentry": "AIV_UPDATE_REPO: expected owner/name, e.g. jbogaert-labs/labsentry",
 "Europa (algemeen)": "Europe (general)",
 "Zet BACKUP_KOPIE (NAS-map) of BACKUP_SCP in /etc/aiverslag.env.": "Set BACKUP_KOPIE (NAS folder) or BACKUP_SCP in /etc/aiverslag.env.",
 "Lege vraag": "Empty question",

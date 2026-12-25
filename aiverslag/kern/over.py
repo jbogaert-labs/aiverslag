@@ -20,7 +20,7 @@ from kern import E, OPSLAG
 VERSIE = "67.0"
 RELEASE = "1.10.0"                    # publieke semver (CHANGELOG.md); Inzicht-nummers (64.0) blijven de interne fasen
 LICENTIE = "AGPL-3.0-or-later"
-REPO_STANDAARD = "jbogaert-labs/aiverslag"
+REPO_STANDAARD = "jbogaert-labs/labsentry"
 BMC_STANDAARD = "https://buymeacoffee.com/jbogaertlabs"     # AIV_BMC_URL overschrijft
 SPONSOR_URL = "https://github.com/sponsors/Jonasz1996"      # 💖 GitHub Sponsors (vast)
 STATUSMAP = os.environ.get("AIV_STATUS_DIR") or "/var/log/aiverslag"   # 1.8.4: map van root; de webdienst leest alleen
@@ -64,7 +64,7 @@ def _schrijf(naam, data):
 def repo():
     r = (E("AIV_UPDATE_REPO") or REPO_STANDAARD).strip().strip("/")
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", r):
-        raise ValueError("AIV_UPDATE_REPO: verwacht eigenaar/naam, bv. jbogaert-labs/aiverslag")
+        raise ValueError("AIV_UPDATE_REPO: verwacht eigenaar/naam, bv. jbogaert-labs/labsentry")
     return r
 
 

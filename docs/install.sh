@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # LabSentry installer v2: install or update in one line (Debian 12/13, Ubuntu 24.04).
 #
-#   curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash
+#   curl -fsSL https://docs.jbogaert.be/labsentry/install.sh | bash
 #
 # What it does:
 #   1. shows this machine next to the minimum and recommended requirements (CPU, memory, disk);
@@ -35,7 +35,7 @@
 #   OPN_URL, OPN_KEY, OPN_SECRET   the OPNsense API (otherwise asked; Enter skips)
 #   NONINTERACTIVE=1     no questions: every default
 #   AIV_SKIP_CHECKS=1    continue when this machine is below the minimum requirements
-#   AIVERSLAG_REPO       owner/repository of the releases (a fork), default jbogaert-labs/aiverslag
+#   AIVERSLAG_REPO       owner/repository of the releases (a fork), default jbogaert-labs/labsentry
 #   AIVERSLAG_BASE       https URL of a directory with aiverslag_install.sh and its .sha256 (a mirror)
 #
 # Everything runs inside main(), so a download that breaks off halfway does nothing.
@@ -50,7 +50,7 @@ MIN_DISK_MB=10240
 MIN_UPDATE_MB=1024
 REC_DISK_MB=20480
 
-DOCS_URL="https://docs.jbogaert.be/aiverslag/"
+DOCS_URL="https://docs.jbogaert.be/labsentry/"
 ENVF=/etc/aiverslag.env
 APP_DIR=/opt/aiverslag
 KEEP_DIR=/root/aiverslag-installer
@@ -236,7 +236,7 @@ port_taken_by_other() {
 }
 
 main() {
-  local repo=${AIVERSLAG_REPO:-jbogaert-labs/aiverslag} version=${AIVERSLAG_VERSION:-latest}
+  local repo=${AIVERSLAG_REPO:-jbogaert-labs/labsentry} version=${AIVERSLAG_VERSION:-latest}
   local new_install=0 uninstall=0 pass=() info_only=0 login=${AIV_LOGIN:-} taal=${AIV_TAAL:-} nginx=${AIV_NGINX:-1}
   local ollama_local=${AIV_OLLAMA:-0} ollama_url=${OLLAMA:-} host="" opn_url=${OPN_URL:-} opn_key=${OPN_KEY:-}
   local opn_secret=${OPN_SECRET:-} base tmpdir arg sys_lang

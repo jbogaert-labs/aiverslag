@@ -8,7 +8,7 @@ OPNsense-firewall. Dat duurt enkele minuten, plus de tijd om een model te downlo
 ## Snelle installatie (één regel)
 
 ```bash
-curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash
+curl -fsSL https://docs.jbogaert.be/labsentry/install.sh | bash
 ```
 
 Op een kale Debian: eerst `apt install curl`; als root laat je `sudo` weg in de commando's hieronder.
@@ -32,7 +32,7 @@ Omgevingsvariabelen: `AIVERSLAG_VERSION` (de tag van een vaste vrijgave in plaat
 `OLLAMA`, `OPN_URL`, `OPN_KEY`, `OPN_SECRET`, `NONINTERACTIVE=1`, `AIV_SKIP_CHECKS=1`. Bijvoorbeeld zonder vragen:
 
 ```bash
-curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | AIV_TAAL=nl OPN_URL=https://192.0.2.1 bash -s -- --yes
+curl -fsSL https://docs.jbogaert.be/labsentry/install.sh | AIV_TAAL=nl OPN_URL=https://192.0.2.1 bash -s -- --yes
 ```
 
 ## Handmatige installatie (gecontroleerd bestand)
@@ -41,8 +41,8 @@ Elke vrijgave heeft een installer, `aiverslag_install.sh`, met de sha256 ernaast
 niets (geen oudere code, geen adressen uit iemands netwerk).
 
 ```bash
-curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/latest/download/aiverslag_install.sh
-curl -fLO https://github.com/jbogaert-labs/aiverslag/releases/latest/download/aiverslag_install.sh.sha256
+curl -fLO https://github.com/jbogaert-labs/labsentry/releases/latest/download/aiverslag_install.sh
+curl -fLO https://github.com/jbogaert-labs/labsentry/releases/latest/download/aiverslag_install.sh.sha256
 sha256sum -c aiverslag_install.sh.sha256
 sudo bash aiverslag_install.sh --stand                     # toont wat hij zal doen, verandert niets
 sudo bash aiverslag_install.sh                             # installeert: pakketten, code, dienstgebruiker, units, HTTPS
@@ -76,7 +76,7 @@ ollama pull qwen3.5:9b && ollama pull qwen3.5:4b       # of een ander model naar
 ## 2. Code en virtualenv
 
 ```bash
-git clone https://github.com/jbogaert-labs/aiverslag.git /tmp/aiverslag-src     # of pak een vrijgave-archief uit
+git clone https://github.com/jbogaert-labs/labsentry.git /tmp/aiverslag-src     # of pak een vrijgave-archief uit
 mkdir -p /opt/aiverslag && cp -a /tmp/aiverslag-src/aiverslag/. /opt/aiverslag/
 python3 -m venv /opt/aiverslag/venv
 /opt/aiverslag/venv/bin/pip install -r /tmp/aiverslag-src/requirements.txt
@@ -206,7 +206,7 @@ tenzij je `AIV_UPDATE_AUTO=1` zet.
 - Verwijderen, met alle gegevens en de lokale back-ups (het toont de lijst en vraagt eerst bevestiging):
 
   ```bash
-  curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash -s -- --uninstall
+  curl -fsSL https://docs.jbogaert.be/labsentry/install.sh | bash -s -- --uninstall
   ```
 
   Of `sudo bash aiverslag_install.sh --uninstall` met de installer van een vrijgave. `--keep-data` houdt de gegevens, de back-ups,

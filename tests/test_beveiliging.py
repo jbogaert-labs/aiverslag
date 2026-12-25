@@ -236,7 +236,7 @@ def _zelfupdate(env):
 def test_zelfupdate_aanvraag_als_symlink(tmp_path):
     d, data, sm, env = _bash_omgeving(tmp_path)
     geheim = tmp_path / "geheim.json"
-    geheim.write_text(json.dumps({"versie": "9.9.9", "repo": "jbogaert-labs/aiverslag"}))
+    geheim.write_text(json.dumps({"versie": "9.9.9", "repo": "jbogaert-labs/labsentry"}))
     geheim.chmod(0o600)
     os.symlink(geheim, data / "update" / "aanvraag.json")
     p = _zelfupdate(env)
@@ -256,7 +256,7 @@ def test_zelfupdate_named_pipe_blokkeert_niet(tmp_path):
 @pytest.mark.parametrize("versie", ["1.8.1", "1.8.4"])
 def test_zelfupdate_weigert_oudere_of_gelijke_versie(tmp_path, versie):
     d, data, sm, env = _bash_omgeving(tmp_path)
-    (data / "update" / "aanvraag.json").write_text(json.dumps({"versie": versie, "repo": "jbogaert-labs/aiverslag"}))
+    (data / "update" / "aanvraag.json").write_text(json.dumps({"versie": versie, "repo": "jbogaert-labs/labsentry"}))
     _zelfupdate(env)
     st = json.loads((sm / "zelfupdate-status.json").read_text())
     assert st["stand"] == "fout" and "niet nieuwer" in st["tekst"]
@@ -268,7 +268,7 @@ def test_zelfupdate_statusmap_als_symlink_geweigerd(tmp_path):
     ergens = tmp_path / "ergens"
     ergens.mkdir()
     os.symlink(ergens, sm)
-    (data / "update" / "aanvraag.json").write_text(json.dumps({"versie": "9.9.9", "repo": "jbogaert-labs/aiverslag"}))
+    (data / "update" / "aanvraag.json").write_text(json.dumps({"versie": "9.9.9", "repo": "jbogaert-labs/labsentry"}))
     p = _zelfupdate(env)
     assert p.returncode != 0 and not any(ergens.iterdir())
 

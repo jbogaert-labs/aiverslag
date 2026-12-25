@@ -10,14 +10,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jbogaert-labs/aiverslag/releases"><img src="https://img.shields.io/github/v/release/jbogaert-labs/aiverslag?include_prereleases" alt="Release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/jbogaert-labs/aiverslag" alt="License"></a>
-  <a href="https://github.com/jbogaert-labs/aiverslag/actions/workflows/codeql.yml"><img src="https://github.com/jbogaert-labs/aiverslag/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL"></a>
+  <a href="https://github.com/jbogaert-labs/labsentry/releases"><img src="https://img.shields.io/github/v/release/jbogaert-labs/labsentry?include_prereleases" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/jbogaert-labs/labsentry" alt="License"></a>
+  <a href="https://github.com/jbogaert-labs/labsentry/actions/workflows/codeql.yml"><img src="https://github.com/jbogaert-labs/labsentry/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL"></a>
 </p>
 
 <p align="center">
   <a href="docs/install.md"><b>📖 Documentation</b></a> ·
-  <a href="https://github.com/jbogaert-labs/aiverslag/issues">💬 Questions & ideas</a> ·
+  <a href="https://github.com/jbogaert-labs/labsentry/issues">💬 Questions & ideas</a> ·
   <a href="https://github.com/sponsors/Jonasz1996">💖 Sponsor</a> ·
   <a href="https://buymeacoffee.com/jbogaertlabs">☕ Buy me a coffee</a>
 </p>
@@ -56,7 +56,7 @@
 On a Debian 12/13 or Ubuntu 24.04 server, VM or LXC container:
 
 ```bash
-curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash
+curl -fsSL https://docs.jbogaert.be/labsentry/install.sh | bash
 ```
 
 On a minimal Debian: `apt install curl` first; as root, leave out `sudo` in the commands below.
@@ -65,7 +65,7 @@ The script shows your machine next to the requirements, asks the language, a DNS
 OPNsense API key (Enter skips any of them), then downloads the installer of the latest release, checks its sha256 and runs it:
 Python, nginx with HTTPS, a service user and hardened systemd units. Open the address it prints. Running the same command
 again updates; your settings in `/etc/aiverslag.env` are never overwritten. Options after `bash -s --`, e.g.
-`curl -fsSL https://docs.jbogaert.be/aiverslag/install.sh | bash -s -- --stand` (shows what it would do). Prefer to check
+`curl -fsSL https://docs.jbogaert.be/labsentry/install.sh | bash -s -- --stand` (shows what it would do). Prefer to check
 the file yourself first? See the [manual install](docs/install.md#manual-install-verified-file).
 
 ## Requirements
