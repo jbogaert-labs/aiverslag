@@ -42,7 +42,7 @@
 ## Belangrijkste functies
 
 - **LabSentry elk uur** in gewone taal: wat er gebeurde, wat nieuw is, wat actie vraagt, met een tweede mening tegen ruis.
-- **Draait met een lokaal AI-model** (Ollama, bv. via [HomeNeuron](https://github.com/jbogaert-labs/lokale-ai)): je logs verlaten je netwerk nooit. Wat wel naar buiten gaat, staat in [Uitgaande verbindingen](docs/install.nl.md#uitgaande-verbindingen).
+- **Draait met een lokaal AI-model** (Ollama, bv. via [HomeNeuron](https://github.com/jbogaert-labs/homeneuron)): je logs verlaten je netwerk nooit. Wat wel naar buiten gaat, staat in [Uitgaande verbindingen](docs/install.nl.md#uitgaande-verbindingen).
 - **Incidenten** met ernst, vertrouwen, bewijs en rustige meldingen (geen alarmstormen).
 - **Detecties**: poortscans, laterale beweging, C2- en phishingcontact, DNS-tunnels, ARP-spoofing, treffers op dreigingslijsten.
 - **Toestellen en verkeer**: overzicht van alles op je netwerk, wie met wie praat, en een netwerkkaart.

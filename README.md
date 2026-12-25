@@ -42,7 +42,7 @@
 ## Key features
 
 - **Hourly AI report** in plain language: what happened, what is new, what needs action, with a second opinion to cut noise.
-- **Runs with a local AI model** (Ollama, e.g. via [HomeNeuron](https://github.com/jbogaert-labs/lokale-ai)), so your logs never leave your network. What does go out is listed under [Outgoing connections](docs/install.md#outgoing-connections).
+- **Runs with a local AI model** (Ollama, e.g. via [HomeNeuron](https://github.com/jbogaert-labs/homeneuron)), so your logs never leave your network. What does go out is listed under [Outgoing connections](docs/install.md#outgoing-connections).
 - **Incidents** with severity, confidence, evidence and quiet notifications (no alarm storms).
 - **Detections**: port scans, lateral movement, C2 and phishing contacts, DNS tunnelling, ARP spoofing, threat-list hits.
 - **Devices and traffic**: inventory of everything on your network, who talks to whom, and a network map.
