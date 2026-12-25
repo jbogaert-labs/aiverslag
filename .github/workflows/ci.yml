@@ -174,7 +174,7 @@ jobs:
           cat "$AIV_DATA/uvicorn.log"; exit 1
       - run: node tests/screens.mjs http://127.0.0.1:8088 english-screens
       - run: node tests/interface.mjs http://127.0.0.1:8088
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: english-screens
           path: english-screens
